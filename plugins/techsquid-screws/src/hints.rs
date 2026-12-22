@@ -177,6 +177,14 @@ mod tests {
         assert!(drive(json!({"drive": "Torx"}))
             .unwrap()
             .starts_with("Torx: T10, "));
+        assert_eq!(
+            drive(json!({"head": "Set screw", "drive": "Torx", "size": "M6"})).unwrap(),
+            "Torx: T15, 1.6 mm deep"
+        );
+        assert_eq!(
+            head(json!({"head": "Pan head", "drive": "Torx"})),
+            "5.6 mm wide, 2.4 mm tall (ISO 14583)"
+        );
         assert!(drive(json!({"head": "Pan head"}))
             .unwrap()
             .starts_with("Phillips: PH1, "));

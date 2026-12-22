@@ -14,7 +14,7 @@ Use this plugin when you need detailed screw geometry, custom dimensions, or scr
 |---|---|---|
 | Screw and hole together | Inserts hardware into existing holes or onto faces; hole creation is a separate operation. | Creates clearance, counterbored, countersunk or tapped holes and seats the screws in one run. **Hole only** makes the cuts without hardware. |
 | Modeled threads | Cosmetic threads on metric screws; no modeled-thread option in the insertion dialog. | Choose actual thread geometry or cosmetic threads for faster rebuilds. |
-| Head and part styles | Socket, button, countersunk socket, hex and flat-point set screws. | Adds pan and cheese heads, threaded rod, and additional countersunk variants for Phillips and slotted drives. |
+| Head and part styles | Socket, button, countersunk socket, hex and flat-point set screws. | Adds pan and cheese heads, threaded rod, and additional countersunk variants for Phillips, slotted and Torx drives. |
 | Drive options | The drive is fixed by the selected screw family. | Choose hex socket, Phillips, slotted, Torx or no drive, with standard sizing and optional size/depth overrides. |
 | Custom sizes and heads | Choose a catalog size and its predefined head dimensions. | Enter metric sizes and fine pitches such as `M8x1`, plus custom head diameter and height where needed. |
 | Tip options | The tip is fixed by the selected family. | Choose flat, gimlet point or cup; set screws include the ISO 4026 flat-point and ISO 4029 cup-point geometry where sizes are listed. |

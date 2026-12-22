@@ -10,12 +10,16 @@
 //! ISO 10664 leaves the penetration depth to the product standard. The depth used here
 //! is the ISO 14579 minimum `t` for the socket-head size that takes that socket.
 //! Sockets 15, 40 and 100 are not in that table; their depth is `0.4 A`, inside the
-//! band of those minima.
+//! band of those minima. Pan heads, countersunk heads and set screws have product
+//! standards of their own, with other sockets and depths: `for_pan`, `for_countersunk`
+//! and `for_set`.
 //!
 //! Sources: ISO 10664:1999 for Table 1 (`A` and `B`) and annex A (`B ≈ 0.72 A`,
 //! `re ≈ 0.1 A`, `ri ≈ 0.175 A`), and ISO 14579,
 //! <https://www.fasteners.eu/standards/ISO/14579/>, for the socket of each thread and
-//! its penetration. ISO 10664 also gives a counterbore at the mouth, 0.13 mm up to
+//! its penetration; ISO 14583, <https://www.fasteners.eu/standards/ISO/14583/>, ISO 14581,
+//! <https://www.fasteners.eu/standards/ISO/14581/>, and DIN 34827:2016,
+//! <https://www.fasten.it/norms/norm/din_34827>, for theirs. ISO 10664 also gives a counterbore at the mouth, 0.13 mm up to
 //! socket 15 and 0.25 mm above, which is not cut, and leaves the bottom of the socket
 //! to the maker.
 
@@ -151,6 +155,47 @@ const FOR_THREAD: &[(f64, u16)] = &[
     (20.0, 90),
 ];
 
+/// ISO 14583, the pan head: `(nominal, socket number, t min)`.
+const PAN: &[(f64, u16, f64)] = &[
+    (2.0, 6, 0.63),
+    (2.5, 8, 0.91),
+    (3.0, 10, 1.01),
+    (3.5, 15, 1.07),
+    (4.0, 20, 1.27),
+    (5.0, 25, 1.52),
+    (6.0, 30, 2.02),
+    (8.0, 45, 2.79),
+    (10.0, 50, 3.62),
+];
+
+/// ISO 14581, the flat countersunk head: `(nominal, socket number, t min)`.
+const COUNTERSUNK: &[(f64, u16, f64)] = &[
+    (2.0, 6, 0.51),
+    (2.5, 8, 0.66),
+    (3.0, 10, 0.70),
+    (3.5, 15, 1.16),
+    (4.0, 20, 1.14),
+    (5.0, 25, 1.12),
+    (6.0, 30, 1.39),
+    (8.0, 45, 2.15),
+    (10.0, 50, 2.41),
+];
+
+/// DIN 34827:2016, the set screw: `(nominal, socket number, t min)`. Its sockets are
+/// smaller than a headed screw's, to fit inside the thread.
+const SET: &[(f64, u16, f64)] = &[
+    (3.0, 6, 0.8),
+    (4.0, 8, 1.0),
+    (5.0, 10, 1.3),
+    (6.0, 15, 1.6),
+    (8.0, 25, 2.7),
+    (10.0, 30, 2.9),
+    (12.0, 40, 3.2),
+    (16.0, 50, 4.3),
+    (20.0, 55, 5.3),
+    (24.0, 60, 6.8),
+];
+
 /// Depth ratio for a socket ISO 14579 does not list. `t min / A` on that table is about 0.36 to 0.43.
 const UNTABULATED_DEPTH: f64 = 0.4;
 
@@ -178,6 +223,26 @@ pub fn for_nominal(nominal: f64) -> Option<u16> {
         .iter()
         .find(|(size, _)| same_mm(*size, nominal))
         .map(|(_, number)| *number)
+}
+
+/// The ISO 14583 recess of a pan head.
+pub fn for_pan(nominal: f64) -> Option<Recess> {
+    row(PAN, nominal)
+}
+
+/// The ISO 14581 recess of a flat countersunk head.
+pub fn for_countersunk(nominal: f64) -> Option<Recess> {
+    row(COUNTERSUNK, nominal)
+}
+
+/// The DIN 34827 recess of a set screw.
+pub fn for_set(nominal: f64) -> Option<Recess> {
+    row(SET, nominal)
+}
+
+fn row(table: &[(f64, u16, f64)], nominal: f64) -> Option<Recess> {
+    let (_, number, depth) = *table.iter().find(|(size, ..)| same_mm(*size, nominal))?;
+    Some(Recess { number, depth })
 }
 
 /// `T10`, `10`, or the designation `ISO 10664 - 20`.
@@ -482,5 +547,42 @@ mod tests {
             assert!((socket.across_tips - a).abs() < 0.021, "T{number}");
             assert_eq!(socket.penetration(), t, "T{number}");
         }
+    }
+
+    /// The socket of each thread and its `t` min in the other product standards:
+    /// ISO 14583, <https://www.fasteners.eu/standards/ISO/14583/>, ISO 14581,
+    /// <https://www.fasteners.eu/standards/ISO/14581/>, and DIN 34827:2016,
+    /// <https://www.fasten.it/norms/norm/din_34827>.
+    #[test]
+    fn pan_countersunk_and_set_sockets_match_their_standards() {
+        let sizes = [2.0, 2.5, 3.0, 3.5, 4.0, 5.0, 6.0, 8.0, 10.0];
+        let numbers = [6, 8, 10, 15, 20, 25, 30, 45, 50];
+        let iso_14583 = [0.63, 0.91, 1.01, 1.07, 1.27, 1.52, 2.02, 2.79, 3.62];
+        let iso_14581 = [0.51, 0.66, 0.7, 1.16, 1.14, 1.12, 1.39, 2.15, 2.41];
+        assert_eq!((PAN.len(), COUNTERSUNK.len()), (sizes.len(), sizes.len()));
+        for (i, size) in sizes.into_iter().enumerate() {
+            let number = numbers[i];
+            let recess = |depth| Some(Recess { number, depth });
+            assert_eq!(for_pan(size), recess(iso_14583[i]), "M{size}");
+            assert_eq!(for_countersunk(size), recess(iso_14581[i]), "M{size}");
+        }
+        let din_34827 = [
+            (3.0, 6, 0.8),
+            (4.0, 8, 1.0),
+            (5.0, 10, 1.3),
+            (6.0, 15, 1.6),
+            (8.0, 25, 2.7),
+            (10.0, 30, 2.9),
+            (12.0, 40, 3.2),
+            (16.0, 50, 4.3),
+            (20.0, 55, 5.3),
+            (24.0, 60, 6.8),
+        ];
+        assert_eq!(SET.len(), din_34827.len());
+        for (size, number, depth) in din_34827 {
+            assert_eq!(for_set(size), Some(Recess { number, depth }), "M{size}");
+        }
+        assert_eq!(for_pan(1.6), None);
+        assert_eq!(for_set(2.0), None);
     }
 }

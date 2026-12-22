@@ -38,7 +38,8 @@ impl Head {
     /// resolution follows the chosen drive, tip and dimensions through the same
     /// standard lookup as the insertion workflow.
     pub fn default_standard(self) -> Option<&'static str> {
-        standard_of(self, standard_drive(self, Some(3.0)), Tip::Flat, false)
+        let major = Some(3.0);
+        standard_of(self, standard_drive(self, major), Tip::Flat, major, false)
     }
     pub const ALL: [Self; 8] = [
         Self::Socket,
@@ -296,6 +297,9 @@ pub fn parse(v: &Value) -> Result<Params, FieldError> {
     let major = metric::parse_metric(&designation)
         .map_err(at_size)?
         .map(|size| size.major);
+    if major.is_none() {
+        return Err(FieldError::new(size_field, crate::NO_DIAMETER));
+    }
     let drive = asked_drive.unwrap_or_else(|| standard_drive(head, major));
     let resolved = match resolve(&designation, head, drive, tip, head_diameter, head_height) {
         Ok(resolved) => resolved,
@@ -396,11 +400,12 @@ pub fn parse(v: &Value) -> Result<Params, FieldError> {
         head,
         drive,
         tip,
+        major,
         head_diameter.is_some() || head_height.is_some(),
     );
     let mut p = Params {
         custom: standard.is_none()
-            || !standard_lists(head, drive)
+            || !standard_lists(head, drive, major)
             || tip == Tip::Point
             || (tip == Tip::Cup && (head, drive) != (Head::Set, Drive::HexSocket))
             || resolved.major.is_none_or(|major| {
@@ -438,7 +443,7 @@ pub fn parse(v: &Value) -> Result<Params, FieldError> {
     // the chamfers on a set screw, is the most a thread can cover.
     if let Some(thread) = p.thread_length {
         let room = p.thread_room();
-        if thread > room && thread <= p.length + 1e-9 && room > 0.0 {
+        if thread > room && thread <= p.nominal_length + 1e-9 && room > 0.0 {
             p.thread_length = Some(room);
         }
     }
@@ -500,11 +505,35 @@ pub fn validate(p: &Params) -> Result<(), FieldError> {
         if thread > p.thread_room() + 1e-9 {
             return Err(FieldError::new(
                 "thread_length",
-                "must be no longer than the shank",
+                format!(
+                    "must be at most {} mm, the length of this screw",
+                    metric::number(p.nominal_length)
+                ),
             ));
         }
     }
-    Ok(())
+    models_the_thread(p)
+}
+
+/// The most turns SolidCraft cuts in one thread. It refuses a longer one only when the
+/// thread is cut, after a preview that showed the screw with a cosmetic thread.
+const MODELED_TURNS: f64 = 190.0;
+
+fn models_the_thread(p: &Params) -> Result<(), FieldError> {
+    let Some(pitch) = p.resolved.pitch.filter(|_| p.modeled) else {
+        return Ok(());
+    };
+    let most = MODELED_TURNS * pitch;
+    if p.thread_length.unwrap_or_else(|| p.thread_room()) <= most + 1e-9 {
+        return Ok(());
+    }
+    Err(FieldError::new(
+        "thread_modeled",
+        format!(
+            "a cut thread can be at most {} mm long at this pitch; turn this off, or set a shorter Thread length",
+            metric::number(most)
+        ),
+    ))
 }
 
 fn resolve(
@@ -524,7 +553,7 @@ fn resolve(
         major,
         pitch,
         head: resolve_head(head, drive, major, diameter, height)?,
-        crown: match (kind_of(head, drive), major) {
+        crown: match (kind_of(head, drive, major), major) {
             // A typed head size has no standard top to go with it.
             (Some(kind), Some(major)) if diameter.is_none() && height.is_none() => {
                 head::crown(kind, major)
@@ -648,7 +677,7 @@ fn checked_override(
 
 fn lookup_standard(head: Head, drive: Drive, major: Option<f64>) -> Option<head::StandardHead> {
     let major = major?;
-    let kind = kind_of(head, drive)?;
+    let kind = kind_of(head, drive, Some(major))?;
     head::standard_head(kind, major)
 }
 
@@ -688,13 +717,19 @@ fn headless(head: Head) -> Option<&'static str> {
 }
 
 /// The standard that sizes this head, which follows the drive. A pan head with a
-/// Phillips recess is the ISO 7045 head, and any other pan is the slotted ISO 1580
-/// (ISO 1580) head. A countersunk head with a slot or a Phillips recess is the flat
-/// ISO 2009 / ISO 7046-1 head, and any other is the hexagon socket ISO 10642 head.
-fn kind_of(head: Head, drive: Drive) -> Option<HeadKind> {
+/// Phillips or a Torx recess is the ISO 7045 head, which ISO 14583 repeats, and any
+/// other pan is the slotted ISO 1580 head. A countersunk head with a slot or a Phillips
+/// recess is the flat ISO 2009 / ISO 7046-1 head, which ISO 14581 repeats for Torx, and
+/// any other is the hexagon socket ISO 10642 head. ISO 14581 stops at M10, so a larger
+/// Torx head is the ISO 10642 one too.
+fn kind_of(head: Head, drive: Drive, major: Option<f64>) -> Option<HeadKind> {
+    let flat = |major| head::standard_head(HeadKind::CountersunkFlat, major).is_some();
     Some(match head {
-        Head::Pan if drive == Drive::Phillips => HeadKind::PanCross,
+        Head::Pan if matches!(drive, Drive::Phillips | Drive::Torx) => HeadKind::PanCross,
         Head::Countersunk if matches!(drive, Drive::Phillips | Drive::Slotted) => {
+            HeadKind::CountersunkFlat
+        }
+        Head::Countersunk if drive == Drive::Torx && major.is_some_and(flat) => {
             HeadKind::CountersunkFlat
         }
         Head::Socket => HeadKind::Socket,
@@ -731,6 +766,25 @@ const TORX_MIN_DEPTH: f64 = 0.4;
 const SLOT_WALL: f64 = 0.2;
 const SLOT_FLOOR: f64 = 0.3;
 
+/// The Torx recess the product standard gives this screw: DIN 34827 for a set screw,
+/// ISO 14583 for a pan head, ISO 14581 for a countersunk one, and ISO 14579 for any
+/// other head or size.
+fn standard_torx(head: Head, major: f64) -> Option<torx::Recess> {
+    let own = match head {
+        Head::Set => return torx::for_set(major),
+        Head::Pan => torx::for_pan(major),
+        Head::Countersunk => torx::for_countersunk(major),
+        _ => None,
+    };
+    own.or_else(|| {
+        let socket = torx::socket(torx::for_nominal(major)?)?;
+        Some(torx::Recess {
+            number: socket.number,
+            depth: socket.penetration(),
+        })
+    })
+}
+
 /// The recess for a Torx drive. A Torx size on another drive is refused.
 fn plan_recess(
     drive: Drive,
@@ -754,54 +808,41 @@ fn plan_recess(
             "a threaded rod has no drive; set Drive to None",
         ));
     }
-    let socket = match requested {
-        Some(number) => torx::socket(number)
-            .ok_or_else(|| FieldError::new("torx", "must be a socket such as T10"))?,
-        None => {
-            let major = resolved.major.ok_or_else(|| {
-                FieldError::new(
-                    "torx",
-                    "this size has no standard Torx socket; set one, such as T10",
-                )
-            })?;
-            let number = torx::for_nominal(major).ok_or_else(|| {
-                FieldError::new(
-                    "torx",
-                    "this size has no standard Torx socket; set one, such as T10",
-                )
-            })?;
-            let Some(socket) = torx::socket(number) else {
-                return Err(FieldError::new("torx", "must be a socket such as T10"));
-            };
-            socket
-        }
-    };
+    let standard = resolved.major.and_then(|major| standard_torx(head, major));
+    let number = requested
+        .or(standard.map(|recess| recess.number))
+        .ok_or_else(|| {
+            FieldError::new(
+                "torx",
+                "this size has no standard Torx socket; set one, such as T10",
+            )
+        })?;
+    let socket = torx::socket(number)
+        .ok_or_else(|| FieldError::new("torx", "must be a socket such as T10"))?;
+    // Another socket than the standard's is as deep as ISO 14579 makes it.
+    let full = standard
+        .filter(|recess| recess.number == number)
+        .map_or_else(|| socket.penetration(), |recess| recess.depth);
     let room = recess_room(resolved, length);
-    let depth = socket.penetration().min(room - TORX_FLOOR);
+    let depth = full.min(room - TORX_FLOOR);
     if depth < TORX_MIN_DEPTH {
         return Err(FieldError::new(
             "torx",
             format!(
-                "a T{} recess is {} mm deep and this screw leaves less than {TORX_MIN_DEPTH} mm for it",
-                socket.number,
-                socket.penetration()
+                "a T{} recess is {full} mm deep and this screw leaves less than {TORX_MIN_DEPTH} mm for it",
+                socket.number
             ),
         ));
     }
     if let Some(span) = span_at(resolved, depth) {
-        if span < socket.across_tips + 2.0 * TORX_WALL {
-            let why = if requested.is_none() {
+        if span < socket.across_tips + 2.0 * wall(resolved, TORX_WALL) {
+            return Err(FieldError::new(
+                "torx",
                 format!(
                     "T{} is {} mm across the lobes and does not fit in this screw; set a smaller Torx",
                     socket.number, socket.across_tips
-                )
-            } else {
-                format!(
-                    "T{} is {} mm across the lobes and does not fit in this screw",
-                    socket.number, socket.across_tips
-                )
-            };
-            return Err(FieldError::new("torx", why));
+                ),
+            ));
         }
     }
     Ok(Some(torx::Recess {
@@ -867,7 +908,7 @@ fn plan_slot(
         ));
     }
     if let Some(span) = span_at(resolved, slot.depth) {
-        if span < slot.width + 2.0 * SLOT_WALL {
+        if span < slot.width + 2.0 * wall(resolved, SLOT_WALL) {
             return Err(FieldError::new(
                 "slot",
                 format!("a {} mm slot does not fit in this screw", slot.width),
@@ -979,7 +1020,7 @@ fn plan_phillips(
     };
     // Too wide for the face is the plainer fault, so it is told first.
     if let Some(span) = span_at(resolved, 0.0) {
-        if span < tool.opening_diameter() + 2.0 * PHILLIPS_WALL {
+        if span < tool.opening_diameter() + 2.0 * wall(resolved, PHILLIPS_WALL) {
             return Err(FieldError::new(
                 "phillips",
                 format!(
@@ -1005,8 +1046,7 @@ fn plan_phillips(
     if room < reach + PHILLIPS_FLOOR {
         let into_shank = match (resolved.head, resolved.major, resolved.pitch) {
             (ResolvedHead::None, _, _) | (_, None, _) | (_, _, None) => None,
-            // ISO 68-1: the root of an external thread is 1.2269 pitches under the major.
-            (_, Some(major), Some(pitch)) => Some((reach - room, major - 1.2269 * pitch)),
+            (_, Some(major), Some(pitch)) => Some((reach - room, root(major, pitch))),
         };
         match into_shank {
             Some((below, root))
@@ -1017,7 +1057,7 @@ fn plan_phillips(
     // Where the wings meet the point their diameter is `g`. On a countersunk head
     // that station is narrower than the face.
     if let Some(span) = span_at(resolved, tool.wing_depth()) {
-        if span < bottom + 2.0 * PHILLIPS_WALL {
+        if span < bottom + 2.0 * wall(resolved, PHILLIPS_WALL) {
             return Err(FieldError::new(
                 "phillips",
                 format!("PH{number} does not fit in this screw"),
@@ -1088,11 +1128,21 @@ impl Params {
     }
 }
 
-/// Whether the standard that sizes this head lists the drive. A Torx recess, or a
-/// slot in a socket head, is still sized from that standard, but it is not the screw
-/// the standard describes, so it takes a part number of its own.
-fn standard_lists(head: Head, drive: Drive) -> bool {
+/// The standard for a Torx pan or countersunk screw, at the sizes it lists.
+fn torx_standard(head: Head, major: Option<f64>) -> Option<&'static str> {
     match head {
+        Head::Pan => torx::for_pan(major?).map(|_| "ISO 14583"),
+        Head::Countersunk => torx::for_countersunk(major?).map(|_| "ISO 14581"),
+        _ => None,
+    }
+}
+
+/// Whether the standard that sizes this head lists the drive. A Torx recess or a slot
+/// in a socket head is still sized from that standard, but it is not the screw the
+/// standard describes, so it takes a part number of its own.
+fn standard_lists(head: Head, drive: Drive, major: Option<f64>) -> bool {
+    match head {
+        _ if drive == Drive::Torx => torx_standard(head, major).is_some(),
         Head::Socket | Head::Button => drive == Drive::HexSocket,
         Head::Countersunk => matches!(drive, Drive::HexSocket | Drive::Phillips | Drive::Slotted),
         Head::Hex => drive == Drive::None,
@@ -1104,7 +1154,13 @@ fn standard_lists(head: Head, drive: Drive) -> bool {
 }
 
 /// The standard that sizes this screw. A set screw is named by its drive.
-fn standard_of(head: Head, drive: Drive, tip: Tip, custom_head: bool) -> Option<&'static str> {
+fn standard_of(
+    head: Head,
+    drive: Drive,
+    tip: Tip,
+    major: Option<f64>,
+    custom_head: bool,
+) -> Option<&'static str> {
     if custom_head {
         return None;
     }
@@ -1116,7 +1172,12 @@ fn standard_of(head: Head, drive: Drive, tip: Tip, custom_head: bool) -> Option<
         (Head::Set, Drive::Slotted) => Some("ISO 4766"),
         (Head::Countersunk, Drive::Phillips) => Some("ISO 7046-1"),
         (Head::Countersunk, Drive::Slotted) => Some("ISO 2009"),
-        _ => kind_of(head, drive).map(HeadKind::standard),
+        (_, Drive::Torx) if torx_standard(head, major).is_some() => torx_standard(head, major),
+        // Too small for ISO 14583 or ISO 14581, which start at M2.
+        (Head::Pan | Head::Countersunk, Drive::Torx) if major.is_some_and(|major| major < 2.0) => {
+            None
+        }
+        _ => kind_of(head, drive, major).map(HeadKind::standard),
     }
 }
 
@@ -1237,7 +1298,7 @@ fn standard_thread_length(
     length: f64,
     nominal: f64,
 ) -> Option<f64> {
-    let kind = kind_of(head, drive)?;
+    let kind = kind_of(head, drive, resolved.major)?;
     let (major, pitch) = (resolved.major?, resolved.pitch?);
     let b = head::thread_length(kind, major)?;
     // A point is not threaded, so `b` has to fit on the cylinder above it.
@@ -1380,7 +1441,7 @@ fn plan_hex(
         ));
     }
     if let Some(span) = span_at(resolved, socket.depth) {
-        if span < socket.across_corners() + 2.0 * HEX_WALL {
+        if span < socket.across_corners() + 2.0 * wall(resolved, HEX_WALL) {
             return Err(FieldError::new(
                 "hex",
                 format!(
@@ -1414,10 +1475,24 @@ fn recess_room(resolved: &Resolved, length: f64) -> f64 {
     }
 }
 
+/// The root diameter of an external thread, ISO 68-1: 1.2269 pitches under the major.
+fn root(major: f64, pitch: f64) -> f64 {
+    major - 1.2269 * pitch
+}
+
+/// The material a recess leaves beside it: `head`, or in a set screw, whose recess is
+/// inside the thread, what the smallest ISO 4026 socket leaves over the root.
+fn wall(resolved: &Resolved, head: f64) -> f64 {
+    match resolved.head {
+        ResolvedHead::None => 0.1,
+        _ => head,
+    }
+}
+
 /// The width the lobe tips have to fit in, at the bottom of the recess.
 fn span_at(resolved: &Resolved, depth: f64) -> Option<f64> {
     match resolved.head {
-        ResolvedHead::None => resolved.major,
+        ResolvedHead::None => Some(root(resolved.major?, resolved.pitch?)),
         ResolvedHead::Round { diameter, .. } => Some(diameter),
         ResolvedHead::Hex { across_flats, .. } => Some(across_flats),
         ResolvedHead::Countersunk { diameter, height } => {
@@ -1686,28 +1761,21 @@ mod tests {
     }
 
     #[test]
-    fn a_non_metric_size_needs_a_head_size() {
-        assert_eq!(
-            parse(&json!({"size": "1/2-10 ACME"})).unwrap_err().field,
-            "head_diameter"
-        );
-        let err = parse(&json!({"size": "1/2-10 ACME", "head_diameter": 20})).unwrap_err();
-        assert_eq!(err.field, "head_height");
-        let p = parse(&json!({
-            "size": "1/2-10 ACME",
-            "head_diameter": 11,
-            "head_height": 4,
-        }))
-        .unwrap();
-        assert_eq!(p.resolved.major, None);
-        assert_eq!(p.resolved.pitch, None);
-        assert_eq!(
-            p.resolved.head,
-            ResolvedHead::Round {
-                diameter: 11.0,
-                height: 4.0
-            }
-        );
+    fn a_size_without_a_diameter_is_refused_on_the_size() {
+        for v in [
+            json!({"size": "1/2-10 ACME"}),
+            json!({"size": "1/4-20 UNC", "head": "Set screw"}),
+            json!({"size": "1/2-10 ACME", "head_diameter": 22, "head_height": 8}),
+            json!({"size": "1/4-20 UNC", "create": "Hole only"}),
+        ] {
+            let err = parse(&v).unwrap_err();
+            assert_eq!(
+                (err.field.as_str(), err.reason.as_str()),
+                ("size", crate::NO_DIAMETER)
+            );
+        }
+        let typed = json!({"size": "Custom", "typed_size": "1/4-20 UNC"});
+        assert_eq!(parse(&typed).unwrap_err().field, "typed_size");
     }
 
     #[test]
@@ -1849,16 +1917,8 @@ mod tests {
                 if parse(&json!({"size": &designation, "head": head})).is_err() {
                     continue;
                 }
-                let p = match parse(&json!({"size": &designation, "head": head, "drive": "Torx"})) {
-                    Ok(p) => p,
-                    // Below M3 a countersunk head is the ISO 7046-1 Phillips one; a Torx
-                    // countersunk head is sized from ISO 10642, which starts at M3.
-                    Err(err) if head == "Countersunk" && major < 3.0 => {
-                        assert_eq!(err.field, "head_diameter", "{designation}");
-                        continue;
-                    }
-                    Err(err) => panic!("{designation} {head}: {} {}", err.field, err.reason),
-                };
+                let p = parse(&json!({"size": &designation, "head": head, "drive": "Torx"}))
+                    .unwrap_or_else(|err| panic!("{designation} {head}: {err:?}"));
                 assert!(p.recess.is_some(), "{designation} {head}");
             }
         }
@@ -1887,18 +1947,74 @@ mod tests {
     }
 
     #[test]
-    fn an_m3_set_screw_needs_a_smaller_torx_than_t10() {
-        let err = parse(&json!({"head": "Set screw", "drive": "Torx"})).unwrap_err();
-        assert_eq!(err.field, "drive_size");
-        assert!(err.reason.contains("smaller"));
-        let p = parse(&json!({"head": "Set screw", "drive": "Torx", "drive_size": "T6"})).unwrap();
-        assert_eq!(
-            p.recess,
-            Some(torx::Recess {
-                number: 6,
-                depth: 0.71
-            })
-        );
+    fn a_torx_set_screw_takes_the_din_34827_socket_inside_its_thread() {
+        let recess = |v| parse(&v).unwrap().recess.unwrap();
+        let set = |size: &str| {
+            recess(json!({"size": size, "head": "Set screw", "drive": "Torx", "length": 20}))
+        };
+        for (size, number, depth) in [
+            ("M3", 6, 0.8),
+            ("M4", 8, 1.0),
+            ("M5", 10, 1.3),
+            ("M6", 15, 1.6),
+            ("M8", 25, 2.7),
+            ("M10", 30, 2.9),
+            ("M12", 40, 3.2),
+            ("M16", 50, 4.3),
+            ("M20", 55, 5.3),
+        ] {
+            assert_eq!(set(size), torx::Recess { number, depth }, "{size}");
+        }
+        // The root of an M6 thread is 4.77 mm across, and a T30 is 5.6.
+        for (size, drive, drive_size) in [
+            ("M6", "Torx", "T30"),
+            ("M4", "Torx", "T15"),
+            ("M3", "Hex socket", "2.2x1.5"),
+        ] {
+            let err = parse(&json!({"size": size, "head": "Set screw", "drive": drive,
+                "drive_size": drive_size, "length": 20}))
+            .unwrap_err();
+            assert_eq!(err.field, "drive_size", "{size} {drive_size}");
+            assert!(err.reason.contains("does not fit"), "{}", err.reason);
+        }
+        // DIN 34827 starts at M3.
+        let err = parse(&json!({"size": "M2", "head": "Set screw", "drive": "Torx"})).unwrap_err();
+        assert!(err.reason.contains("no standard Torx"), "{}", err.reason);
+    }
+
+    #[test]
+    fn a_cut_thread_stops_at_the_turns_solidcraft_cuts() {
+        let long = |v: Value| parse(&v).map(|p| p.thread_length);
+        // 190 turns of an M3 are 95 mm, and of an M6 190 mm.
+        let err = long(json!({"head": "Threaded rod", "length": 96})).unwrap_err();
+        assert_eq!(err.field, "thread_modeled");
+        assert!(err.reason.contains("at most 95 mm"), "{}", err.reason);
+        for v in [
+            json!({"head": "Threaded rod", "length": 95}),
+            json!({"head": "Threaded rod", "length": 96, "thread_modeled": false}),
+            json!({"head": "Threaded rod", "length": 96, "create": "Hole only"}),
+            json!({"head": "Hex head", "size": "M6", "length": 200, "thread_length": 30}),
+            // The standard threads the last 18 mm.
+            json!({"length": 120}),
+        ] {
+            assert!(long(v.clone()).is_ok(), "{v}");
+        }
+        assert!(long(json!({"head": "Hex head", "size": "M6", "length": 200})).is_err());
+    }
+
+    #[test]
+    fn the_full_length_threads_all_of_a_countersunk_screw() {
+        let thread = |length: f64| {
+            parse(&json!({"head": "Countersunk", "length": 30, "thread_length": length}))
+        };
+        // 30 mm overall, less the 1.86 mm head.
+        for length in [28.14, 29.0, 30.0] {
+            let threaded = thread(length).unwrap().thread_length.unwrap();
+            assert!((threaded - 28.14).abs() < 1e-9, "{length}: {threaded}");
+        }
+        let err = thread(31.0).unwrap_err();
+        assert_eq!(err.field, "thread_length");
+        assert!(err.reason.contains("30 mm"), "{}", err.reason);
     }
 
     #[test]
@@ -2283,7 +2399,7 @@ mod tests {
         for head in ["Socket head", "Button head", "Countersunk", "Set screw"] {
             for size in sizes {
                 let v = json!({"size": format!("M{size}"), "head": head,
-                    "drive": "Hex socket", "length": 100});
+                    "drive": "Hex socket", "length": 100, "thread_modeled": false});
                 match parse(&v) {
                     Ok(p) => {
                         assert!(p.hex.is_some(), "{head} M{size}");
@@ -2358,12 +2474,15 @@ mod tests {
 
     #[test]
     fn a_pan_head_is_sized_from_the_standard_of_its_drive() {
-        // Phillips, which is also Standard on a pan head, is ISO 7045: 5.6 by 2.4 on an M3.
-        for v in [
-            json!({"head": "Pan head"}),
-            json!({"head": "Pan head", "drive": "Phillips"}),
+        // Phillips, which is also Standard on a pan head, is ISO 7045: 5.6 by 2.4 on an
+        // M3. Torx is ISO 14583, the same head.
+        for (v, standard) in [
+            (json!({"head": "Pan head"}), "ISO 7045"),
+            (json!({"head": "Pan head", "drive": "Phillips"}), "ISO 7045"),
+            (json!({"head": "Pan head", "drive": "Torx"}), "ISO 14583"),
         ] {
             let p = parse(&v).unwrap();
+            assert_eq!(p.standard, Some(standard));
             assert_eq!(
                 p.resolved.head,
                 ResolvedHead::Round {
@@ -2371,10 +2490,14 @@ mod tests {
                     height: 2.4
                 }
             );
-            assert_eq!(p.phillips.unwrap().depth, 1.4);
+            match (p.phillips, p.recess) {
+                (Some(tool), None) => assert_eq!(tool.depth, 1.4),
+                (None, Some(recess)) => assert_eq!((recess.number, recess.depth), (10, 1.01)),
+                other => panic!("{other:?}"),
+            }
         }
         // Slotted, or no drive, is the lower ISO 1580 pan.
-        for drive in ["Slotted", "None", "Torx"] {
+        for drive in ["Slotted", "None"] {
             let p = parse(&json!({"head": "Pan head", "drive": drive})).unwrap();
             assert_eq!(
                 p.resolved.head,
@@ -2413,10 +2536,9 @@ mod tests {
 
     #[test]
     fn a_countersunk_head_is_sized_from_the_standard_of_its_drive() {
-        // Hex socket, which is Standard here, Torx and None: ISO 10642.
+        // Hex socket, which is Standard here, and None: ISO 10642.
         for v in [
             json!({"head": "Countersunk"}),
-            json!({"head": "Countersunk", "drive": "Torx"}),
             json!({"head": "Countersunk", "drive": "None"}),
         ] {
             let p = parse(&v).unwrap();
@@ -2437,6 +2559,20 @@ mod tests {
         let cross = parse(&json!({"head": "Countersunk", "drive": "Phillips"})).unwrap();
         assert_eq!(cross.resolved.head, flat);
         assert_eq!(cross.phillips.unwrap().depth, 1.7);
+        // Torx is ISO 14581, that head again with a shallow T10. It stops at M10, where
+        // the ISO 10642 head takes over, and starts at M2.
+        let torx = |size: &str| {
+            parse(&json!({"size": size, "head": "Countersunk", "drive": "Torx", "length": 40}))
+        };
+        let m3 = torx("M3").unwrap();
+        assert_eq!((m3.resolved.head, m3.standard), (flat, Some("ISO 14581")));
+        assert_eq!(
+            (m3.recess.unwrap().number, m3.recess.unwrap().depth),
+            (10, 0.7)
+        );
+        assert_eq!(torx("M2").unwrap().standard, Some("ISO 14581"));
+        assert_eq!(torx("M12").unwrap().standard, Some("ISO 10642"));
+        assert!(torx("M1.6").is_err());
         let slotted = parse(&json!({"head": "Countersunk", "drive": "Slotted"})).unwrap();
         assert_eq!(slotted.resolved.head, flat);
         // The ISO 2009 slot, not the deeper pan-head one.
@@ -2598,6 +2734,8 @@ mod tests {
             ("Countersunk", "Phillips"),
             ("Countersunk", "Slotted"),
             ("Pan head", "Slotted"),
+            ("Pan head", "Torx"),
+            ("Countersunk", "Torx"),
             ("Set screw", "Slotted"),
         ] {
             assert!(
@@ -2611,9 +2749,8 @@ mod tests {
             ("Socket head", "Slotted"),
             ("Button head", "Torx"),
             ("Button head", "None"),
-            ("Countersunk", "Torx"),
+            ("Set screw", "Torx"),
             ("Hex head", "Slotted"),
-            ("Pan head", "Torx"),
             ("Cheese head", "Torx"),
         ] {
             assert!(

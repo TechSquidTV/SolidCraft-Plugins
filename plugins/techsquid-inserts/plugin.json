@@ -27,6 +27,7 @@
       "occurrence.reparent",
       "parameters.list",
       "parameters.users",
+      "plugin.preview",
       "sketch.create",
       "sketch.finish",
       "sketch.inspect",

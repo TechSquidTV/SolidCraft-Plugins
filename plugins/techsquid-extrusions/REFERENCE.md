@@ -21,7 +21,7 @@ In the default **Fixed length** mode, pick a sketch point, or a circle (on it or
 | `size` | `2020` | `2020`, `2040`, `2060`, `2080` or `4040`. A V-slot comes as `2020` to `2080` |
 | `length` | 500 | Fixed-length mode only. How long the rail is cut, mm, up to 6000. Kept to 0.01 mm, as the rail's name shows it |
 | `end_taps` | `None` | `None`, `Start`, `End` or `Both`: the ends whose bores are tapped M5. The start is the end on the sketch point |
-| `thread_modeled` | on | On cuts the thread into a tapped end. Off opens the bore to the thread's minor diameter and lists the thread |
+| `thread_modeled` | on | On cuts the thread into a tapped end. Off opens the bore to the thread's minor diameter and lists the thread. The live preview always lists it |
 | `holes` | empty | Where M5 screw holes go across the rail, as distances from the start in mm: `10, 290`. A face name puts the distances after it on that face: `+X 10, 290 -Y 150` |
 | `hole_face` | `+Y` | `+Y`, `-Y`, `+X` or `-X`: the face the screws go in from, for the holes that name none. Y is the section's height and X its width |
 | `placement` | empty | Fixed length: the sketch points or circles each rail starts on, picked in the view; a circle, or a click inside one, means its centre. Sketch driven: 1 to 16 straight lines from one sketch. Programs pass a list of references, as the dialog does: `{"type": "external_sketch_point", "sketch": 2, "id": "p1"}` for a point, `{"type": "external_sketch_curve", "sketch": 2, "id": "c1"}` for a circle, `{"type": "profile", "sketch": 2, "index": 0}` for the inside of one. `sketch` is the sketch's feature id or its name |
@@ -111,7 +111,7 @@ The nut does not look for the slot. It goes on the point you give it, and Rail r
 | `size` | `M5` | The nut's thread: `M3`, `M4` or `M5` |
 | `slot` | `T-slot` | `T-slot` or `V-slot`, the rail the nut sits in. It sets how far under the face the nut hangs |
 | `along` | `Sketch X` | `Sketch X` or `Sketch Y`, the sketch axis the rail runs along |
-| `thread_modeled` | on | On cuts the thread into the hole. Off drills the selected thread's tap hole (2.5 mm for M3, 3.3 mm for M4, 4.2 mm for M5) and lists the thread |
+| `thread_modeled` | on | On cuts the thread into the hole. Off drills the selected thread's tap hole (2.5 mm for M3, 3.3 mm for M4, 4.2 mm for M5) and lists the thread. The live preview always lists it |
 | `placement` | empty | The sketch points or circles to put a nut on, picked in the view; a circle, or a click inside one, means its centre. Programs pass a list of references, as the dialog does: `{"type": "external_sketch_point", "sketch": 2, "id": "p1"}` for a point, `{"type": "external_sketch_curve", "sketch": 2, "id": "c1"}` for a circle, `{"type": "profile", "sketch": 2, "index": 0}` for the inside of one. `sketch` is the sketch's feature id or its name |
 
 The reply gives `type`, `part` (the MISUMI part number), `thread`, `slot`, `along`, `length`, `width`, `height` and `under_face`, and where the nuts went, as a rail's reply does.

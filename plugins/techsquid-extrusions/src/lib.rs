@@ -606,7 +606,11 @@ mod tests {
             }
         }
         // Placing on a picked point reads its sketch.
-        for command in ["sketch.inspect", "inspect.measure"] {
+        for command in [
+            "sketch.inspect",
+            "inspect.measure",
+            plugin_kit::host::PREVIEW,
+        ] {
             assert!(listed.contains(&json!(command)), "{command}");
         }
     }

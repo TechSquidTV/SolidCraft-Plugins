@@ -29,6 +29,7 @@
       "occurrence.reparent",
       "parameters.list",
       "parameters.users",
+      "plugin.preview",
       "sketch.arc.three_point",
       "sketch.circle.center",
       "sketch.constraint.coincident",

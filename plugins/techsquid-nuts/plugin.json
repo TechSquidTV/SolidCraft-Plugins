@@ -31,6 +31,7 @@
       "occurrence.reparent",
       "parameters.list",
       "parameters.users",
+      "plugin.preview",
       "select.set",
       "selection.get",
       "sketch.arc.three_point",

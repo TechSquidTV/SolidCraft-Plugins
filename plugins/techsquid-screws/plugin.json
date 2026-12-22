@@ -31,6 +31,7 @@
       "parameters.list",
       "parameters.users",
       "parts.seats",
+      "plugin.preview",
       "select.set",
       "selection.get",
       "sketch.arc.three_point",

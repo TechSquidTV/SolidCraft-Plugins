@@ -38,7 +38,7 @@ On the plain nut, the chamfer on each end is 30° from the face, the steep side 
 | `custom_thickness` | standard | Nut height, mm |
 | `custom_width` | standard | Width across the flats, mm |
 | `placement` | empty | The sketch points or circles to put a nut on, picked in the view; a circle, or a click inside one, means its centre. Programs pass a list of references, as the dialog does: `{"type": "external_sketch_point", "sketch": 2, "id": "p1"}` for a point, `{"type": "external_sketch_curve", "sketch": 2, "id": "c1"}` for a circle, `{"type": "profile", "sketch": 2, "index": 0}` for the inside of one. `sketch` is the sketch's feature id or its name |
-| `thread_modeled` | true | Cut the internal thread. False leaves a cosmetic thread, which rebuilds faster |
+| `thread_modeled` | true | Cut the internal thread. False leaves a cosmetic thread, which rebuilds faster. The live preview always shows the cosmetic thread |
 
 The form hides `pocket_adjust` when Create is Nut only, and `thread_modeled` when it is Pocket only. SolidCraft drops a hidden field from a program's run too, without an error, and checks the other values against the form: `size` takes only a size its style offers, and any other, such as `M8x1`, goes in `custom_size`. The Custom sizes section opens folded from SolidCraft 0.65.
 

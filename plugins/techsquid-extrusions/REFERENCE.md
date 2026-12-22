@@ -26,6 +26,8 @@ In the default **Fixed length** mode, pick a sketch point, or a circle (on it or
 | `hole_face` | `+Y` | `+Y`, `-Y`, `+X` or `-X`: the face the screws go in from, for the holes that name none. Y is the section's height and X its width |
 | `placement` | empty | Fixed length: the sketch points or circles each rail starts on, picked in the view; a circle, or a click inside one, means its centre. Sketch driven: 1 to 16 straight lines from one sketch. Programs pass a list of references, as the dialog does: `{"type": "external_sketch_point", "sketch": 2, "id": "p1"}` for a point, `{"type": "external_sketch_curve", "sketch": 2, "id": "c1"}` for a circle, `{"type": "profile", "sketch": 2, "index": 0}` for the inside of one. `sketch` is the sketch's feature id or its name |
 
+The form hides `length` in Sketch driven mode, `holes_from` in Fixed length mode, and `thread_modeled` while no end is tapped. A V-slot does not offer `4040`. Modeled thread starts off for both ends of a `2060`, `2080` or `4040`, which have more bores than a run has time to cut; a program has to turn it off itself. SolidCraft drops a hidden field from a program's run too, without an error, and checks the other values against the form, so `holes` is text, such as `"100"`. The Screw holes section opens folded from SolidCraft 0.65.
+
 In fixed-length mode, the reply gives `slot`, `size`, `length`, `width`, `height`, `area_mm2` (the area of the section), `end_taps`, `thread_modeled` and `holes`, each with its `face` and its distance `at`. It also says where the rails went: `count`, `points`, the first one's `at` and `normal`, `placed` (how the point was found) and `component`.
 
 ### Sketch-driven mode

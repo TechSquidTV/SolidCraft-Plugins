@@ -549,13 +549,12 @@ mod tests {
         let entry = &entries[0];
         assert_eq!(entry["name"], "make-extrusion");
         let schema = &entry["input_schema"];
-        // Required fields lead the dialog in this order; the rest follow by key.
-        assert_eq!(
-            schema["required"],
-            json!(["mode", "slot", "size", "length"])
-        );
+        // With conditions in the form the host holds a program to `required` too.
+        assert!(schema.get("required").is_none());
+        assert_eq!(schema["x-solidcraft-field-order"], "declared");
+        let form = plugin_kit::form::Form::of(include_str!("../plugin.json"), "make-extrusion");
         let sizes: Vec<Value> = SIZES.iter().map(|(name, _)| json!(name)).collect();
-        assert_eq!(schema["properties"]["size"]["enum"], json!(sizes));
+        assert_eq!(form.choices("size"), sizes);
         assert_eq!(
             schema["properties"]["slot"]["enum"],
             json!(["T-slot", "V-slot"])

@@ -19,7 +19,7 @@ The Placement field is a native selection field, which needs SolidCraft 0.44 or 
 cannot draw it, so it leaves the dialog's Run off and says to run the entry from the
 agent or the CLI. A program can still run it there by passing the picks itself.
 
-**After version 0.3, Screws, Heat-set inserts, Hexagon nuts and Extrusions need SolidCraft 0.51 or newer.** Their `min_host_version` says so, and an older SolidCraft refuses to install them. They ask the host whether a run is the dialog's live preview (`plugin.preview`), and the insert dialog shows fields and sizes by supplier. Update SolidCraft first, or keep the 0.3 packages until you do.
+**After version 0.3, every plugin needs SolidCraft 0.51 or newer.** Their `min_host_version` says so, and an older SolidCraft refuses to install them. The dialogs show only the fields in use, and a plugin that cuts threads asks the host whether a run is the dialog's live preview (`plugin.preview`). Update SolidCraft first, or keep the 0.3 packages until you do.
 
 ## Responsibilities
 

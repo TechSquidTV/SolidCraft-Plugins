@@ -17,6 +17,20 @@ pub const MAX_LENGTH_MM: f64 = 6000.0;
 pub const DEFAULT_TAPS: &str = "None";
 pub const DEFAULT_HOLE_FACE: &str = "+Y";
 
+/// The dialog's order, which `catalog-tool` writes the manifest's fields in.
+pub const FIELD_ORDER: [&str; 10] = [
+    "mode",
+    "slot",
+    "size",
+    "length",
+    "placement",
+    "end_taps",
+    "thread_modeled",
+    "holes",
+    "hole_face",
+    "holes_from",
+];
+
 /// The most bores of one rail a thread is cut into. A cut thread takes a few seconds,
 /// and a run has 30: SolidCraft's limit for a plugin.
 pub const MAX_MODELED_TAPS: usize = 4;
@@ -451,5 +465,45 @@ mod tests {
         }
         let err = parse(&json!({"placement": [{"type": "face", "body": "Plate"}]})).unwrap_err();
         assert_eq!(err.field, "placement");
+    }
+
+    #[test]
+    fn the_dialog_offers_and_hides_what_the_rail_allows() {
+        let form = plugin_kit::form::Form::of(include_str!("../plugin.json"), "make-extrusion");
+        // A line suits both modes: a circle's id looks the same. The hole shows which end
+        // it is measured from.
+        let line = json!({"type": "external_sketch_curve", "sketch": 2, "id": "l1"});
+        let runs = form.runs(
+            json!({"placement": [line], "holes": "100"}),
+            &["mode", "slot", "size", "end_taps"],
+        );
+        let values = |key: &str| match key {
+            "length" => vec![json!(300.0), json!(700.0)],
+            "holes_from" => vec![json!("End")],
+            "thread_modeled" => vec![json!(false)],
+            other => panic!("{other} is hidden but has no values here"),
+        };
+        // Without a tap there is no thread to cut.
+        let made = |v: &Value| {
+            parse(v).map(|p| Params {
+                modeled: p.modeled && p.taps != Taps::None,
+                ..p
+            })
+        };
+        let seen = form.check(&runs, values, made);
+        assert_eq!(
+            Vec::from_iter(seen.hidden),
+            ["holes_from", "length", "thread_modeled"]
+        );
+        assert_eq!(Vec::from_iter(seen.withheld), ["size: \"4040\""]);
+        // Modeled thread starts off where a run has no time for the taps, and only there.
+        for run in runs.iter().filter(|run| form.allows(run)) {
+            let mut opened = form.opened(run);
+            parse(&opened).unwrap_or_else(|e| panic!("{run}: {e:?}"));
+            if opened["thread_modeled"] == false {
+                opened["thread_modeled"] = json!(true);
+                assert_eq!(parse(&opened).unwrap_err().field, "thread_modeled");
+            }
+        }
     }
 }

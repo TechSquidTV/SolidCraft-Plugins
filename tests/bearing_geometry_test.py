@@ -177,9 +177,9 @@ with Headless() as host:
         (search, {'match_bore':17,'match_diameter':41}, ['no bearing matches']),
         (search, {}, ['enter at least one']),
         (search, {'match_diameter':40,'closure':'Sealed'}, ['unsupported field']),
-        ('make-bearing', {'size':'608','closure':'Open'}, ['only for size 626']),
-        ('make-bearing', {'size':'B6203ZZ'}, ['choose a listed bearing size']),
-        ('make-bearing', {'size':'By dimensions'}, ['choose a listed bearing size']),
+        ('make-bearing', {'size':'608','closure':'Open'}, ['not an available choice']),
+        ('make-bearing', {'size':'B6203ZZ'}, ['must be one of']),
+        ('make-bearing', {'size':'By dimensions'}, ['must be one of']),
     ]:
         error = select(params, entry, allow_error=True).get('error','')
         check(f'{entry} {params} explains refusal without editing',all(reason in error for reason in reasons)

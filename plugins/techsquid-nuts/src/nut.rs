@@ -15,11 +15,25 @@ use plugin_kit::input::{self, FieldError};
 use plugin_kit::place::{self, PlaceInput};
 use serde_json::Value;
 
-const PLAIN_HEX: &str = "Plain hex";
-const NYLON_INSERT: &str = "Nylon-insert lock nut";
+pub const PLAIN_HEX: &str = "Plain hex";
+pub const NYLON_INSERT: &str = "Nylon-insert lock nut";
 pub const STYLES: [&str; 2] = [PLAIN_HEX, NYLON_INSERT];
 
 pub const DEFAULT_DESIGNATION: &str = "M3";
+
+/// The dialog's order: the style decides the sizes, so it comes first. `catalog-tool`
+/// writes the manifest's fields in it.
+pub const FIELD_ORDER: [&str; 9] = [
+    "style",
+    "size",
+    "create",
+    "pocket_adjust",
+    "placement",
+    "thread_modeled",
+    "custom_size",
+    "custom_width",
+    "custom_thickness",
+];
 
 /// What a run makes. A pocket needs a part under the point, so the default is the nut
 /// alone, which also stands on the origin with nothing selected.
@@ -400,20 +414,37 @@ mod tests {
     }
 
     #[test]
-    fn dialog_sizes_identify_which_styles_can_use_each_diameter() {
-        let manifest: Value = serde_json::from_str(include_str!("../plugin.json")).unwrap();
-        let sizes =
-            &manifest["runtime"]["entries"][0]["input_schema"]["properties"]["size"]["oneOf"];
-        for option in sizes.as_array().unwrap() {
-            let size = option["const"].as_str().unwrap();
+    fn the_dialog_offers_and_hides_what_the_nut_allows() {
+        let form = plugin_kit::form::Form::of(include_str!("../plugin.json"), "make-nut");
+        assert_eq!(form.schema()["x-solidcraft-field-order"], "declared");
+        // With conditions in the form the host holds a program to `required` too.
+        assert!(form.schema().get("required").is_none());
+        let runs = form.runs(json!({}), &["style", "size", "create"]);
+        let values = |key: &str| match key {
+            "pocket_adjust" => vec![json!(0.0), json!(0.5)],
+            "thread_modeled" => vec![json!(false)],
+            other => panic!("{other} is hidden but has no values here"),
+        };
+        // A pocket alone has no thread, so only its size counts.
+        let made = |v: &Value| {
+            parse(v).map(|p| match p.create.part() {
+                true => format!("{p:?}"),
+                false => format!("{:?}", p.pocket),
+            })
+        };
+        let seen = form.check(&runs, values, made);
+        assert_eq!(
+            Vec::from_iter(seen.hidden),
+            ["pocket_adjust", "thread_modeled"]
+        );
+        // The sizes DIN 985 doesn't list.
+        assert_eq!(seen.withheld.len(), 13, "{:?}", seen.withheld);
+        for size in form.choices("size") {
             let p = parse(&json!({"size": size})).unwrap();
-            assert!(p.countersink.is_some(), "{size}");
-            let lock = parse(&json!({"size": size, "style": NYLON_INSERT}));
-            if lock.is_ok() {
-                assert!(option.get("title").is_none(), "{size}");
-            } else {
-                assert_eq!(option["title"], format!("{size} (plain hex only)"));
-            }
+            assert!(p.countersink.is_some(), "{size} is not in the table");
+        }
+        for run in runs.iter().filter(|run| form.allows(run)) {
+            parse(&form.opened(run)).unwrap_or_else(|e| panic!("{run}: {e:?}"));
         }
     }
 

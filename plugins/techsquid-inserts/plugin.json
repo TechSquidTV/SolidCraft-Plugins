@@ -429,17 +429,57 @@
             },
             "hole_type": {
               "default": "Heat-set (straight)",
-              "description": "Heat-set is the straight hole for melting the insert into a printed part. Glue-in is the stepped hole for resin prints, listed for 8 sizes from M2.5 to 1/4-20.",
-              "enum": [
-                "Heat-set (straight)",
-                "Glue-in (stepped)"
+              "description": "Heat-set is the straight hole for melting the insert into a printed part. Glue-in is the stepped hole for resin prints, offered for the 8 sizes from M2.5 to 1/4-20 that CNC Kitchen lists.",
+              "oneOf": [
+                {
+                  "const": "Heat-set (straight)"
+                },
+                {
+                  "const": "Glue-in (stepped)",
+                  "x-solidcraft-when": {
+                    "not": {
+                      "field": "size",
+                      "in": [
+                        "M1.6 × 2.5",
+                        "M2 × 3",
+                        "M3 × 4 Voron",
+                        "M6 × 12.7",
+                        "M6 × 6.8 short",
+                        "M8 × 12.7",
+                        "M8 × 6.8 short",
+                        "M10 × 12.7",
+                        "#2-56 × 3.2",
+                        "#4-40 × 5.7",
+                        "#4-40 × 3.6 short",
+                        "#6-32 × 7.1",
+                        "#6-32 × 3.8 short",
+                        "#8-32 × 8.2",
+                        "#8-32 × 4.7 short",
+                        "#10-24 × 9.5",
+                        "#10-32 × 9.5",
+                        "1/4-20 × 6.4 short",
+                        "5/16-18 × 12.7",
+                        "3/8-16 × 12.7",
+                        "G1/8 × 12.7"
+                      ]
+                    }
+                  }
+                }
               ],
               "title": "Hole type",
               "type": "string",
               "x-solidcraft-visible-when": {
                 "not": {
-                  "eq": "JLC3DP",
-                  "field": "supplier"
+                  "any": [
+                    {
+                      "eq": "JLC3DP",
+                      "field": "supplier"
+                    },
+                    {
+                      "eq": "Insert only",
+                      "field": "create"
+                    }
+                  ]
                 }
               }
             },
@@ -454,8 +494,16 @@
               "type": "string",
               "x-solidcraft-visible-when": {
                 "not": {
-                  "eq": "JLC3DP",
-                  "field": "supplier"
+                  "any": [
+                    {
+                      "eq": "JLC3DP",
+                      "field": "supplier"
+                    },
+                    {
+                      "eq": "Insert only",
+                      "field": "create"
+                    }
+                  ]
                 }
               }
             },
@@ -469,16 +517,54 @@
               "unit": "mm",
               "x-solidcraft-visible-when": {
                 "not": {
-                  "eq": "JLC3DP",
-                  "field": "supplier"
+                  "any": [
+                    {
+                      "eq": "JLC3DP",
+                      "field": "supplier"
+                    },
+                    {
+                      "eq": "Insert only",
+                      "field": "create"
+                    }
+                  ]
                 }
               }
             },
             "thread_modeled": {
               "default": true,
-              "description": "Cut the internal thread. Off leaves a cosmetic thread, which rebuilds faster. Unified and pipe sizes require this to be off.",
+              "description": "Cut the internal thread. Off leaves a cosmetic thread, which rebuilds faster. Unified and pipe sizes need this off, and start with it off.",
               "title": "Modeled thread",
-              "type": "boolean"
+              "type": "boolean",
+              "x-solidcraft-defaults": [
+                {
+                  "value": false,
+                  "when": {
+                    "field": "size",
+                    "in": [
+                      "#2-56 × 3.2",
+                      "#4-40 × 5.7",
+                      "#4-40 × 3.6 short",
+                      "#6-32 × 7.1",
+                      "#6-32 × 3.8 short",
+                      "#8-32 × 8.2",
+                      "#8-32 × 4.7 short",
+                      "#10-24 × 9.5",
+                      "#10-32 × 9.5",
+                      "1/4-20 × 12.7",
+                      "1/4-20 × 6.4 short",
+                      "5/16-18 × 12.7",
+                      "3/8-16 × 12.7",
+                      "G1/8 × 12.7"
+                    ]
+                  }
+                }
+              ],
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "eq": "Hole only",
+                  "field": "create"
+                }
+              }
             },
             "custom_diameter": {
               "description": "Optional. Outside diameter across the knurl points. Leave empty for the diameter of the chosen Size.",
@@ -487,6 +573,8 @@
               "title": "Custom diameter",
               "type": "number",
               "unit": "mm",
+              "x-solidcraft-section": "Custom sizes",
+              "x-solidcraft-section-open": false,
               "x-solidcraft-visible-when": {
                 "not": {
                   "eq": "JLC3DP",
@@ -522,7 +610,8 @@
           },
           "type": "object",
           "x-solidcraft-field-order": "declared",
-          "x-solidcraft-icon": "icons/make-insert.svg"
+          "x-solidcraft-icon": "icons/make-insert.svg",
+          "x-solidcraft-sections": "collapsible"
         },
         "name": "make-insert",
         "slots": [

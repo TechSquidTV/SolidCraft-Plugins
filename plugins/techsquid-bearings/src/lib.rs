@@ -251,4 +251,17 @@ mod tests {
         let m: Value = serde_json::from_str(include_str!("../plugin.json")).unwrap();
         assert_eq!(m["id"], PLUGIN);
     }
+
+    #[test]
+    fn the_dialog_offers_open_only_for_the_626() {
+        let form = plugin_kit::form::Form::of(MANIFEST, "make-bearing");
+        assert!(form.schema().get("required").is_none());
+        let runs = form.runs(json!({}), &["size", "closure"]);
+        let seen = form.check(&runs, |_| vec![], |v| parse(v).map(|p| p.bearing));
+        assert!(seen.hidden.is_empty());
+        assert_eq!(Vec::from_iter(seen.withheld), ["closure: \"Open\""]);
+        for run in runs.iter().filter(|run| form.allows(run)) {
+            assert!(parse(&form.opened(run)).is_ok(), "{run}");
+        }
+    }
 }

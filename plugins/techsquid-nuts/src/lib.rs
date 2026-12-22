@@ -756,10 +756,6 @@ mod tests {
         // The menu row, the dialog title and the status line all use this name.
         assert_eq!(entry["slots"], json!([{"kind": "menu", "name": "Hex nut"}]));
         let schema = &entry["input_schema"];
-        assert_eq!(
-            schema["required"],
-            json!(["style", "size", "create", "pocket_adjust"])
-        );
         assert_eq!(schema["properties"]["create"]["default"], "Nut only");
         assert_eq!(
             schema["properties"]["pocket_adjust"]["default"],
@@ -773,25 +769,6 @@ mod tests {
             .iter()
             .any(|option| option["const"] == nut::DEFAULT_DESIGNATION));
         assert_eq!(props["thread_modeled"]["default"], true);
-        // The dialog lists optional fields by key, so the keys are the order.
-        let mut optional: Vec<&str> = props
-            .as_object()
-            .unwrap()
-            .keys()
-            .map(String::as_str)
-            .filter(|key| !["style", "size", "create", "pocket_adjust"].contains(key))
-            .collect();
-        optional.sort();
-        assert_eq!(
-            optional,
-            [
-                "custom_size",
-                "custom_thickness",
-                "custom_width",
-                "placement",
-                "thread_modeled"
-            ]
-        );
         let expected: std::collections::BTreeSet<_> = [
             "appearance.assign",
             "sketch.arc.three_point",

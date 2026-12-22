@@ -559,8 +559,8 @@ def rails_on_points(name):
 
 
 rails_on_points("rail: two points get one V-slot 2020 placed twice")
-refused("rail: a V-slot 4040 is refused on Size", "techsquid-extrusions", "make-extrusion",
-        {"slot": "V-slot", "size": "4040"}, "size")
+refused("rail: a V-slot does not offer 4040", "techsquid-extrusions", "make-extrusion",
+        {"slot": "V-slot", "size": "4040"}, "not an available choice")
 
 
 

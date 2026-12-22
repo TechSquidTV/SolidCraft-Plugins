@@ -394,4 +394,43 @@ mod tests {
             assert!(parse(&value).is_err(), "{value}");
         }
     }
+
+    /// A keyway's sizes show while the clutch has that keyway, so choosing None is enough
+    /// to remove one.
+    #[test]
+    fn the_dialog_shows_the_sizes_of_a_keyway_the_clutch_has() {
+        let form = plugin_kit::form::Form::of(crate::MANIFEST, "make-csk");
+        assert!(form.schema().get("required").is_none());
+        let envelope = json!({"custom_bore": 15, "custom_diameter": 35, "custom_width": 11});
+        let mut runs = form.runs(json!({}), &["size", "inner_keyway", "outer_keyway"]);
+        runs.extend(
+            form.runs(envelope, &["inner_keyway", "outer_keyway"])
+                .into_iter()
+                .map(|mut run| {
+                    run["size"] = json!(FROM_SCRATCH);
+                    run
+                }),
+        );
+        let values = |key: &str| match key.ends_with("angle") {
+            true => vec![json!(10.0), json!(20.0)],
+            false => vec![json!(1.5), json!(2.0)],
+        };
+        let seen = form.check(&runs, values, |v| parse(v).map(|p| p.geometry));
+        assert_eq!(seen.hidden.len(), 6, "{:?}", seen.hidden);
+        assert!(seen.withheld.is_empty());
+        for preset in csk::ALL {
+            let run = json!({"size": preset.designation()});
+            let geometry = preset.geometry();
+            for (key, keyway) in [
+                ("inner_keyway", geometry.inner_keyway),
+                ("outer_keyway", geometry.outer_keyway),
+            ] {
+                let width = format!("{key}_width");
+                assert_eq!(form.shows(&width, &run), keyway.is_some(), "{run} {key}");
+                let mut bare = run.clone();
+                bare[key] = json!("None");
+                assert!(parse(&form.opened(&bare)).is_ok(), "{bare}");
+            }
+        }
+    }
 }

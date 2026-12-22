@@ -3,6 +3,32 @@
 use bearings::{csk, Closure, Envelope, Size};
 use serde_json::{json, Map, Value};
 
+/// The order of the fields of a form that shows them as declared. The two searches have
+/// no conditions, and the host sorts their fields by key: `match_*`, `narrow_by_*`, then
+/// `placement`.
+pub(super) fn field_order(entry: &str) -> &'static [&'static str] {
+    match entry {
+        "make-bearing" => &["size", "closure", "placement"],
+        "make-csk" => &[
+            "size",
+            "closure",
+            "placement",
+            "custom_bore",
+            "custom_diameter",
+            "custom_width",
+            "inner_keyway",
+            "inner_keyway_width",
+            "inner_keyway_depth",
+            "inner_keyway_angle",
+            "outer_keyway",
+            "outer_keyway_width",
+            "outer_keyway_depth",
+            "outer_keyway_angle",
+        ],
+        _ => &[],
+    }
+}
+
 pub(super) fn entries() -> [Value; 4] {
     let radial_sizes = Size::ALL
         .iter()
@@ -24,6 +50,17 @@ pub(super) fn entries() -> [Value; 4] {
             "title": if closure == Closure::Open { "Open (626 only)" } else { closure.label() }
         }))
     });
+    // Only the 626 comes open. A run that names no size is a 608.
+    let mut closure_by_size = radial_closure.clone();
+    closure_by_size["oneOf"] = Closure::ALL
+        .map(|closure| match closure {
+            Closure::Open => json!({
+                "const": closure.label(), "x-solidcraft-when": {"field": "size", "eq": "626"}
+            }),
+            _ => json!({"const": closure.label()}),
+        })
+        .into_iter()
+        .collect();
     let csk_closures = csk::Closure::ALL.map(csk::Closure::label);
     let search_keyway = |title| {
         json!({
@@ -36,8 +73,6 @@ pub(super) fn entries() -> [Value; 4] {
         })
     };
 
-    // Required fields lead the host's form in the order given here. Optional
-    // fields sort by key, so match_* comes before narrow_by_* and placement.
     let mut radial_search = dimensions("match", "Leave blank to match any value.");
     radial_search.insert("narrow_by_closure".into(), radial_closure.clone());
     let mut csk_search = dimensions("match", "Leave blank to match any value.");
@@ -76,13 +111,29 @@ pub(super) fn entries() -> [Value; 4] {
         let title = format!("{title} keyway");
         let mut mode = inherited_choice(&title, ["Enabled", "None"]);
         mode["description"] =
-            json!("Use the starting preset’s keyway or choose an override. To remove a keyway, choose None and clear its angle, depth and width.");
+            json!("Use the starting preset’s keyway or choose an override. None removes it.");
         configure.insert(key.clone(), mode);
+        // The sizes of a keyway show while the clutch has one: the preset's or an added one.
+        let without: Vec<_> = std::iter::once("From scratch")
+            .chain(csk::ALL.into_iter().filter_map(|preset| {
+                let (inner, outer) = preset.keyways();
+                let keyway = if angle == 0 { inner } else { outer };
+                keyway.is_none().then(|| preset.designation())
+            }))
+            .collect();
+        let shown = json!({"not": {"any": [
+            {"field": key, "eq": "None"},
+            {"all": [
+                {"not": {"field": key, "eq": "Enabled"}},
+                {"field": "size", "in": without}
+            ]}
+        ]}});
         configure.insert(
             format!("{key}_angle"),
             json!({
                 "title": format!("{title} angle"), "type": "number", "unit": "deg",
-                "description": format!("Counterclockwise from local +Y viewed from +Z. A new keyway starts at {angle}°.")
+                "description": format!("Counterclockwise from local +Y viewed from +Z. A new keyway starts at {angle}°."),
+                "x-solidcraft-visible-when": shown
             }),
         );
         for axis in ["depth", "width"] {
@@ -91,11 +142,16 @@ pub(super) fn entries() -> [Value; 4] {
                 json!({
                     "title": format!("{title} {axis}"), "type": "number", "unit": "mm",
                     "exclusiveMinimum": 0,
-                    "description": "Leave blank to use the preset. A new keyway needs both width and depth."
+                    "description": "Leave blank to use the preset. A new keyway needs both width and depth.",
+                    "x-solidcraft-visible-when": shown
                 }),
             );
         }
     }
+
+    configure["custom_bore"]["x-solidcraft-section"] = json!("Dimensions");
+    configure["inner_keyway"]["x-solidcraft-section"] = json!("Keyways");
+    configure["inner_keyway"]["x-solidcraft-section-open"] = json!(false);
 
     [
         entry(
@@ -103,29 +159,26 @@ pub(super) fn entries() -> [Value; 4] {
             "Bearing",
             [
                 ("size".into(), size_field("608", radial_sizes)),
-                ("closure".into(), radial_closure),
+                ("closure".into(), closure_by_size),
             ]
             .into_iter()
             .collect(),
-            &["size", "closure"],
         ),
-        entry("make-csk", "CSK clutch", configure, &["size"]),
+        entry("make-csk", "CSK clutch", configure),
         entry(
             "make-bearing-by-dimensions",
             "Bearing by dimensions",
             radial_search,
-            &[],
         ),
         entry(
             "make-csk-by-dimensions",
             "CSK clutch by dimensions",
             csk_search,
-            &[],
         ),
     ]
 }
 
-fn entry(name: &str, title: &str, mut fields: Map<String, Value>, required: &[&str]) -> Value {
+fn entry(name: &str, title: &str, mut fields: Map<String, Value>) -> Value {
     fields.insert(
         "placement".into(),
         json!({
@@ -137,14 +190,18 @@ fn entry(name: &str, title: &str, mut fields: Map<String, Value>, required: &[&s
             }
         }),
     );
+    let mut schema = json!({
+        "type": "object", "additionalProperties": true, "properties": fields,
+        "x-solidcraft-icon": format!("icons/{name}.svg")
+    });
+    if !field_order(name).is_empty() {
+        schema["x-solidcraft-field-order"] = json!("declared");
+        schema["x-solidcraft-sections"] = json!("collapsible");
+    }
     json!({
         "name": name, "effect": "edit",
         "slots": [{"kind": "menu", "name": title}],
-        "input_schema": {
-            "type": "object", "additionalProperties": true,
-            "properties": fields, "required": required,
-            "x-solidcraft-icon": format!("icons/{name}.svg")
-        }
+        "input_schema": schema
     })
 }
 

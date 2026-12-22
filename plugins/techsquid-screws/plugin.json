@@ -134,7 +134,7 @@
             },
             "hole_type": {
               "default": "Clearance",
-              "description": "Used when Create drills a hole. Clearance is the ISO 273 through hole for the Size. Head recessed adds a counterbore, or a countersink for a countersunk head, and sinks the screw so its head ends flush. Tapped cuts the screw's own thread. Each is as deep as the screw reaches.",
+              "description": "Used when Create drills a hole. Clearance is the ISO 273 through hole for the Size. Head recessed adds a counterbore and sinks the screw so its head ends flush. Tapped cuts the screw's own thread. Every hole for a countersunk head is countersunk and takes it flush. Each is as deep as the screw reaches.",
               "enum": [
                 "Clearance",
                 "Clearance, head recessed",

@@ -196,8 +196,12 @@ pub enum HoleKind {
         size: clearance::Hole,
         diameter: f64,
     },
-    /// A hole tapped for the screw's own thread.
-    Tapped { thread: String },
+    /// A hole tapped for the screw's own thread, with a 90° countersink this wide at the
+    /// surface for a countersunk head.
+    Tapped {
+        thread: String,
+        countersink: Option<f64>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -275,17 +279,19 @@ pub fn parse(v: &Value) -> Result<Params, FieldError> {
     let drive = asked_drive.unwrap_or_else(|| standard_drive(head, major));
     let resolved = match resolve(&designation, head, drive, tip, head_diameter, head_height) {
         Ok(resolved) => resolved,
-        // A hole alone needs the head only to recess it. Without one it is as deep as
-        // the length.
-        Err(_) if !create.part() && hole_type(v)? != RECESSED => Resolved {
-            major,
-            pitch: metric::parse_metric(&designation)
-                .map_err(at_size)?
-                .map(|size| size.pitch),
-            head: ResolvedHead::None,
-            crown: Crown::Flat,
-            tip: ResolvedTip::Flat,
-        },
+        // A hole alone needs the head only to recess it, as every hole does for a
+        // countersunk one. Without a head it is as deep as the length.
+        Err(_) if !create.part() && head != Head::Countersunk && hole_type(v)? != RECESSED => {
+            Resolved {
+                major,
+                pitch: metric::parse_metric(&designation)
+                    .map_err(at_size)?
+                    .map(|size| size.pitch),
+                head: ResolvedHead::None,
+                crown: Crown::Flat,
+                tip: ResolvedTip::Flat,
+            }
+        }
         Err(err) => return Err(at_size(err)),
     };
     // ISO 10642, ISO 2009 and ISO 7046-1 measure a countersunk screw overall, head and
@@ -1094,7 +1100,8 @@ fn standard_of(head: Head, drive: Drive, tip: Tip, custom_head: bool) -> Option<
     }
 }
 
-/// The hole for this screw. Every kind is as deep as the screw reaches.
+/// The hole for this screw. Every kind is as deep as the screw reaches. A countersunk head
+/// bears on its cone, so every kind of hole for one is countersunk and takes the head flush.
 fn plan_hole(
     v: &Value,
     designation: &str,
@@ -1118,23 +1125,44 @@ fn plan_hole(
             )
         })
     };
-    match name {
-        CLEARANCE => Ok(Hole {
+    // The 90° cone is widened by the land, so the cone of the head meets it and the top of
+    // the head ends flush.
+    let cone = match resolved.head {
+        ResolvedHead::Countersunk { diameter, height } => {
+            let (_, land) = head::countersink(major, diameter, height);
+            Some((diameter + 2.0 * land, height))
+        }
+        _ => None,
+    };
+    match (name, cone) {
+        (CLEARANCE | RECESSED, Some((diameter, sink))) => Ok(Hole {
+            kind: HoleKind::Countersink {
+                size: size()?,
+                diameter,
+            },
+            depth: length + sink,
+            sink,
+        }),
+        (CLEARANCE, None) => Ok(Hole {
             kind: HoleKind::Clearance { size: size()? },
             depth: length,
             sink: 0.0,
         }),
-        TAPPED => Ok(Hole {
-            kind: HoleKind::Tapped {
-                thread: designation.to_string(),
-            },
-            depth: length,
-            sink: 0.0,
-        }),
-        RECESSED => {
+        (TAPPED, _) => {
+            let sink = cone.map_or(0.0, |(_, height)| height);
+            Ok(Hole {
+                kind: HoleKind::Tapped {
+                    thread: designation.to_string(),
+                    countersink: cone.map(|(diameter, _)| diameter),
+                },
+                depth: length + sink,
+                sink,
+            })
+        }
+        (RECESSED, None) => {
             let size = size()?;
             let (kind, sink) = match resolved.head {
-                ResolvedHead::None => return Err(FieldError::new(
+                ResolvedHead::None | ResolvedHead::Countersunk { .. } => return Err(FieldError::new(
                     "hole_type",
                     "a set screw or a threaded rod has no head to recess; use Clearance or Tapped",
                 )),
@@ -1158,18 +1186,6 @@ fn plan_hole(
                     },
                     height,
                 ),
-                // The 90° cone is widened by the land, so the cone of the head meets it
-                // and the top of the head ends flush.
-                ResolvedHead::Countersunk { diameter, height } => {
-                    let (_, land) = head::countersink(major, diameter, height);
-                    (
-                        HoleKind::Countersink {
-                            size,
-                            diameter: diameter + 2.0 * land,
-                        },
-                        height,
-                    )
-                }
             };
             Ok(Hole {
                 kind,
@@ -1177,7 +1193,7 @@ fn plan_hole(
                 sink,
             })
         }
-        other => Err(FieldError::new(
+        (other, _) => Err(FieldError::new(
             "hole_type",
             format!("must be {CLEARANCE}, {RECESSED} or {TAPPED}, not {other}"),
         )),
@@ -2616,7 +2632,8 @@ mod tests {
         assert_eq!(
             parse(&tapped).unwrap().hole.unwrap().kind,
             HoleKind::Tapped {
-                thread: "M8x1".into()
+                thread: "M8x1".into(),
+                countersink: None,
             }
         );
         let err = parse(&json!({"create": "Hole only", "hole_type": "Square"})).unwrap_err();
@@ -2713,15 +2730,18 @@ mod tests {
         assert_eq!(p.nominal_length, 12.0);
         assert!((p.length + height - 12.0).abs() < 1e-9);
         assert!(p.length < 12.0);
-        // The recessed hole sinks the head flush, so it is as deep as the overall length.
-        let hole = parse(&json!({
-            "head": "Countersunk", "length": 12, "create": "Screw and hole",
-            "hole_type": RECESSED,
-        }))
-        .unwrap()
-        .hole
-        .unwrap();
-        assert!((hole.depth - 12.0).abs() < 1e-9);
+        // Every hole for it sinks the head flush, so it is as deep as the overall length.
+        for hole_type in [CLEARANCE, RECESSED, TAPPED] {
+            let hole = parse(&json!({
+                "head": "Countersunk", "length": 12, "create": "Screw and hole",
+                "hole_type": hole_type,
+            }))
+            .unwrap()
+            .hole
+            .unwrap();
+            assert!((hole.depth - 12.0).abs() < 1e-9, "{hole_type}");
+            assert!((hole.sink - height).abs() < 1e-9, "{hole_type}");
+        }
         // Other heads keep the length under the head.
         let socket = parse(&json!({"length": 12})).unwrap();
         assert_eq!((socket.length, socket.nominal_length), (12.0, 12.0));
@@ -2757,6 +2777,15 @@ mod tests {
             "create": "Hole only",
         }))
         .unwrap();
+        // Every hole for a countersunk head recesses it, so it needs the head's size.
+        for hole_type in [CLEARANCE, RECESSED, TAPPED] {
+            let err = parse(&json!({
+                "custom_size": "M24", "head": "Countersunk", "create": "Hole only",
+                "hole_type": hole_type,
+            }))
+            .unwrap_err();
+            assert_eq!(err.field, "head_diameter", "{hole_type}");
+        }
         // A recessed hole still needs the head it recesses.
         let err = parse(&json!({
             "size": "M12", "head": "Pan head", "create": "Hole only",

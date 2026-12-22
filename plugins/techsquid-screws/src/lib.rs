@@ -254,9 +254,17 @@ fn hole_args(p: &Params, hole: &Hole, sketch: &str, points: &[&str]) -> Value {
             args["cs_diameter"] = json!(diameter);
             args["cs_angle"] = json!(90);
         }
-        HoleKind::Tapped { thread } => {
+        HoleKind::Tapped {
+            thread,
+            countersink,
+        } => {
             args["thread"] = json!(thread);
             args["modeled"] = json!(p.modeled);
+            if let Some(diameter) = countersink {
+                args["type"] = json!("countersink");
+                args["cs_diameter"] = json!(diameter);
+                args["cs_angle"] = json!(90);
+            }
         }
     }
     args
@@ -904,7 +912,16 @@ fn summary(
                 "clearance": size.describe(),
                 "countersink_diameter": diameter,
             }),
-            HoleKind::Tapped { thread } => json!({"type": screw::TAPPED, "thread": thread}),
+            HoleKind::Tapped {
+                thread,
+                countersink,
+            } => {
+                let mut tapped = json!({"type": screw::TAPPED, "thread": thread});
+                if let Some(diameter) = countersink {
+                    tapped["countersink_diameter"] = json!(diameter);
+                }
+                tapped
+            }
         };
         let mut hole_json = kind;
         hole_json["depth"] = json!(hole.depth);
@@ -1948,17 +1965,29 @@ mod tests {
         // The shank top is 3 mm under the 10 mm surface, so the head ends at 10.
         assert_eq!(placed_at(&calls)[0], [10.0, 10.0, 7.0]);
         assert_eq!(summary.unwrap()["points"][0], json!([10.0, 10.0, 7.0]));
-        // A countersunk head gets a 90° countersink of its own diameter.
-        let (_, calls) = on_plate(
-            json!({"head": "Countersunk", "drive": "None", "create": "Hole only",
-                "hole_type": screw::RECESSED}),
-            json!(["Plate"]),
-        );
-        let hole = &calls[1].1;
-        assert_eq!(hole["type"], "countersink");
-        assert_eq!(hole["cs_diameter"], 6.72);
-        assert_eq!(hole["cs_angle"], 90);
-        assert_eq!(calls.len(), 2);
+    }
+
+    #[test]
+    fn every_hole_for_a_countersunk_head_is_countersunk() {
+        for (hole_type, size) in [
+            (screw::CLEARANCE, "clearance"),
+            (screw::RECESSED, "clearance"),
+            (screw::TAPPED, "thread"),
+        ] {
+            let (summary, calls) = on_plate(
+                json!({"head": "Countersunk", "drive": "None", "create": "Hole only",
+                    "hole_type": hole_type}),
+                json!(["Plate"]),
+            );
+            // A 90° countersink of the head's own diameter.
+            let hole = &calls[1].1;
+            assert_eq!(hole["type"], "countersink", "{hole_type}");
+            assert_eq!(hole["cs_diameter"], 6.72, "{hole_type}");
+            assert_eq!(hole["cs_angle"], 90, "{hole_type}");
+            assert_eq!(hole[size], "M3", "{hole_type}");
+            assert_eq!(calls.len(), 2, "{hole_type}");
+            assert_eq!(summary.unwrap()["hole"]["countersink_diameter"], 6.72);
+        }
     }
 
     #[test]

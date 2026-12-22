@@ -187,13 +187,13 @@ fn insert_sizes() -> Vec<Value> {
         .collect()
 }
 
-/// CNC Kitchen lists a glue-in hole for some sizes and a metric thread for most. Each
-/// rule names the sizes that miss out, because the default size has both.
+/// CNC Kitchen lists a glue-in hole for some sizes, and SolidCraft has a tap for all but
+/// one. Each rule names the sizes that miss out, because the default size has both.
 fn insert_choices(fields: &mut Value) {
     use techsquid_inserts::{catalog, insert};
     let sizes = |keep: &dyn Fn(&str) -> bool| catalog::labels().filter(|s| keep(s)).collect();
     let no_step: Vec<&str> = sizes(&|size| catalog::stepped(size).is_none());
-    let inch: Vec<&str> =
+    let no_tap: Vec<&str> =
         sizes(&|size| insert::parse(&json!({"size": size, "thread_modeled": true})).is_err());
     fields["hole_type"]["oneOf"] = json!([
         {"const": insert::STRAIGHT},
@@ -201,7 +201,7 @@ fn insert_choices(fields: &mut Value) {
             "x-solidcraft-when": {"not": {"field": "size", "in": no_step}}},
     ]);
     fields["thread_modeled"]["x-solidcraft-defaults"] =
-        json!([{"when": {"field": "size", "in": inch}, "value": false}]);
+        json!([{"when": {"field": "size", "in": no_tap}, "value": false}]);
 }
 
 /// A dropdown's sizes, the ones `limited` says offered only while `when` holds.

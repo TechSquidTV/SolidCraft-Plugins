@@ -8,7 +8,7 @@ use serde_json::Value;
 use crate::{catalog::Row, insert};
 
 /// Increment when catalog choices, dimensions, or resolution rules change.
-pub const REVISION: &str = "2";
+pub const REVISION: &str = "3";
 /// Increment when the procedural knurl, thread, or default appearance changes.
 const GEOMETRY_REVISION: &str = "1";
 
@@ -154,7 +154,7 @@ mod tests {
     }
 
     fn configuration_schema(row: &Row) -> Value {
-        let details = if crate::catalog::metric(row.thread) {
+        let details = if row.plain_bore.is_none() {
             vec!["cosmetic", "modeled"]
         } else {
             vec!["cosmetic"]
@@ -219,10 +219,10 @@ mod tests {
             let configuration: Configuration = serde_json::from_value(value.clone())
                 .map_err(|e| CatalogError::new("configuration", e.to_string()))?;
             let modeled = configuration.detail.modeled();
-            if modeled && !crate::catalog::metric(row.thread) {
+            if modeled && row.plain_bore.is_some() {
                 return Err(CatalogError::new(
                     "detail",
-                    "this host supports modeled insert threads only for metric sizes",
+                    "SolidCraft has no tap for this insert's thread",
                 ));
             }
             let params =
@@ -316,6 +316,9 @@ mod tests {
         assert!(Inserts
             .resolve("no-2-56-3.2", &json!({"detail": "modeled"}))
             .is_err());
+        assert!(Inserts
+            .resolve("no-4-40-5.7", &json!({"detail": "modeled"}))
+            .is_ok());
         assert!(Inserts.resolve("m3-5.7", &json!({"length": 6})).is_err());
         assert!(Inserts
             .resolve("m3-5.7", &json!({"detail": "high"}))

@@ -103,6 +103,23 @@ impl Words {
     }
 }
 
+/// The warning a run ends on when its reply says the `noun` is on the origin. SolidCraft
+/// shows it and not the reply, so it also says that a cut was skipped.
+pub fn origin_warning(made: &Value, noun: &str) -> Option<String> {
+    if !made["placed"].as_str()?.contains("origin") {
+        return None;
+    }
+    // The start of [`Words::skipped`], which a plugin can put its own words around.
+    let skipped = made["note"]
+        .as_str()
+        .and_then(|note| note.split_once(" because no point was picked"))
+        .map(|(cut, _)| format!(" and {cut}"));
+    Some(format!(
+        "no point was picked, so the {noun} is on the origin{}",
+        skipped.unwrap_or_default()
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -140,6 +157,24 @@ mod tests {
             SCREW.parse(&json!({"create": 3})).unwrap_err().field,
             "create"
         );
+    }
+
+    #[test]
+    fn the_warning_says_what_was_not_made() {
+        let origin = "on the origin, because no point was picked";
+        let warning = |placed: &str, note: Value| {
+            origin_warning(&json!({"placed": placed, "note": note}), "screw")
+        };
+        assert_eq!(
+            warning(origin, json!(null)).unwrap(),
+            "no point was picked, so the screw is on the origin"
+        );
+        let both = "no point was picked, so the screw is on the origin and no hole was drilled";
+        assert_eq!(warning(origin, json!(SCREW.skipped())).unwrap(), both);
+        let more = format!("{}. Export only the part.", SCREW.skipped());
+        assert_eq!(warning(origin, json!(more)).unwrap(), both);
+        assert_eq!(warning("on the picked sketch point", json!(null)), None);
+        assert_eq!(origin_warning(&json!({}), "screw"), None);
     }
 
     #[test]

@@ -10,7 +10,7 @@ Add reusable threaded connections to your printed parts. This [SolidCraft](https
 - Choose JLCPCB / JLC3DP as the supplier for its eight insert types, each in the hole JLC3DP specifies.
 - Create inserts, holes or both at once across multiple sketch points.
 - Use straight heat-set holes or stepped glue-in holes for supported sizes, with blind or through depth.
-- Adjust hole diameters to suit your printer. Metric threads can be modeled or cosmetic; UN threads remain cosmetic.
+- Adjust hole diameters to suit your printer. Threads can be modeled or cosmetic.
 
 ## Get started
 

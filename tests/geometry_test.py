@@ -173,6 +173,41 @@ def strip(d, width, depth):
     return 2 * (h * math.sqrt(r * r - h * h) + r * r * math.asin(h / r)) * depth
 
 
+@case
+def thread_is_cut(name, params, insert):
+    """The modeled thread of an insert is cut into its bore, so it has less metal and more
+    faces than the cosmetic one."""
+    made = {}
+    for modeled in (None, False):
+        found, reply = plugin_run(*INSERT, params if modeled is None else dict(params, thread_modeled=modeled))
+        if found is None:
+            check(name, False, "| " + reply)
+            return
+        made[modeled] = found[insert]
+    cut, plain = made[None], made[False]
+    check(name, cut["closed"] and cut["faces"] > plain["faces"] and cut["volume_mm3"] < plain["volume_mm3"],
+          f"| {cut['faces']} faces, {cut['volume_mm3']:.2f}; cosmetic {plain['faces']}, {plain['volume_mm3']:.2f}")
+
+
+@case
+def inserts_on(name, height, span):
+    """An insert in a 10 mm plate, on a sketch whose normal is +Z: `span` is its z range."""
+    plate_and_sketch = [
+        {"command": "solid.box", "params": {"length": 40, "width": 40, "height": 10, "body_name": "Plate"}},
+        {"command": "sketch.create", "params": {"plane": {"origin": [0, 0, height], "x_dir": [1, 0, 0],
+                                                          "y_dir": [0, 1, 0]}, "name": "Holes"}},
+        {"command": "sketch.circle.center", "params": {"center": [10, 10], "diameter": 3}},
+        {"command": "sketch.finish", "params": {}},
+    ]
+    found, reply = plugin_run(*INSERT, {"placement": picks("Holes", "c1", curve=True)}, plate_and_sketch)
+    if found is None:
+        check(name, False, "| " + reply)
+        return
+    box = found["Insert M3 x 5.7"]["bbox"]
+    got = box["min"][2], box["max"][2]
+    check(name, all(abs(a - b) < 0.01 for a, b in zip(got, span)), f"| z {got}, expected {span}")
+
+
 INSERT = ("techsquid-inserts", "make-insert")
 SCREW = ("techsquid-screws", "make-screw")
 NUT = ("techsquid-nuts", "make-nut")
@@ -199,9 +234,15 @@ refused("insert: a hole with nothing selected says what to select", *INSERT,
         {"create": "Hole only"}, "pick the sketch points")
 alone("insert: the default with nothing selected is a loose insert", *INSERT, {},
       ["Insert M3 x 5.7"])
-# A run that names no thread choice for a size with no metric thread, as scripts do.
-alone("insert: a program names only a Unified size", *INSERT,
-      {"size": "1/4-20 × 12.7", "create": "Insert only"}, ["Insert 1/4-20 UNC x 12.7"])
+# A run that names only the size, as scripts do: every thread is cut but #2-56's, which
+# SolidCraft 0.51 has no tap for. The volumes are of the insert less its bore.
+alone("insert: a program names only #2-56", *INSERT,
+      {"size": "#2-56 × 3.2", "create": "Insert only"}, ["Insert #2-56 UNC x 3.2"])
+for size, name in (("#4-40 × 5.7", "Insert #4-40 UNC x 5.7"), ("1/4-20 × 12.7", "Insert 1/4-20 UNC x 12.7"),
+                   ("G1/8 × 12.7", "Insert G 1/8 x 12.7")):
+    thread_is_cut(f"insert: {size} has a modeled thread", {"size": size, "create": "Insert only"}, name)
+inserts_on("insert: on top of the part, the insert goes down", 10, (4.3, 10))
+inserts_on("insert: on a sketch under the part, the insert goes up", 0, (0, 5.7))
 
 # JLC3DP's table and drawings: (type, body name, hole, whole depth, counterbore, box). The
 # box is the widest diameter and the length.

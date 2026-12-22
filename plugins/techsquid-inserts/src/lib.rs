@@ -14,6 +14,7 @@ pub mod jlc;
 pub mod knurl;
 pub mod provider;
 
+use fasteners::seat::{dot, near, Faces};
 use fasteners::FOLDER;
 use insert::{HoleCut, HoleShape, Params};
 use plugin_kit::component::{self as fasten, Definition, Placed, Site};
@@ -43,8 +44,11 @@ pub fn make_insert<R: Runner>(r: &mut R, p: &Params) -> Result<Value, String> {
             add_new(&mut drilled, cut_holes(r, p, cut, sketch, &spots)?);
         }
     }
-    let places: Vec<Placement> = spots.iter().map(|spot| spot.place).collect();
+    let mut places: Vec<Placement> = spots.iter().map(|spot| spot.place).collect();
     let (placed, report) = if p.create.part() {
+        if let Some(cut) = &p.cut {
+            follow_holes(r, cut, &drilled, &mut places)?;
+        }
         // The reply keeps the picked points; a seated flange puts the insert below them.
         let seats: Vec<Placement> = places
             .iter()
@@ -63,6 +67,37 @@ pub fn make_insert<R: Runner>(r: &mut R, p: &Params) -> Result<Value, String> {
     Ok(reply)
 }
 
+/// Turns each place to face the way its hole went. The host drills into the material,
+/// whichever side of the sketch that is, and a sketch under the part has it above.
+fn follow_holes<R: Runner>(
+    r: &mut R,
+    cut: &HoleCut,
+    drilled: &[String],
+    places: &mut [Placement],
+) -> Result<(), String> {
+    let radius = match cut.shape {
+        HoleShape::Straight { diameter } | HoleShape::Counterbored { diameter, .. } => diameter,
+        HoleShape::Stepped { d2, .. } => d2,
+    } / 2.0;
+    let parts = Faces::read_all(r, drilled, places, true)?;
+    for place in places {
+        // How far the hole's wall is above the sketch, in the nearest of the parts.
+        let above = parts
+            .iter()
+            .filter_map(|(_, faces)| faces.nearest_wall(place, |c| near(c.radius, radius)))
+            .map(|wall| {
+                let to = std::array::from_fn(|i| wall.centroid[i] - place.point[i]);
+                dot(to, place.normal)
+            })
+            .min_by(|a, b| a.abs().total_cmp(&b.abs()));
+        if above.is_some_and(|above| above > 1e-5) {
+            place.normal = opposite(place.normal);
+            place.y_dir = opposite(place.y_dir);
+        }
+    }
+    Ok(())
+}
+
 /// The plugin id, which an insert component's metadata names.
 pub const PLUGIN: &str = "techsquid-inserts";
 
@@ -75,15 +110,7 @@ fn place_inserts<R: Runner>(
     let base = body_base(p);
     let representation = provider::representation(p);
     let custom = representation.product.kind == parts::ProductKind::Custom;
-    let description = format!(
-        "{} heat-set insert {}",
-        match (custom, p.jlc) {
-            (true, _) => "Custom",
-            (false, Some(_)) => insert::JLC3DP,
-            (false, None) => insert::CNC_KITCHEN,
-        },
-        p.size
-    );
+    let description = description(p, custom);
     let def = Definition {
         plugin: PLUGIN,
         base: &base,
@@ -108,6 +135,22 @@ fn place_inserts<R: Runner>(
         },
         |_, _| Ok(()),
     )
+}
+
+/// The parts list's line. An insert with its own sizes gives those, not the row it
+/// started from, so two of them don't read the same.
+fn description(p: &Params, custom: bool) -> String {
+    let maker = match (custom, p.jlc) {
+        (true, _) => "Custom",
+        (false, Some(_)) => insert::JLC3DP,
+        (false, None) => insert::CNC_KITCHEN,
+    };
+    if p.custom {
+        let size = name::sized(&p.thread, p.length);
+        let wide = fasteners::metric::number(p.diameter);
+        return format!("{maker} heat-set insert {size}, {wide} mm wide");
+    }
+    format!("{maker} heat-set insert {}", p.size)
 }
 
 /// How far below the picked point the insert's open face sits.
@@ -901,12 +944,37 @@ mod tests {
     }
 
     #[test]
-    fn a_cosmetic_unified_thread_builds_a_cosmetic_bore() {
-        let (summary, calls) = commands(json!({"size": "1/4-20 × 12.7", "thread_modeled": false}));
-        let hole = last(&calls, "solid.hole");
-        assert_eq!(hole["thread"], "1/4-20 UNC");
-        assert_eq!(hole["modeled"], false);
-        assert_eq!(summary["modeled"], false);
+    fn a_unified_thread_is_cut_unless_a_cosmetic_one_is_asked_for() {
+        for modeled in [true, false] {
+            let (summary, calls) =
+                commands(json!({"size": "1/4-20 × 12.7", "thread_modeled": modeled}));
+            let hole = last(&calls, "solid.hole");
+            assert_eq!(hole["thread"], "1/4-20 UNC");
+            assert_eq!(hole["modeled"], modeled);
+            assert_eq!(summary["modeled"], modeled);
+        }
+    }
+
+    #[test]
+    fn a_custom_insert_is_described_by_what_was_built() {
+        let said = |v: Value| {
+            let p = insert::parse(&loose(v)).unwrap();
+            let kind = provider::representation(&p).product.kind;
+            description(&p, kind == parts::ProductKind::Custom)
+        };
+        assert_eq!(said(json!({})), "CNC Kitchen heat-set insert M3 × 5.7");
+        assert_eq!(
+            said(json!({"size": "M1.6 × 2.5"})),
+            "Custom heat-set insert M1.6 × 2.5"
+        );
+        assert_eq!(
+            said(json!({"size": "M10 × 12.7", "custom_thread": "m8X1"})),
+            "Custom heat-set insert M8x1 x 12.7, 12.6 mm wide"
+        );
+        assert_eq!(
+            said(json!({"custom_length": 7, "custom_diameter": 5})),
+            "Custom heat-set insert M3 x 7, 5 mm wide"
+        );
     }
 
     /// A plate with a sketch of two circles on its top face, both picked.
@@ -915,6 +983,8 @@ mod tests {
         sketch: i64,
         /// What a hole reports as `changed_bodies`.
         changed: Value,
+        /// Whether the plate is above its sketch, so the holes go up.
+        above: bool,
     }
     impl Runner for Plate {
         fn site(&mut self, _: [f64; 2]) -> plugin_kit::Placement {
@@ -943,6 +1013,31 @@ mod tests {
                 "solid.hole" if args.get("sketch").is_some() => {
                     json!({"changed_bodies": self.changed})
                 }
+                "inspect.measure" if args.get("bodies").is_none() => {
+                    let names = self.changed.as_array().unwrap();
+                    json!({"bodies": names.iter().map(|name| json!({"name": name,
+                        "definition": name})).collect::<Vec<_>>()})
+                }
+                "inspect.measure" => {
+                    let bbox = json!({"min": [0.0, 0.0, 0.0], "max": [40.0, 20.0, 20.0]});
+                    let names = args["bodies"].as_array().unwrap();
+                    json!({"bodies": names.iter().map(|name| json!({"name": name,
+                        "bbox": bbox})).collect::<Vec<_>>()})
+                }
+                "selection.get" => json!({"items": self.changed.as_array().unwrap().iter()
+                    .map(|name| json!({"name": name})).collect::<Vec<_>>()}),
+                "model.faces" => {
+                    let z = if self.above { 13.35 } else { 6.65 };
+                    let wall = |x: f64| {
+                        json!({
+                            "name": format!("Hole {x}"),
+                            "centroid": [x, 10.0, z],
+                            "cylinder": {"origin": [x, 10.0, 0.0], "axis": [0.0, 0.0, 1.0],
+                                "radius": 2.0},
+                        })
+                    };
+                    json!({"faces": [wall(10.0), wall(30.0)]})
+                }
                 _ => plugin_kit::component::stand_in(command).unwrap_or(Value::Null),
             };
             self.calls.push((command.to_string(), args));
@@ -951,7 +1046,15 @@ mod tests {
     }
 
     /// Runs on the plate with both circles picked; `"placement": []` picks none.
-    fn on_plate(mut v: Value, changed: Value) -> (Result<Value, String>, Vec<(String, Value)>) {
+    fn on_plate(v: Value, changed: Value) -> (Result<Value, String>, Vec<(String, Value)>) {
+        plate_run(v, changed, false)
+    }
+
+    fn plate_run(
+        mut v: Value,
+        changed: Value,
+        above: bool,
+    ) -> (Result<Value, String>, Vec<(String, Value)>) {
         if v.get("placement").is_none() {
             v["placement"] = json!([
                 {"type": "external_sketch_curve", "sketch": 4, "id": "c1"},
@@ -963,6 +1066,7 @@ mod tests {
             calls: vec![],
             sketch: 0,
             changed,
+            above,
         };
         let made = make_insert(&mut rec, &p);
         (made, rec.calls)
@@ -1020,6 +1124,35 @@ mod tests {
         assert_eq!(summary["drilled"], json!(["Plate"]));
         assert_eq!(summary["hole"]["diameter"], 4.0);
         assert_eq!(summary["placed"], "on the picked sketch point");
+    }
+
+    #[test]
+    fn an_insert_faces_the_way_its_hole_went() {
+        let moved = |above: bool| {
+            let (made, calls) = plate_run(json!({}), json!(["Plate"]), above);
+            made.unwrap();
+            last(&calls, "occurrence.move")["to_matrix"].clone()
+        };
+        assert_eq!(
+            moved(false),
+            json!([
+                [1.0, 0.0, 0.0, 30.0],
+                [0.0, 1.0, 0.0, 10.0],
+                [0.0, 0.0, 1.0, 10.0]
+            ])
+        );
+        // The part is above its sketch: the insert is turned over, about its own x.
+        assert_eq!(
+            moved(true),
+            json!([
+                [1.0, 0.0, 0.0, 30.0],
+                [0.0, -1.0, 0.0, 10.0],
+                [0.0, 0.0, -1.0, 10.0]
+            ])
+        );
+        // Nothing was drilled, so there is no hole to follow.
+        let (_, calls) = on_plate(json!({"create": "Insert only"}), json!(["Plate"]));
+        assert!(!calls.iter().any(|(command, _)| command == "model.faces"));
     }
 
     /// The one hole call for a JLC3DP type, and the reply.
@@ -1313,6 +1446,9 @@ mod tests {
         }
         let expected: std::collections::BTreeSet<_> = [
             "inspect.measure",
+            "model.faces",
+            "select.set",
+            "selection.get",
             "sketch.inspect",
             "sketch.create",
             "sketch.line",
@@ -1359,6 +1495,11 @@ mod tests {
                     "sketches":[],"construction":[],"children":[],"occurrences":[]
                 }));
                 return Ok(reply);
+            }
+            // The drilled body is away from the points, so it has no hole to follow.
+            if command == "inspect.measure" {
+                return Ok(json!({"bodies": [{"name": "Base", "definition": "Base",
+                    "bbox": {"min": [0.0, 0.0, 90.0], "max": [1.0, 1.0, 99.0]}}]}));
             }
             if let Some(reply) = fasten::stand_in(command) {
                 return Ok(reply);
@@ -1420,8 +1561,8 @@ mod tests {
                 let v =
                     loose(json!({"supplier": supplier, "size": size, "thread_modeled": modeled}));
                 let Ok(p) = insert::parse(&v) else {
-                    // Only a size with no metric thread refuses a modeled one.
-                    assert!(modeled && supplier == insert::CNC_KITCHEN, "{v}");
+                    // Only the size SolidCraft has no tap for refuses a modeled one.
+                    assert!(modeled && size == "#2-56 × 3.2", "{v}");
                     continue;
                 };
                 let site = Site::for_thread(p.modeled && p.plain_bore.is_none());

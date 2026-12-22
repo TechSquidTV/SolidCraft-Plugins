@@ -84,9 +84,8 @@ for plugin, entry, params, custom in CASES:
                   and mc['part_number'] != ma['part_number'] and mc['bom_type'] == 'normal')
         alias = {'techsquid-screws': 'M3x0.5', 'techsquid-nuts': 'M6x1'}.get(plugin)
         if alias:
-            # The host holds a screw's Size to the listed ones, so another spelling is a Custom size.
-            field = 'custom_size' if plugin == 'techsquid-screws' else 'size'
-            aliased = insert(**{field: alias}, thread_modeled=True, **custom)
+            # The host holds Size to the listed ones, so another spelling is a Custom size.
+            aliased = insert(custom_size=alias, thread_modeled=True, **custom)
             alias_component = definition(aliased['component']['component'])
             alias_metadata = metadata(alias_component['id'])
             check(f'{label}: custom size spelling and detail preserve product and BOM number',

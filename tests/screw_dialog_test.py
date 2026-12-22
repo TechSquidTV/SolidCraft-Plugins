@@ -6,7 +6,7 @@
 The dialog hides a field that the chosen screw has no use for, and SolidCraft drops a
 hidden field from a program's run too. The unit test in plugins/techsquid-screws proves the
 conditions match the screw; this proves the host reads them the same way. Needs ./build.sh
-output and SolidCraft 0.51 or newer.
+output and SolidCraft 0.52 or newer.
 """
 from harness import check, finish, inspect, killed, last_line, package, run, skip
 

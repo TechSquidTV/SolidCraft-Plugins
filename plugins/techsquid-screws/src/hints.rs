@@ -1,10 +1,12 @@
 //! What the dialog says under its fields: the sizes the standards give this screw.
 use crate::screw::{self, HoleKind, Params, ResolvedHead};
 use fasteners::{clearance, metric::number};
+use plugin_kit::host::{labelled, manifest_labels};
+use plugin_kit::FieldError;
 use serde_json::Value;
 
 /// The hints for the dialog's `values`, by field. A screw that can't be built has one, on
-/// the field to change.
+/// the field to change, or on the choice above it when that field is folded away.
 pub fn hints(values: &Value) -> Vec<(String, String)> {
     let mut values = values.clone();
     if let Some(fields) = values.as_object_mut() {
@@ -21,8 +23,21 @@ pub fn hints(values: &Value) -> Vec<(String, String)> {
         .into_iter()
         .filter_map(|(field, hint)| Some((field.to_string(), hint?)))
         .collect(),
-        Err(err) => vec![(err.field, err.reason)],
+        Err(err) => vec![unfolded(err)],
     }
+}
+
+/// SolidCraft doesn't draw the hint of a field in a folded section, where these sizes
+/// start. The hint names that field from the one that calls for it.
+fn unfolded(err: FieldError) -> (String, String) {
+    let shown = match err.field.as_str() {
+        "drive_size" => "drive",
+        "head_diameter" | "head_height" => "head",
+        _ => return (err.field, err.reason),
+    };
+    let labels = manifest_labels(include_str!("../plugin.json"));
+    let hint = labelled(&labels, &err.field, &err.reason);
+    (shown.to_string(), hint)
 }
 
 fn head(p: &Params) -> Option<String> {
@@ -179,27 +194,59 @@ mod tests {
 
     #[test]
     fn a_screw_that_cannot_be_built_says_what_to_change() {
-        // No standard gives a hex head a hex socket.
-        let missing = hints(&json!({"head": "Hex head", "drive": "Hex socket"}));
-        assert_eq!(missing.len(), 1);
-        assert!(missing[0].1.contains("set a key size"), "{missing:?}");
+        for (run, field, start) in [
+            // No standard gives a hex head a hex socket, or an M2 a button head.
+            (
+                json!({"head": "Hex head", "drive": "Hex socket"}),
+                "drive",
+                "Drive size: a hex head has no standard hex socket",
+            ),
+            (
+                json!({"size": "M2", "head": "Button head"}),
+                "head",
+                "Custom head ",
+            ),
+            (
+                json!({"head": "Countersunk", "length": 1}),
+                "length",
+                "a countersunk screw",
+            ),
+        ] {
+            let hints = hints(&run);
+            assert_eq!(hints.len(), 1);
+            assert_eq!(hints[0].0, field, "{hints:?}");
+            assert!(hints[0].1.starts_with(start), "{hints:?}");
+        }
         // A pick changes no size, so a wrong one leaves the hints.
         assert!(hint(json!({"placement": [{"type": "body"}]}), "head").is_some());
     }
 
-    /// The hook ignores a whole reply that names a field the form doesn't have, or a hint
-    /// over 1024 bytes.
+    /// SolidCraft ignores a whole reply that names a field the form doesn't have or has a
+    /// hint over 1024 bytes, and doesn't draw one on a hidden or folded field.
     #[test]
-    fn every_hint_is_on_a_field_the_form_shows() {
+    fn every_hint_is_on_a_field_the_form_draws() {
         let form = plugin_kit::form::Form::of(include_str!("../plugin.json"), "make-screw");
-        for run in form.runs(
-            json!({"size": "M6"}),
-            &["create", "head", "drive", "hole_type"],
-        ) {
-            let run = form.opened(&run);
-            for (field, hint) in hints(&run) {
-                assert!(form.shows(&field, &run), "{field} is hidden: {run}");
-                assert!(!hint.is_empty() && hint.len() <= 1024, "{hint}");
+        let mut folded = false;
+        let mut drawn = vec![];
+        for key in screw::FIELD_ORDER {
+            let field = &form.schema()["properties"][key];
+            if field.get("x-solidcraft-section").is_some() {
+                folded = field["x-solidcraft-section-open"] == false;
+            }
+            if !folded {
+                drawn.push(key);
+            }
+        }
+        assert!(drawn.contains(&"drive") && !drawn.contains(&"drive_size"));
+        for size in ["M2", "M6"] {
+            let base = json!({"size": size});
+            for run in form.runs(base, &["create", "head", "drive", "hole_type"]) {
+                let run = form.opened(&run);
+                for (field, hint) in hints(&run) {
+                    assert!(form.shows(&field, &run), "{field} is hidden: {run}");
+                    assert!(drawn.contains(&field.as_str()), "{field} is folded: {run}");
+                    assert!(!hint.is_empty() && hint.len() <= 1024, "{hint}");
+                }
             }
         }
     }

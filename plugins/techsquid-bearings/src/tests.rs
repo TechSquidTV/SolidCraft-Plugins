@@ -339,13 +339,15 @@ fn a_refused_size_names_its_field() {
         (typed("custom_width", -1.0), "custom_width"),
         (typed("custom_diameter", 1001.0), "custom_diameter"),
         (both("inner_keyway_width", 12.0), "inner_keyway_width"),
-        (both("inner_keyway_depth", 0.0), "inner_keyway_width"),
-        (both("inner_keyway_depth", 20.0), "inner_keyway_width"),
-        (both("outer_keyway_depth", 20.0), "outer_keyway_width"),
+        (both("inner_keyway_width", 0.0), "inner_keyway_width"),
+        (both("inner_keyway_depth", 0.0), "inner_keyway_depth"),
+        (both("inner_keyway_depth", 20.0), "inner_keyway_depth"),
+        (both("outer_keyway_depth", 20.0), "outer_keyway_depth"),
+        (both("outer_keyway_width", 20.0), "outer_keyway_width"),
         (
             json!({"bore": "15", "keyways": BOTH, "inner_keyway_depth": 8,
             "outer_keyway_depth": 3}),
-            "outer_keyway_width",
+            "outer_keyway_depth",
         ),
     ] {
         let err = clutch_error(run.clone());

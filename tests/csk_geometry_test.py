@@ -200,6 +200,8 @@ with Headless() as host:
                    {'part_number': 'CL-12'}, {'purchase_supplier': 'Seller'}]:
         result = host.command('plugin.run', path=path, approval=approval, entry='make-bearing',
                               params={**choose('CSK12P'), **params}, allow_error=True)
+        if params == {'inner_keyway_depth':20}:
+            check('custom: a depth that is too deep is the field refused', 'Depth: ' in str(result), str(result)[:300])
         check('custom: invalid keyway fails without edits', 'error' in result
               and host.command('document.inspect', measure=False) == before)
 

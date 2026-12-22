@@ -12,11 +12,11 @@ listed ball bearing or CSK clutch, or a clutch of your own size.
 | `type` | `Ball bearing` | `Ball bearing` or `One-way clutch` |
 | `bore` | `8` | The bore in mm, as text: `5`, `6`, `8`, `10`, `12`, `15`, `17` or `20` for a ball bearing; `8`, `10`, `12`, `15`, `17`, `20`, `25`, `30`, `35`, `40` or `Custom` for a clutch |
 | `diameter` | Smallest for the bore | The outside diameter in mm, as text. Not used with `Custom`. |
-| `custom_bore`, `custom_diameter`, `custom_width` | 12, 32, 10 | With `Custom`. Any positive sizes in mm, up to 1000. |
+| `custom_bore`, `custom_diameter`, `custom_width` | 12, 32, 10 | With `Custom`. Any positive sizes in mm, up to 1000. A program should send all three. |
 | `keyways` | `None` | Clutches only. `None`, `Inner` or `Inner and outer`; `Outer` with `Custom`. |
 | `closure` | `Shielded` | `Shielded` or `Sealed`. `Open` for the 6 mm ball bearing, `Sealed one side` for some 8 mm clutches and `Custom`. |
-| `inner_keyway_width`, `inner_keyway_depth` | Listed size | With an inner keyway. Positive millimetres. |
-| `outer_keyway_width`, `outer_keyway_depth` | Listed size | With an outer keyway. Positive millimetres. |
+| `inner_keyway_width`, `inner_keyway_depth` | Listed size; 4, 1.2 with `Custom` | With an inner keyway. Positive millimetres. |
+| `outer_keyway_width`, `outer_keyway_depth` | Listed size; 2, 0.6 with `Custom` | With an outer keyway. Positive millimetres. |
 | `inner_keyway_angle`, `outer_keyway_angle` | 0° / 180° | Clocking in degrees. Values wrap at 360°. |
 | `placement` | Empty | [Placement](#placement-and-reuse) picks |
 | `result`, `result_width` | | The greyed **Part** and **Width** rows. The dialog fills them in; a program leaves them out, and any value sent is ignored. |
@@ -39,6 +39,12 @@ Each slot starts at the listed clutch's size; its width, depth and angle are in 
 section. The size of a listed clutch comes from the list: to change its bore, outside
 diameter or width, set **Bore** to **Custom…**, which starts from the CSK12PP
 size of 12 × 32 × 10 mm. A custom clutch has no designation.
+
+**A size left out of a custom clutch takes the CSK12PP value, without an error**, whatever
+the other sizes are: SolidCraft fills it in before the plugin sees the run. The same
+goes for a box left empty in the dialog, and a custom keyway starts at 4 × 1.2 mm inside or
+2 × 0.6 mm outside for every bore. Set the bore, outside diameter and width, and the width
+and depth of each keyway.
 
 Keyways pass through the full width. Inner slots default to +Y (0°), outer slots
 to -Y (180°), matching the supplied 15PP/40PP references. Angles are independent

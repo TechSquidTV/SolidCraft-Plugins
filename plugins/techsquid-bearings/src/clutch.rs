@@ -63,8 +63,12 @@ pub(crate) fn parse(v: &Value) -> Result<Geometry, FieldError> {
             csk::Part::Bore => "custom_bore",
             csk::Part::Diameter => "custom_diameter",
             csk::Part::Width => "custom_width",
-            csk::Part::InnerKeyway => "inner_keyway_width",
-            csk::Part::OuterKeyway => "outer_keyway_width",
+            csk::Part::InnerKeyway(csk::Slot::Width) => "inner_keyway_width",
+            csk::Part::InnerKeyway(csk::Slot::Depth) => "inner_keyway_depth",
+            csk::Part::InnerKeyway(csk::Slot::Angle) => "inner_keyway_angle",
+            csk::Part::OuterKeyway(csk::Slot::Width) => "outer_keyway_width",
+            csk::Part::OuterKeyway(csk::Slot::Depth) => "outer_keyway_depth",
+            csk::Part::OuterKeyway(csk::Slot::Angle) => "outer_keyway_angle",
         };
         FieldError::new(field, e.reason)
     })?;

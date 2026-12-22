@@ -1,6 +1,6 @@
 # V-wheels reference
 
-After version 0.3 this plugin needs SolidCraft 0.51 or newer, and an older SolidCraft refuses to install it.
+This plugin needs SolidCraft 0.51 or newer, and an older SolidCraft refuses to install it.
 
 `make-v-wheel` inserts one of five fixed OpenBuilds wheel products, bare or
 assembled. It is the package’s only entry.

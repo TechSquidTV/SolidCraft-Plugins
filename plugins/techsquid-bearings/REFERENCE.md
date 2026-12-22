@@ -1,6 +1,6 @@
 # Bearings reference
 
-After version 0.3 this plugin needs SolidCraft 0.51 or newer, and an older SolidCraft refuses to install it.
+This plugin needs SolidCraft 0.51 or newer, and an older SolidCraft refuses to install it.
 
 | Dialog | Entry | Use |
 |---|---|---|

@@ -10,7 +10,7 @@ checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
 
 [[package]]
 name = "bearings"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "parts",
  "plugin-kit",
@@ -35,7 +35,7 @@ dependencies = [
 
 [[package]]
 name = "catalog-tool"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "bearings",
  "extrusions",
@@ -94,14 +94,14 @@ checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
 name = "extrusions"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "fasteners"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "plugin-kit",
  "serde",
@@ -289,7 +289,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "parts"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -303,7 +303,7 @@ checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
 
 [[package]]
 name = "plugin-kit"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "parts",
  "serde",
@@ -429,7 +429,7 @@ dependencies = [
 
 [[package]]
 name = "techsquid-bearings"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "bearings",
  "parts",
@@ -441,7 +441,7 @@ dependencies = [
 
 [[package]]
 name = "techsquid-extrusions"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "extrusions",
  "parts",
@@ -453,7 +453,7 @@ dependencies = [
 
 [[package]]
 name = "techsquid-inserts"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "fasteners",
  "parts",
@@ -465,7 +465,7 @@ dependencies = [
 
 [[package]]
 name = "techsquid-nuts"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "fasteners",
  "parts",
@@ -477,7 +477,7 @@ dependencies = [
 
 [[package]]
 name = "techsquid-screws"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "fasteners",
  "parts",
@@ -489,7 +489,7 @@ dependencies = [
 
 [[package]]
 name = "techsquid-v-wheels"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "parts",
  "plugin-kit",
@@ -559,7 +559,7 @@ dependencies = [
 
 [[package]]
 name = "wheels"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "bearings",
  "parts",

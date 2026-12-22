@@ -1,6 +1,6 @@
 # Extrusions
 
-Check the [host requirements](../../docs/parts-library.md#host-requirements) before installing version 0.3.
+This plugin needs [SolidCraft 0.51 or newer](../../docs/parts-library.md#host-requirements).
 
 Go from a sketch to a frame with configurable T-slot and V-slot rails for [SolidCraft](https://github.com/tangency-labs/solidcraft). Cut rails to length, prepare their joints and add slot nuts without modeling each profile by hand.
 

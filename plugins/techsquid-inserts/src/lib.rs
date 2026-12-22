@@ -1331,6 +1331,7 @@ mod tests {
         ]
         .into_iter()
         .chain(fasten::commands())
+        .chain([plugin_kit::host::PREVIEW])
         .collect();
         assert_eq!(manifest["runtime"]["commands"], json!(expected));
     }

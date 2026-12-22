@@ -45,7 +45,7 @@ The reply gives the plastic hole diameter D2 (`plastic_hole`), the minimum wall 
 | `custom_diameter` | the row's | Outside diameter, across the knurl points, mm |
 | `custom_length` | the row's | Overall length, mm. A blind hole wants at least this plus 1 mm |
 | `custom_thread` | the row's | Screw size for the bore |
-| `thread_modeled` | true | Cut the internal thread. False leaves a cosmetic thread, which rebuilds faster |
+| `thread_modeled` | true | Cut the internal thread. False leaves a cosmetic thread, which rebuilds faster. The live preview always shows the cosmetic thread |
 | `placement` | empty | The sketch points or circles to put an insert on, picked in the view; a circle, or a click inside one, means its centre. Programs pass a list of references, as the dialog does: `{"type": "external_sketch_point", "sketch": 2, "id": "p1"}` for a point, `{"type": "external_sketch_curve", "sketch": 2, "id": "c1"}` for a circle, `{"type": "profile", "sketch": 2, "index": 0}` for the inside of one. `sketch` is the sketch's feature id or its name |
 
 The three `hole_` fields and the three `custom_` fields belong to CNC Kitchen. The form hides them for JLC3DP. SolidCraft drops them from a program's run without an error, and the reply's `note` says they were ignored.

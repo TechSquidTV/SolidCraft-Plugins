@@ -171,6 +171,29 @@ pub fn manifest_labels(manifest: &str) -> Vec<(String, String)> {
     labels
 }
 
+/// The command that says whether this run is the dialog's live preview.
+pub const PREVIEW: &str = "plugin.preview";
+
+/// The parameters a live preview of `entry` builds: the same, with the thread listed. The
+/// host runs the entry again each time a field settles, and cutting a thread takes most of
+/// a run. `None` when the entry has no Modeled thread field or it is off, so there is
+/// nothing to leave out and no need to ask the host.
+pub fn preview_params(manifest: &str, entry: &str, v: &Value) -> Option<Value> {
+    const FIELD: &str = "thread_modeled";
+    if v[FIELD] == false {
+        return None;
+    }
+    let manifest: Value = serde_json::from_str(manifest).ok()?;
+    let schema = manifest["runtime"]["entries"]
+        .as_array()?
+        .iter()
+        .find(|e| e["name"] == entry)?;
+    schema["input_schema"]["properties"].get(FIELD)?;
+    let mut listed = v.clone();
+    listed.as_object_mut()?.insert(FIELD.into(), false.into());
+    Some(listed)
+}
+
 /// The reason with the field's dialog label in front. The host prints the field key,
 /// and a person knows the label.
 pub fn labelled<K: AsRef<str>, L: AsRef<str>>(
@@ -293,7 +316,25 @@ macro_rules! guest {
                         if entry == $entry {
                             let p = $parse(&v).map_err(|err| invalid(&err.field, &err.reason))?;
                             log::log(log::Level::Info, &($describe)(&p));
-                            let made = $make(&mut Host::default(), &p).map_err(failure)?;
+                            let mut host = Host::default();
+                            // The real parameters are checked first, so a preview shows
+                            // every refusal that Run would.
+                            let p = match $crate::host::preview_params($manifest, $entry, &v) {
+                                Some(listed)
+                                    if $crate::Runner::run(
+                                        &mut host,
+                                        $crate::host::PREVIEW,
+                                        serde_json::json!({}),
+                                    )
+                                    .map_err(failure)?["preview"]
+                                        == true =>
+                                {
+                                    $parse(&listed)
+                                        .map_err(|err| invalid(&err.field, &err.reason))?
+                                }
+                                _ => p,
+                            };
+                            let made = $make(&mut host, &p).map_err(failure)?;
                             if made["placed"]
                                 .as_str()
                                 .is_some_and(|at| at.contains("origin"))
@@ -421,6 +462,30 @@ mod tests {
         assert_eq!(labelled(&labels, "placement", "no p9"), "Placement: no p9");
         assert_eq!(labelled(&labels, "untitled", "x"), "x");
         assert!(manifest_labels("not json").is_empty());
+    }
+
+    #[test]
+    fn a_preview_lists_the_thread_that_run_cuts() {
+        let manifest = r#"{"runtime": {"entries": [
+            {"name": "make-screw", "input_schema": {"properties": {"thread_modeled": {}}}},
+            {"name": "make-bearing", "input_schema": {"properties": {"size": {}}}}
+        ]}}"#;
+        let preview = |entry: &str, v: Value| preview_params(manifest, entry, &v);
+        // The field is on when it is left out.
+        for v in [
+            json!({"size": "M3"}),
+            json!({"size": "M3", "thread_modeled": true}),
+        ] {
+            assert_eq!(
+                preview("make-screw", v),
+                Some(json!({"size": "M3", "thread_modeled": false}))
+            );
+        }
+        assert_eq!(
+            preview("make-screw", json!({"thread_modeled": false})),
+            None
+        );
+        assert_eq!(preview("make-bearing", json!({"size": "608"})), None);
     }
 
     #[test]

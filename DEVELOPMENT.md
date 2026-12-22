@@ -121,8 +121,6 @@ Rust tests retain the internal provider query and round-trip coverage.
 
 `tests/cli_test.py` needs the package from `./build.sh` and an unsigned
 `solidcraft-cli` meeting the [host requirements](docs/parts-library.md#host-requirements).
-The occurrence-context regressions need both new inspection fields; a
-0.42 or 0.43 build from before host PR #17999 is insufficient.
 
 ```
 SOLIDCRAFT_CLI=/path/to/solidcraft-cli python3 tests/cli_test.py

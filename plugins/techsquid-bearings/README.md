@@ -19,7 +19,7 @@ and [source references](REFERENCE.md#sources).
 
 ## Install
 
-Download `techsquid-bearings-0.3.0.zip` from the repository's releases. In SolidCraft, choose **Plugins > Install plugin…** and select the zip. Check the [host requirements](../../docs/parts-library.md#host-requirements) before installing version 0.3.
+Download `techsquid-bearings-0.4.0.zip` from the repository's releases. In SolidCraft, choose **Plugins > Install plugin…** and select the zip. This plugin needs [SolidCraft 0.51 or newer](../../docs/parts-library.md#host-requirements).
 
 ## Use
 

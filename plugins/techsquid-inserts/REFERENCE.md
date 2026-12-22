@@ -6,6 +6,8 @@ A heat-set insert generator for [SolidCraft](https://github.com/tangency-labs/so
 
 An M3 × 5.7 insert, the size the form opens on.
 
+Supplier chooses the catalog. The form opens on CNC Kitchen, and this page describes those inserts unless it says otherwise. [JLC3DP inserts](#jlc3dp-inserts) have their own section.
+
 Sizes are [CNC Kitchen](https://cnckitchen.store/)'s. The outside follows CNC Kitchen's section drawing: three rings on a shaft. The top ring is a 12-point star across D1 that twists one way. A smooth groove follows. The middle ring is a slightly narrower star that twists the other way and ends in a large 45° chamfer. After a short neck, the bottom ring is a smooth pilot, about as wide as the plastic hole and with a small chamfer at the tip, so the insert drops into its hole before you press it in. D1 is the diameter across the points of the top ring.
 
 ## Use
@@ -22,7 +24,7 @@ The hole is an ordinary `solid.hole` feature on the sketch points, so it follows
 
 The hole goes into the material, whichever side of the sketch that is. The insert runs against the sketch normal. On a face sketch those agree. On a loose plane with the part on the normal side they do not, so sketch on the face.
 
-All sizes are millimetres. Size lists the rows of the tables below and sets the diameter, the length and the thread together. The form opens on `M3 × 5.7`, a 4.6 mm by 5.7 mm insert with an M3 bore. Each custom field replaces one of those and leaves the others on the row: Custom diameter is across the knurl points, Custom length is the insert, and Custom thread is the screw in the bore, such as `M3` or `M8x1`. The insert has to stay larger than its thread, by enough that the knurl clears it: about (thread + 0.2 mm) / 0.97, so 3.3 mm for M3. From the command line, `M3 x 5.7` finds the same row.
+All sizes are millimetres. Size lists the rows of the tables below and sets the diameter, the length and the thread together. The form opens on `M3 × 5.7`, a 4.6 mm by 5.7 mm insert with an M3 bore. Each custom field replaces one of those and leaves the others on the row: Custom diameter is across the knurl points, Custom length is the insert, and Custom thread is the screw in the bore, such as `M3` or `M8x1`. The insert has to stay larger than its thread, by enough that the knurl clears it: about (thread + 0.2 mm) / 0.97, so 3.3 mm for M3. A program gives the size exactly as the tables below print it, with `×`.
 
 Pick a sketch point, or a circle, for Placement. The face end sits on that point and the tip runs into the part. On a face sketch the normal already points out of the material, so the insert hangs into the plastic and the face end is flush with the face. With nothing picked, the insert sits on the origin: the face end is on the XY plane and the tip runs along −Z. The reply says which of these happened in `placed`. A region that is not the inside of a circle is refused against Placement, and so is an edge, face or body.
 
@@ -34,7 +36,8 @@ The reply gives the plastic hole diameter D2 (`plastic_hole`), the minimum wall 
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `size` | `M3 × 5.7` | A row of the tables below |
+| `supplier` | `CNC Kitchen` | `CNC Kitchen` or `JLC3DP` |
+| `size` | `M3 × 5.7`, or `M3*4*5` for JLC3DP | A row of the tables below, from the chosen supplier |
 | `create` | `Hole and insert` | `Hole and insert`, `Hole only` or `Insert only` |
 | `hole_type` | `Heat-set (straight)` | `Heat-set (straight)` or `Glue-in (stepped)` |
 | `hole_depth` | `Blind` | `Blind` (length plus 1 mm) or `Through` |
@@ -45,9 +48,38 @@ The reply gives the plastic hole diameter D2 (`plastic_hole`), the minimum wall 
 | `thread_modeled` | true | Cut the internal thread. False leaves a cosmetic thread, which rebuilds faster |
 | `placement` | empty | The sketch points or circles to put an insert on, picked in the view; a circle, or a click inside one, means its centre. Programs pass a list of references, as the dialog does: `{"type": "external_sketch_point", "sketch": 2, "id": "p1"}` for a point, `{"type": "external_sketch_curve", "sketch": 2, "id": "c1"}` for a circle, `{"type": "profile", "sketch": 2, "index": 0}` for the inside of one. `sketch` is the sketch's feature id or its name |
 
-The package uses the shared [verified component library](../../docs/parts-library.md). Geometry and workflow commands include `sketch.inspect`, `sketch.create`, `sketch.line`, `sketch.finish`, `solid.revolve` (the smooth core and the middle chamfer), `solid.sweep`, `browser.visibility` (to hide the knurl sketches), `solid.move` (an insert whose thread is cut is made on the origin and moved aside before its bore is tapped), `solid.hole`, and `component.list`, `component.create`, `component.metadata`, `component.metadata.set`, `component.activate`, `occurrence.copy`, `occurrence.move` and `occurrence.reparent` to place it.
+The three `hole_` fields and the three `custom_` fields belong to CNC Kitchen. The form hides them for JLC3DP. SolidCraft drops them from a program's run without an error, and the reply's `note` says they were ignored.
+
+The package uses the shared [verified component library](../../docs/parts-library.md). Geometry and workflow commands include `sketch.inspect`, `sketch.create`, `sketch.line`, `sketch.finish`, `solid.revolve` (the smooth core and the middle chamfer), `solid.sweep` (the knurls, and the slot of two JLC3DP types), `browser.visibility` (to hide the knurl sketches), `solid.move` (an insert whose thread is cut is made on the origin and moved aside before its bore is tapped), `solid.hole`, and `component.list`, `component.create`, `component.metadata`, `component.metadata.set`, `component.activate`, `occurrence.copy`, `occurrence.move` and `occurrence.reparent` to place it.
 
 `short` and `Voron` mark a second row of the same thread. D1 is the insert diameter, D2 is the plastic hole, and W is the minimum wall beside that hole.
+
+## JLC3DP inserts
+
+JLC3DP is JLCPCB's 3D printing service. It presses eight insert types into the part it prints. Each type has one hole, so Size is the whole choice.
+
+![The eight JLC3DP inserts in the order of the table: two M3 with straight knurls, the slotted DPLK-M3, the barbed TTH-M3 with a flange, the slotted ELH1-M3 with a flange, two M4 and one M5](../../examples/jlc3dp-enclosure/reference/jlc3dp-inserts.png)
+
+| Type | Thread | Length | Outside | Hole | Counterbore | Whole depth |
+|---|---|---:|---:|---:|---|---:|
+| `M3*4*3` | M3 | 3 | 4 | 3.6 | none | 5 |
+| `M3*4*5` | M3 | 5 | 4 | 3.6 | none | 7 |
+| `DPLK-M3` | M3 | 5.8 | 4.5 | 3.9 | none | 7 |
+| `TTH-M3*6.25-HD4.7` | M3 | 6.25 | 4.73 | 4.0 | 4.7 wide, 1.0 deep | 8 |
+| `ELH1-M3*5.8*0.56-HD5.56` | M3 | 6.36 | 4.22, flange 5.6 | 3.8 | 5.6 wide, 0.8 deep | 7.8 |
+| `M4*5*4` | M4 | 4 | 5 | 4.6 | none | 6 |
+| `M4*5*8` | M4 | 8 | 5 | 4.6 | none | 10 |
+| `M5*6*5` | M5 | 5 | 6.3 | 5.9 | none | 7 |
+
+- **Depth.** JLC3DP's table gives 7 mm for the two types with a counterbore. Its drawings measure that from the counterbore's floor. The plugin cuts to the drawings, and the table above gives the depth from the face.
+- **Seat.** The flange of `ELH1` is 0.56 mm thick and its counterbore 0.8 mm deep. The insert is placed with the flange on the step, so its open face is 0.24 mm below the part's. The reply gives this as `seat_depth`. Every other type is flush.
+- **Wall.** Keep 3 mm of plastic around the hole. The reply gives it as `min_wall`. The plugin doesn't check your part for it.
+- **Flat area.** JLC3DP asks for at least 14 x 14 mm where an insert goes in. One of its own drawings shows a narrower round boss, so JLC3DP may accept less, or may query it when it reviews the order.
+- **Blind holes only.** The shallowest hole is 5 mm, for `M3*4*3`.
+- **Order.** JLC3DP needs a PNG or PDF drawing that names the type and place of each insert. The hole's name in the timeline has the type. Export only the printed part, without the insert bodies.
+- **Materials.** JLC3DP lists nylon, plastic and resin. Check the material on the order page.
+
+The insert bodies have JLC3DP's overall sizes. The knurls, barbs and slots are simplified, and their proportions are read off its drawings. [The source notes](../../docs/sources/jlc3dp.md) list what is printed and what is read.
 
 ## Product identity
 
@@ -99,13 +131,14 @@ short—use custom identity, as do explicit dimension overrides. See the
 
 ## Standards
 
-The insert and its hole follow this catalog.
+The inserts and their holes follow these catalogs.
 
 | Fastener | Dialog choice | Standard | Sizes | From the standard | Source | Test |
 |---|---|---|---|---|---|---|
 | Heat-set insert | Heat-set insert | CNC Kitchen catalog | M1.6 to M10, #2-56 to 3/8-16, G1/8 | insert, straight and stepped hole | CNC Kitchen [Dimensions & Design Guidelines](https://www.cnckitchen.com/s/CNCKitchen_Heat-Set-Insert-Dimensions-and-Design-Guidelines.pdf) (M1.6 and the short M6 and M8 are not in it); [cnckitchen.com](https://www.cnckitchen.com/blog/tips-and-tricks-for-heat-set-inserts) for the stepped hole | yes |
+| JLC3DP insert | Heat-set insert, Supplier JLCPCB / JLC3DP | JLC3DP service table | Eight types, M3 to M5 | insert, hole and counterbore | JLC3DP [Threaded Insert Service](https://jlc3dp.com/help/article/threaded-insert-service), updated 2026-11-20 | yes |
 
-"Test: yes" means a unit test repeats the table from the source named, so the code and the source cannot drift apart unnoticed. The catalog in `src/catalog.rs` names its source in a comment.
+"Test: yes" means a unit test repeats the table from the source named, so the code and the source cannot drift apart unnoticed. The catalogs in `src/catalog.rs` and `src/jlc.rs` name their sources in a comment.
 
 ## Names
 
@@ -113,14 +146,16 @@ The body, the hole and every feature say what the part is and its size, so a des
 
 | What | Name |
 |---|---|
-| Insert body | `Insert M3 x 5.7`, from the thread and length actually built |
-| Insert hole | `Heat-set hole M3 x 5.7`, or `Glue-in hole` and `Glue-in pilot` for a stepped hole |
+| Insert body | `Insert M3 x 5.7`, from the thread and length actually built. A JLC3DP insert says so before its size: `Insert JLC M3 x 5` |
+| Insert hole | `Heat-set hole M3 x 5.7`, or `Glue-in hole` and `Glue-in pilot` for a stepped hole. A JLC3DP hole has the type's own name: `JLC3DP hole M3*4*5` |
 | Features and sketches of an insert | the insert's name, then the feature: `Insert M3 x 5.7: Upper knurl`, `Insert M3 x 5.7: Middle chamfer`, `Insert M3 x 5.7: Bore` |
 | Timeline folder | the insert's name, `Insert M3 x 5.7`, holding every sketch and feature of the insert, folded |
 
 A hole keeps its kind and size in its own name because it stays in the part, and with Hole only there is no insert body at all.
 
 ## Older field names
+
+Breaking change: a program's `size` has to match a table row exactly. `M3 x 5.7` with a plain `x` was accepted before; SolidCraft now checks the choice before the plugin runs, so write `M3 × 5.7`.
 
 Breaking change: use `thread_modeled` instead of `modeled`. `sketch` and `sketch_point` are retired and rejected as unsupported fields. Use `placement`, a list of picked sketch points or curves; typed comma-separated ids are gone. Retired or unknown input fields are rejected. Explicitly requesting modeled Unified or pipe threads is an error; select cosmetic geometry. The script default is modeled for metric sizes and cosmetic for other sizes.
 

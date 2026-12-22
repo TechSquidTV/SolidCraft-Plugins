@@ -1,0 +1,2628 @@
+{
+  "format": "solidcraft/96",
+  "name": "jlc3dp-enclosure",
+  "units": "mm",
+  "metadata": {
+    "org.techsquid.parts.index": {
+      "definitions": {
+        "0e8a9f45d3fc6885639df9e5c07ed37fce8c644216a338ff6cfc46000604558b": [29],
+        "a6639c0d95b2babb35bc9449841c23c2e9cae0a107e8c15437ce97145ff823f5": [7]
+      },
+      "version": 1
+    }
+  },
+  "params": [
+    {
+      "name": "width",
+      "expr": "90 mm",
+      "unit": "mm",
+      "comment": "outside, X",
+      "model": false
+    },
+    {
+      "name": "depth",
+      "expr": "70 mm",
+      "unit": "mm",
+      "comment": "outside, Y",
+      "model": false
+    },
+    {
+      "name": "height",
+      "expr": "25 mm",
+      "unit": "mm",
+      "comment": "base, floor to rim",
+      "model": false
+    },
+    {
+      "name": "wall",
+      "expr": "3 mm",
+      "unit": "mm",
+      "comment": "walls and floor",
+      "model": false
+    },
+    {
+      "name": "corner_r",
+      "expr": "3 mm",
+      "unit": "mm",
+      "comment": "outside corner radius",
+      "model": false
+    },
+    {
+      "name": "post",
+      "expr": "16 mm",
+      "unit": "mm",
+      "comment": "corner post, from the outside faces",
+      "model": false
+    },
+    {
+      "name": "inset",
+      "expr": "8.5 mm",
+      "unit": "mm",
+      "comment": "insert to outside face: a 14 x 14 mm square around it stays on the post, inside the corner radius",
+      "model": false
+    },
+    {
+      "name": "lid_t",
+      "expr": "3 mm",
+      "unit": "mm",
+      "comment": "lid thickness",
+      "model": false
+    }
+  ],
+  "features": [
+    {
+      "id": 1,
+      "name": "Base block",
+      "suppressed": false,
+      "body_names": [
+        "Base"
+      ],
+      "requested_body_names": [
+        "Base"
+      ],
+      "param_names": [
+        "d1",
+        "d2",
+        "d3"
+      ],
+      "type": "box",
+      "corner": [
+        0.0,
+        0.0,
+        "height / 2"
+      ],
+      "length": "width",
+      "width": "depth",
+      "height": "height",
+      "operation": "new_body",
+      "centred": true
+    },
+    {
+      "id": 2,
+      "name": "Base corners",
+      "suppressed": false,
+      "param_names": [
+        "d4"
+      ],
+      "edge_refs": [
+        {
+          "dir": [0.0, 0.0, 1.0],
+          "min": [-45.0, -35.0, 0.0],
+          "max": [45.0, 35.0, 25.0]
+        },
+        {
+          "dir": [0.0, 0.0, 1.0],
+          "min": [-45.0, -35.0, 0.0],
+          "max": [45.0, 35.0, 25.0]
+        },
+        {
+          "dir": [0.0, 0.0, 1.0],
+          "min": [-45.0, -35.0, 0.0],
+          "max": [45.0, 35.0, 25.0]
+        },
+        {
+          "dir": [0.0, 0.0, 1.0],
+          "min": [-45.0, -35.0, 0.0],
+          "max": [45.0, 35.0, 25.0]
+        }
+      ],
+      "edge_names": [
+        "F1:+x|F1:+y",
+        "F1:+y|F1:-x",
+        "F1:-x|F1:-y",
+        "F1:+x|F1:-y"
+      ],
+      "type": "fillet",
+      "edges": [
+        [45.0, 35.0, 12.5],
+        [-45.0, 35.0, 12.5],
+        [-45.0, -35.0, 12.5],
+        [45.0, -35.0, 12.5]
+      ],
+      "radius": "corner_r",
+      "body": "Base",
+      "turn": "auto",
+      "overflow": "keep_edges"
+    },
+    {
+      "id": 3,
+      "name": "Cavity X",
+      "suppressed": false,
+      "param_names": [
+        "d5",
+        "d6",
+        "d7"
+      ],
+      "participants": [
+        "Base"
+      ],
+      "name_kept_by": [],
+      "type": "box",
+      "corner": [
+        0.0,
+        0.0,
+        "(height + wall) / 2"
+      ],
+      "length": "width - 2 * wall",
+      "width": "depth - 2 * post",
+      "height": "height - wall",
+      "operation": "cut",
+      "centred": true
+    },
+    {
+      "id": 4,
+      "name": "Cavity Y",
+      "suppressed": false,
+      "param_names": [
+        "d8",
+        "d9",
+        "d10"
+      ],
+      "participants": [
+        "Base"
+      ],
+      "name_kept_by": [],
+      "type": "box",
+      "corner": [
+        0.0,
+        0.0,
+        "(height + wall) / 2"
+      ],
+      "length": "width - 2 * post",
+      "width": "depth - 2 * wall",
+      "height": "height - wall",
+      "operation": "cut",
+      "centred": true
+    },
+    {
+      "id": 5,
+      "name": "Insert points",
+      "suppressed": false,
+      "param_names": [
+        "d11"
+      ],
+      "type": "sketch",
+      "plane": {
+        "type": "offset",
+        "base": {
+          "type": "origin",
+          "name": "XY"
+        },
+        "distance": "height"
+      },
+      "sketch": {
+        "points": [
+          {
+            "id": "origin",
+            "pos": [0.0, 0.0],
+            "fixed": true
+          },
+          {
+            "id": "i1",
+            "pos": [36.5, 26.5],
+            "fixed": true,
+            "exprs": {
+              "x": "width / 2 - inset",
+              "y": "depth / 2 - inset"
+            }
+          },
+          {
+            "id": "i2",
+            "pos": [-36.5, 26.5],
+            "fixed": true,
+            "exprs": {
+              "x": "-(width / 2 - inset)",
+              "y": "depth / 2 - inset"
+            }
+          },
+          {
+            "id": "i3",
+            "pos": [-36.5, -26.5],
+            "fixed": true,
+            "exprs": {
+              "x": "-(width / 2 - inset)",
+              "y": "-(depth / 2 - inset)"
+            }
+          },
+          {
+            "id": "i4",
+            "pos": [36.5, -26.5],
+            "fixed": true,
+            "exprs": {
+              "x": "width / 2 - inset",
+              "y": "-(depth / 2 - inset)"
+            }
+          }
+        ],
+        "curves": [],
+        "constraints": [],
+        "counters": {}
+      }
+    },
+    {
+      "id": 6,
+      "name": "JLC3DP hole M3*4*5",
+      "suppressed": false,
+      "param_names": [
+        "d12",
+        "d13"
+      ],
+      "name_kept_by": [],
+      "type": "hole",
+      "position": [36.5, 26.5, 25.0],
+      "direction": [-0.0, -0.0, -1.0],
+      "diameter": "3.6",
+      "depth": "7",
+      "hole": {
+        "type": "simple"
+      },
+      "points": {
+        "sketch": 5,
+        "ids": [
+          "i1",
+          "i2",
+          "i3",
+          "i4"
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "name": "Insert JLC M3 x 5: Core section",
+      "suppressed": false,
+      "component": 7,
+      "type": "sketch",
+      "plane": {
+        "type": "custom",
+        "plane": {
+          "origin": [0.0, 0.0, 0.0],
+          "x_dir": [1.0, 0.0, 0.0],
+          "y_dir": [0.0, 0.0, -1.0]
+        }
+      },
+      "sketch": {
+        "points": [
+          {
+            "id": "origin",
+            "pos": [0.0, 0.0],
+            "fixed": true
+          },
+          {
+            "id": "l1.start",
+            "pos": [0.0, 0.0],
+            "fixed": false
+          },
+          {
+            "id": "l1.end",
+            "pos": [1.8, 0.0],
+            "fixed": false
+          },
+          {
+            "id": "l2.end",
+            "pos": [1.8, 5.0],
+            "fixed": false
+          },
+          {
+            "id": "l3.end",
+            "pos": [0.0, 5.0],
+            "fixed": false
+          }
+        ],
+        "curves": [
+          {
+            "id": "l1",
+            "type": "line",
+            "a": 1,
+            "b": 2,
+            "construction": false
+          },
+          {
+            "id": "l2",
+            "type": "line",
+            "a": 2,
+            "b": 3,
+            "construction": false
+          },
+          {
+            "id": "l3",
+            "type": "line",
+            "a": 3,
+            "b": 4,
+            "construction": false
+          },
+          {
+            "id": "l4",
+            "type": "line",
+            "a": 4,
+            "b": 1,
+            "construction": false
+          }
+        ],
+        "constraints": [
+          {
+            "id": "k1",
+            "type": "coincident",
+            "p": 0,
+            "q": 1
+          }
+        ],
+        "counters": {
+          "k": 1,
+          "l": 4
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "Insert JLC M3 x 5: Core",
+      "suppressed": false,
+      "body_names": [
+        "Insert JLC M3 x 5"
+      ],
+      "requested_body_names": [
+        "Insert JLC M3 x 5"
+      ],
+      "param_names": [
+        "d14"
+      ],
+      "component": 7,
+      "type": "revolve",
+      "sketch": 9,
+      "profiles": {
+        "type": "all"
+      },
+      "axis": {
+        "type": "sketch_axis",
+        "axis": "y"
+      },
+      "angle": "360",
+      "operation": "new_body",
+      "convention": "sketch_normal",
+      "join_profile_arcs": true,
+      "join_profile_curves": true
+    },
+    {
+      "id": 11,
+      "name": "Insert JLC M3 x 5: Knurl 1 profile",
+      "suppressed": false,
+      "component": 7,
+      "type": "sketch",
+      "plane": {
+        "type": "custom",
+        "plane": {
+          "origin": [0.0, 0.0, 0.0],
+          "x_dir": [1.0, 0.0, 0.0],
+          "y_dir": [0.0, 1.0, 0.0]
+        }
+      },
+      "sketch": {
+        "points": [
+          {
+            "id": "origin",
+            "pos": [0.0, 0.0],
+            "fixed": true
+          },
+          {
+            "id": "l1.start",
+            "pos": [2.0, 0.0],
+            "fixed": false
+          },
+          {
+            "id": "l1.end",
+            "pos": [1.8440874421552873, 0.24277871752929595],
+            "fixed": false
+          },
+          {
+            "id": "l2.end",
+            "pos": [1.9318516525781366, 0.5176380902050415],
+            "fixed": false
+          },
+          {
+            "id": "l3.end",
+            "pos": [1.7184159304709934, 0.7117911841990671],
+            "fixed": false
+          },
+          {
+            "id": "l4.end",
+            "pos": [1.7320508075688774, 0.9999999999999999],
+            "fixed": false
+          },
+          {
+            "id": "l5.end",
+            "pos": [1.4756372129416975, 1.1322962579562206],
+            "fixed": false
+          },
+          {
+            "id": "l6.end",
+            "pos": [1.4142135623730951, 1.414213562373095],
+            "fixed": false
+          },
+          {
+            "id": "l7.end",
+            "pos": [1.1322962579562206, 1.4756372129416975],
+            "fixed": false
+          },
+          {
+            "id": "l8.end",
+            "pos": [1.0000000000000002, 1.7320508075688772],
+            "fixed": false
+          },
+          {
+            "id": "l9.end",
+            "pos": [0.7117911841990672, 1.7184159304709934],
+            "fixed": false
+          },
+          {
+            "id": "l10.end",
+            "pos": [0.5176380902050415, 1.9318516525781366],
+            "fixed": false
+          },
+          {
+            "id": "l11.end",
+            "pos": [0.2427787175292962, 1.8440874421552873],
+            "fixed": false
+          },
+          {
+            "id": "l12.end",
+            "pos": [1.2246467991473532e-16, 2.0],
+            "fixed": false
+          },
+          {
+            "id": "l13.end",
+            "pos": [-0.242778717529296, 1.8440874421552873],
+            "fixed": false
+          },
+          {
+            "id": "l14.end",
+            "pos": [-0.5176380902050413, 1.9318516525781366],
+            "fixed": false
+          },
+          {
+            "id": "l15.end",
+            "pos": [-0.7117911841990665, 1.7184159304709936],
+            "fixed": false
+          },
+          {
+            "id": "l16.end",
+            "pos": [-0.9999999999999996, 1.7320508075688774],
+            "fixed": false
+          },
+          {
+            "id": "l17.end",
+            "pos": [-1.1322962579562206, 1.4756372129416975],
+            "fixed": false
+          },
+          {
+            "id": "l18.end",
+            "pos": [-1.414213562373095, 1.4142135623730951],
+            "fixed": false
+          },
+          {
+            "id": "l19.end",
+            "pos": [-1.4756372129416973, 1.1322962579562208],
+            "fixed": false
+          },
+          {
+            "id": "l20.end",
+            "pos": [-1.7320508075688774, 0.9999999999999999],
+            "fixed": false
+          },
+          {
+            "id": "l21.end",
+            "pos": [-1.7184159304709934, 0.7117911841990673],
+            "fixed": false
+          },
+          {
+            "id": "l22.end",
+            "pos": [-1.9318516525781364, 0.517638090205042],
+            "fixed": false
+          },
+          {
+            "id": "l23.end",
+            "pos": [-1.8440874421552873, 0.24277871752929672],
+            "fixed": false
+          },
+          {
+            "id": "l24.end",
+            "pos": [-2.0, 2.4492935982947064e-16],
+            "fixed": false
+          },
+          {
+            "id": "l25.end",
+            "pos": [-1.8440874421552873, -0.2427787175292963],
+            "fixed": false
+          },
+          {
+            "id": "l26.end",
+            "pos": [-1.9318516525781366, -0.5176380902050416],
+            "fixed": false
+          },
+          {
+            "id": "l27.end",
+            "pos": [-1.7184159304709936, -0.7117911841990668],
+            "fixed": false
+          },
+          {
+            "id": "l28.end",
+            "pos": [-1.7320508075688776, -0.9999999999999994],
+            "fixed": false
+          },
+          {
+            "id": "l29.end",
+            "pos": [-1.4756372129416975, -1.1322962579562206],
+            "fixed": false
+          },
+          {
+            "id": "l30.end",
+            "pos": [-1.4142135623730958, -1.4142135623730943],
+            "fixed": false
+          },
+          {
+            "id": "l31.end",
+            "pos": [-1.1322962579562208, -1.475637212941697],
+            "fixed": false
+          },
+          {
+            "id": "l32.end",
+            "pos": [-1.0000000000000009, -1.732050807568877],
+            "fixed": false
+          },
+          {
+            "id": "l33.end",
+            "pos": [-0.7117911841990665, -1.7184159304709936],
+            "fixed": false
+          },
+          {
+            "id": "l34.end",
+            "pos": [-0.5176380902050413, -1.9318516525781366],
+            "fixed": false
+          },
+          {
+            "id": "l35.end",
+            "pos": [-0.24277871752929603, -1.8440874421552873],
+            "fixed": false
+          },
+          {
+            "id": "l36.end",
+            "pos": [-3.6739403974420594e-16, -2.0],
+            "fixed": false
+          },
+          {
+            "id": "l37.end",
+            "pos": [0.24277871752929536, -1.8440874421552875],
+            "fixed": false
+          },
+          {
+            "id": "l38.end",
+            "pos": [0.5176380902050406, -1.9318516525781368],
+            "fixed": false
+          },
+          {
+            "id": "l39.end",
+            "pos": [0.7117911841990658, -1.7184159304709938],
+            "fixed": false
+          },
+          {
+            "id": "l40.end",
+            "pos": [1.0000000000000002, -1.7320508075688772],
+            "fixed": false
+          },
+          {
+            "id": "l41.end",
+            "pos": [1.132296257956219, -1.4756372129416986],
+            "fixed": false
+          },
+          {
+            "id": "l42.end",
+            "pos": [1.4142135623730947, -1.4142135623730954],
+            "fixed": false
+          },
+          {
+            "id": "l43.end",
+            "pos": [1.475637212941697, -1.1322962579562208],
+            "fixed": false
+          },
+          {
+            "id": "l44.end",
+            "pos": [1.7320508075688767, -1.0000000000000009],
+            "fixed": false
+          },
+          {
+            "id": "l45.end",
+            "pos": [1.7184159304709936, -0.7117911841990666],
+            "fixed": false
+          },
+          {
+            "id": "l46.end",
+            "pos": [1.9318516525781362, -0.5176380902050431],
+            "fixed": false
+          },
+          {
+            "id": "l47.end",
+            "pos": [1.8440874421552873, -0.24277871752929614],
+            "fixed": false
+          }
+        ],
+        "curves": [
+          {
+            "id": "l1",
+            "type": "line",
+            "a": 1,
+            "b": 2,
+            "construction": false
+          },
+          {
+            "id": "l2",
+            "type": "line",
+            "a": 2,
+            "b": 3,
+            "construction": false
+          },
+          {
+            "id": "l3",
+            "type": "line",
+            "a": 3,
+            "b": 4,
+            "construction": false
+          },
+          {
+            "id": "l4",
+            "type": "line",
+            "a": 4,
+            "b": 5,
+            "construction": false
+          },
+          {
+            "id": "l5",
+            "type": "line",
+            "a": 5,
+            "b": 6,
+            "construction": false
+          },
+          {
+            "id": "l6",
+            "type": "line",
+            "a": 6,
+            "b": 7,
+            "construction": false
+          },
+          {
+            "id": "l7",
+            "type": "line",
+            "a": 7,
+            "b": 8,
+            "construction": false
+          },
+          {
+            "id": "l8",
+            "type": "line",
+            "a": 8,
+            "b": 9,
+            "construction": false
+          },
+          {
+            "id": "l9",
+            "type": "line",
+            "a": 9,
+            "b": 10,
+            "construction": false
+          },
+          {
+            "id": "l10",
+            "type": "line",
+            "a": 10,
+            "b": 11,
+            "construction": false
+          },
+          {
+            "id": "l11",
+            "type": "line",
+            "a": 11,
+            "b": 12,
+            "construction": false
+          },
+          {
+            "id": "l12",
+            "type": "line",
+            "a": 12,
+            "b": 13,
+            "construction": false
+          },
+          {
+            "id": "l13",
+            "type": "line",
+            "a": 13,
+            "b": 14,
+            "construction": false
+          },
+          {
+            "id": "l14",
+            "type": "line",
+            "a": 14,
+            "b": 15,
+            "construction": false
+          },
+          {
+            "id": "l15",
+            "type": "line",
+            "a": 15,
+            "b": 16,
+            "construction": false
+          },
+          {
+            "id": "l16",
+            "type": "line",
+            "a": 16,
+            "b": 17,
+            "construction": false
+          },
+          {
+            "id": "l17",
+            "type": "line",
+            "a": 17,
+            "b": 18,
+            "construction": false
+          },
+          {
+            "id": "l18",
+            "type": "line",
+            "a": 18,
+            "b": 19,
+            "construction": false
+          },
+          {
+            "id": "l19",
+            "type": "line",
+            "a": 19,
+            "b": 20,
+            "construction": false
+          },
+          {
+            "id": "l20",
+            "type": "line",
+            "a": 20,
+            "b": 21,
+            "construction": false
+          },
+          {
+            "id": "l21",
+            "type": "line",
+            "a": 21,
+            "b": 22,
+            "construction": false
+          },
+          {
+            "id": "l22",
+            "type": "line",
+            "a": 22,
+            "b": 23,
+            "construction": false
+          },
+          {
+            "id": "l23",
+            "type": "line",
+            "a": 23,
+            "b": 24,
+            "construction": false
+          },
+          {
+            "id": "l24",
+            "type": "line",
+            "a": 24,
+            "b": 25,
+            "construction": false
+          },
+          {
+            "id": "l25",
+            "type": "line",
+            "a": 25,
+            "b": 26,
+            "construction": false
+          },
+          {
+            "id": "l26",
+            "type": "line",
+            "a": 26,
+            "b": 27,
+            "construction": false
+          },
+          {
+            "id": "l27",
+            "type": "line",
+            "a": 27,
+            "b": 28,
+            "construction": false
+          },
+          {
+            "id": "l28",
+            "type": "line",
+            "a": 28,
+            "b": 29,
+            "construction": false
+          },
+          {
+            "id": "l29",
+            "type": "line",
+            "a": 29,
+            "b": 30,
+            "construction": false
+          },
+          {
+            "id": "l30",
+            "type": "line",
+            "a": 30,
+            "b": 31,
+            "construction": false
+          },
+          {
+            "id": "l31",
+            "type": "line",
+            "a": 31,
+            "b": 32,
+            "construction": false
+          },
+          {
+            "id": "l32",
+            "type": "line",
+            "a": 32,
+            "b": 33,
+            "construction": false
+          },
+          {
+            "id": "l33",
+            "type": "line",
+            "a": 33,
+            "b": 34,
+            "construction": false
+          },
+          {
+            "id": "l34",
+            "type": "line",
+            "a": 34,
+            "b": 35,
+            "construction": false
+          },
+          {
+            "id": "l35",
+            "type": "line",
+            "a": 35,
+            "b": 36,
+            "construction": false
+          },
+          {
+            "id": "l36",
+            "type": "line",
+            "a": 36,
+            "b": 37,
+            "construction": false
+          },
+          {
+            "id": "l37",
+            "type": "line",
+            "a": 37,
+            "b": 38,
+            "construction": false
+          },
+          {
+            "id": "l38",
+            "type": "line",
+            "a": 38,
+            "b": 39,
+            "construction": false
+          },
+          {
+            "id": "l39",
+            "type": "line",
+            "a": 39,
+            "b": 40,
+            "construction": false
+          },
+          {
+            "id": "l40",
+            "type": "line",
+            "a": 40,
+            "b": 41,
+            "construction": false
+          },
+          {
+            "id": "l41",
+            "type": "line",
+            "a": 41,
+            "b": 42,
+            "construction": false
+          },
+          {
+            "id": "l42",
+            "type": "line",
+            "a": 42,
+            "b": 43,
+            "construction": false
+          },
+          {
+            "id": "l43",
+            "type": "line",
+            "a": 43,
+            "b": 44,
+            "construction": false
+          },
+          {
+            "id": "l44",
+            "type": "line",
+            "a": 44,
+            "b": 45,
+            "construction": false
+          },
+          {
+            "id": "l45",
+            "type": "line",
+            "a": 45,
+            "b": 46,
+            "construction": false
+          },
+          {
+            "id": "l46",
+            "type": "line",
+            "a": 46,
+            "b": 47,
+            "construction": false
+          },
+          {
+            "id": "l47",
+            "type": "line",
+            "a": 47,
+            "b": 48,
+            "construction": false
+          },
+          {
+            "id": "l48",
+            "type": "line",
+            "a": 48,
+            "b": 1,
+            "construction": false
+          }
+        ],
+        "constraints": [],
+        "counters": {
+          "l": 48
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "Insert JLC M3 x 5: Knurl 1 path",
+      "suppressed": false,
+      "component": 7,
+      "type": "sketch",
+      "plane": {
+        "type": "custom",
+        "plane": {
+          "origin": [0.0, 0.0, 0.0],
+          "x_dir": [1.0, 0.0, 0.0],
+          "y_dir": [0.0, 0.0, -1.0]
+        }
+      },
+      "sketch": {
+        "points": [
+          {
+            "id": "origin",
+            "pos": [0.0, 0.0],
+            "fixed": true
+          },
+          {
+            "id": "l1.start",
+            "pos": [0.0, 0.0],
+            "fixed": false
+          },
+          {
+            "id": "l1.end",
+            "pos": [0.0, 1.875],
+            "fixed": false
+          }
+        ],
+        "curves": [
+          {
+            "id": "l1",
+            "type": "line",
+            "a": 1,
+            "b": 2,
+            "construction": false
+          }
+        ],
+        "constraints": [
+          {
+            "id": "k1",
+            "type": "coincident",
+            "p": 0,
+            "q": 1
+          }
+        ],
+        "counters": {
+          "k": 1,
+          "l": 1
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "Insert JLC M3 x 5: Knurl 1",
+      "suppressed": false,
+      "param_names": [
+        "d15"
+      ],
+      "component": 7,
+      "type": "sweep",
+      "sketch": 11,
+      "profiles": {
+        "type": "all"
+      },
+      "path_sketch": 12,
+      "path": [
+        "l1"
+      ],
+      "twist": "0",
+      "operation": "join",
+      "targets": [
+        "Insert JLC M3 x 5"
+      ],
+      "whole_curves": true
+    },
+    {
+      "id": 14,
+      "name": "Insert JLC M3 x 5: Knurl 2 profile",
+      "suppressed": false,
+      "component": 7,
+      "type": "sketch",
+      "plane": {
+        "type": "custom",
+        "plane": {
+          "origin": [0.0, 0.0, -3.125],
+          "x_dir": [1.0, 0.0, 0.0],
+          "y_dir": [0.0, 1.0, 0.0]
+        }
+      },
+      "sketch": {
+        "points": [
+          {
+            "id": "origin",
+            "pos": [0.0, 0.0],
+            "fixed": true
+          },
+          {
+            "id": "l1.start",
+            "pos": [2.0, 0.0],
+            "fixed": false
+          },
+          {
+            "id": "l1.end",
+            "pos": [1.8440874421552873, 0.24277871752929595],
+            "fixed": false
+          },
+          {
+            "id": "l2.end",
+            "pos": [1.9318516525781366, 0.5176380902050415],
+            "fixed": false
+          },
+          {
+            "id": "l3.end",
+            "pos": [1.7184159304709934, 0.7117911841990671],
+            "fixed": false
+          },
+          {
+            "id": "l4.end",
+            "pos": [1.7320508075688774, 0.9999999999999999],
+            "fixed": false
+          },
+          {
+            "id": "l5.end",
+            "pos": [1.4756372129416975, 1.1322962579562206],
+            "fixed": false
+          },
+          {
+            "id": "l6.end",
+            "pos": [1.4142135623730951, 1.414213562373095],
+            "fixed": false
+          },
+          {
+            "id": "l7.end",
+            "pos": [1.1322962579562206, 1.4756372129416975],
+            "fixed": false
+          },
+          {
+            "id": "l8.end",
+            "pos": [1.0000000000000002, 1.7320508075688772],
+            "fixed": false
+          },
+          {
+            "id": "l9.end",
+            "pos": [0.7117911841990672, 1.7184159304709934],
+            "fixed": false
+          },
+          {
+            "id": "l10.end",
+            "pos": [0.5176380902050415, 1.9318516525781366],
+            "fixed": false
+          },
+          {
+            "id": "l11.end",
+            "pos": [0.2427787175292962, 1.8440874421552873],
+            "fixed": false
+          },
+          {
+            "id": "l12.end",
+            "pos": [1.2246467991473532e-16, 2.0],
+            "fixed": false
+          },
+          {
+            "id": "l13.end",
+            "pos": [-0.242778717529296, 1.8440874421552873],
+            "fixed": false
+          },
+          {
+            "id": "l14.end",
+            "pos": [-0.5176380902050413, 1.9318516525781366],
+            "fixed": false
+          },
+          {
+            "id": "l15.end",
+            "pos": [-0.7117911841990665, 1.7184159304709936],
+            "fixed": false
+          },
+          {
+            "id": "l16.end",
+            "pos": [-0.9999999999999996, 1.7320508075688774],
+            "fixed": false
+          },
+          {
+            "id": "l17.end",
+            "pos": [-1.1322962579562206, 1.4756372129416975],
+            "fixed": false
+          },
+          {
+            "id": "l18.end",
+            "pos": [-1.414213562373095, 1.4142135623730951],
+            "fixed": false
+          },
+          {
+            "id": "l19.end",
+            "pos": [-1.4756372129416973, 1.1322962579562208],
+            "fixed": false
+          },
+          {
+            "id": "l20.end",
+            "pos": [-1.7320508075688774, 0.9999999999999999],
+            "fixed": false
+          },
+          {
+            "id": "l21.end",
+            "pos": [-1.7184159304709934, 0.7117911841990673],
+            "fixed": false
+          },
+          {
+            "id": "l22.end",
+            "pos": [-1.9318516525781364, 0.517638090205042],
+            "fixed": false
+          },
+          {
+            "id": "l23.end",
+            "pos": [-1.8440874421552873, 0.24277871752929672],
+            "fixed": false
+          },
+          {
+            "id": "l24.end",
+            "pos": [-2.0, 2.4492935982947064e-16],
+            "fixed": false
+          },
+          {
+            "id": "l25.end",
+            "pos": [-1.8440874421552873, -0.2427787175292963],
+            "fixed": false
+          },
+          {
+            "id": "l26.end",
+            "pos": [-1.9318516525781366, -0.5176380902050416],
+            "fixed": false
+          },
+          {
+            "id": "l27.end",
+            "pos": [-1.7184159304709936, -0.7117911841990668],
+            "fixed": false
+          },
+          {
+            "id": "l28.end",
+            "pos": [-1.7320508075688776, -0.9999999999999994],
+            "fixed": false
+          },
+          {
+            "id": "l29.end",
+            "pos": [-1.4756372129416975, -1.1322962579562206],
+            "fixed": false
+          },
+          {
+            "id": "l30.end",
+            "pos": [-1.4142135623730958, -1.4142135623730943],
+            "fixed": false
+          },
+          {
+            "id": "l31.end",
+            "pos": [-1.1322962579562208, -1.475637212941697],
+            "fixed": false
+          },
+          {
+            "id": "l32.end",
+            "pos": [-1.0000000000000009, -1.732050807568877],
+            "fixed": false
+          },
+          {
+            "id": "l33.end",
+            "pos": [-0.7117911841990665, -1.7184159304709936],
+            "fixed": false
+          },
+          {
+            "id": "l34.end",
+            "pos": [-0.5176380902050413, -1.9318516525781366],
+            "fixed": false
+          },
+          {
+            "id": "l35.end",
+            "pos": [-0.24277871752929603, -1.8440874421552873],
+            "fixed": false
+          },
+          {
+            "id": "l36.end",
+            "pos": [-3.6739403974420594e-16, -2.0],
+            "fixed": false
+          },
+          {
+            "id": "l37.end",
+            "pos": [0.24277871752929536, -1.8440874421552875],
+            "fixed": false
+          },
+          {
+            "id": "l38.end",
+            "pos": [0.5176380902050406, -1.9318516525781368],
+            "fixed": false
+          },
+          {
+            "id": "l39.end",
+            "pos": [0.7117911841990658, -1.7184159304709938],
+            "fixed": false
+          },
+          {
+            "id": "l40.end",
+            "pos": [1.0000000000000002, -1.7320508075688772],
+            "fixed": false
+          },
+          {
+            "id": "l41.end",
+            "pos": [1.132296257956219, -1.4756372129416986],
+            "fixed": false
+          },
+          {
+            "id": "l42.end",
+            "pos": [1.4142135623730947, -1.4142135623730954],
+            "fixed": false
+          },
+          {
+            "id": "l43.end",
+            "pos": [1.475637212941697, -1.1322962579562208],
+            "fixed": false
+          },
+          {
+            "id": "l44.end",
+            "pos": [1.7320508075688767, -1.0000000000000009],
+            "fixed": false
+          },
+          {
+            "id": "l45.end",
+            "pos": [1.7184159304709936, -0.7117911841990666],
+            "fixed": false
+          },
+          {
+            "id": "l46.end",
+            "pos": [1.9318516525781362, -0.5176380902050431],
+            "fixed": false
+          },
+          {
+            "id": "l47.end",
+            "pos": [1.8440874421552873, -0.24277871752929614],
+            "fixed": false
+          }
+        ],
+        "curves": [
+          {
+            "id": "l1",
+            "type": "line",
+            "a": 1,
+            "b": 2,
+            "construction": false
+          },
+          {
+            "id": "l2",
+            "type": "line",
+            "a": 2,
+            "b": 3,
+            "construction": false
+          },
+          {
+            "id": "l3",
+            "type": "line",
+            "a": 3,
+            "b": 4,
+            "construction": false
+          },
+          {
+            "id": "l4",
+            "type": "line",
+            "a": 4,
+            "b": 5,
+            "construction": false
+          },
+          {
+            "id": "l5",
+            "type": "line",
+            "a": 5,
+            "b": 6,
+            "construction": false
+          },
+          {
+            "id": "l6",
+            "type": "line",
+            "a": 6,
+            "b": 7,
+            "construction": false
+          },
+          {
+            "id": "l7",
+            "type": "line",
+            "a": 7,
+            "b": 8,
+            "construction": false
+          },
+          {
+            "id": "l8",
+            "type": "line",
+            "a": 8,
+            "b": 9,
+            "construction": false
+          },
+          {
+            "id": "l9",
+            "type": "line",
+            "a": 9,
+            "b": 10,
+            "construction": false
+          },
+          {
+            "id": "l10",
+            "type": "line",
+            "a": 10,
+            "b": 11,
+            "construction": false
+          },
+          {
+            "id": "l11",
+            "type": "line",
+            "a": 11,
+            "b": 12,
+            "construction": false
+          },
+          {
+            "id": "l12",
+            "type": "line",
+            "a": 12,
+            "b": 13,
+            "construction": false
+          },
+          {
+            "id": "l13",
+            "type": "line",
+            "a": 13,
+            "b": 14,
+            "construction": false
+          },
+          {
+            "id": "l14",
+            "type": "line",
+            "a": 14,
+            "b": 15,
+            "construction": false
+          },
+          {
+            "id": "l15",
+            "type": "line",
+            "a": 15,
+            "b": 16,
+            "construction": false
+          },
+          {
+            "id": "l16",
+            "type": "line",
+            "a": 16,
+            "b": 17,
+            "construction": false
+          },
+          {
+            "id": "l17",
+            "type": "line",
+            "a": 17,
+            "b": 18,
+            "construction": false
+          },
+          {
+            "id": "l18",
+            "type": "line",
+            "a": 18,
+            "b": 19,
+            "construction": false
+          },
+          {
+            "id": "l19",
+            "type": "line",
+            "a": 19,
+            "b": 20,
+            "construction": false
+          },
+          {
+            "id": "l20",
+            "type": "line",
+            "a": 20,
+            "b": 21,
+            "construction": false
+          },
+          {
+            "id": "l21",
+            "type": "line",
+            "a": 21,
+            "b": 22,
+            "construction": false
+          },
+          {
+            "id": "l22",
+            "type": "line",
+            "a": 22,
+            "b": 23,
+            "construction": false
+          },
+          {
+            "id": "l23",
+            "type": "line",
+            "a": 23,
+            "b": 24,
+            "construction": false
+          },
+          {
+            "id": "l24",
+            "type": "line",
+            "a": 24,
+            "b": 25,
+            "construction": false
+          },
+          {
+            "id": "l25",
+            "type": "line",
+            "a": 25,
+            "b": 26,
+            "construction": false
+          },
+          {
+            "id": "l26",
+            "type": "line",
+            "a": 26,
+            "b": 27,
+            "construction": false
+          },
+          {
+            "id": "l27",
+            "type": "line",
+            "a": 27,
+            "b": 28,
+            "construction": false
+          },
+          {
+            "id": "l28",
+            "type": "line",
+            "a": 28,
+            "b": 29,
+            "construction": false
+          },
+          {
+            "id": "l29",
+            "type": "line",
+            "a": 29,
+            "b": 30,
+            "construction": false
+          },
+          {
+            "id": "l30",
+            "type": "line",
+            "a": 30,
+            "b": 31,
+            "construction": false
+          },
+          {
+            "id": "l31",
+            "type": "line",
+            "a": 31,
+            "b": 32,
+            "construction": false
+          },
+          {
+            "id": "l32",
+            "type": "line",
+            "a": 32,
+            "b": 33,
+            "construction": false
+          },
+          {
+            "id": "l33",
+            "type": "line",
+            "a": 33,
+            "b": 34,
+            "construction": false
+          },
+          {
+            "id": "l34",
+            "type": "line",
+            "a": 34,
+            "b": 35,
+            "construction": false
+          },
+          {
+            "id": "l35",
+            "type": "line",
+            "a": 35,
+            "b": 36,
+            "construction": false
+          },
+          {
+            "id": "l36",
+            "type": "line",
+            "a": 36,
+            "b": 37,
+            "construction": false
+          },
+          {
+            "id": "l37",
+            "type": "line",
+            "a": 37,
+            "b": 38,
+            "construction": false
+          },
+          {
+            "id": "l38",
+            "type": "line",
+            "a": 38,
+            "b": 39,
+            "construction": false
+          },
+          {
+            "id": "l39",
+            "type": "line",
+            "a": 39,
+            "b": 40,
+            "construction": false
+          },
+          {
+            "id": "l40",
+            "type": "line",
+            "a": 40,
+            "b": 41,
+            "construction": false
+          },
+          {
+            "id": "l41",
+            "type": "line",
+            "a": 41,
+            "b": 42,
+            "construction": false
+          },
+          {
+            "id": "l42",
+            "type": "line",
+            "a": 42,
+            "b": 43,
+            "construction": false
+          },
+          {
+            "id": "l43",
+            "type": "line",
+            "a": 43,
+            "b": 44,
+            "construction": false
+          },
+          {
+            "id": "l44",
+            "type": "line",
+            "a": 44,
+            "b": 45,
+            "construction": false
+          },
+          {
+            "id": "l45",
+            "type": "line",
+            "a": 45,
+            "b": 46,
+            "construction": false
+          },
+          {
+            "id": "l46",
+            "type": "line",
+            "a": 46,
+            "b": 47,
+            "construction": false
+          },
+          {
+            "id": "l47",
+            "type": "line",
+            "a": 47,
+            "b": 48,
+            "construction": false
+          },
+          {
+            "id": "l48",
+            "type": "line",
+            "a": 48,
+            "b": 1,
+            "construction": false
+          }
+        ],
+        "constraints": [],
+        "counters": {
+          "l": 48
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "Insert JLC M3 x 5: Knurl 2 path",
+      "suppressed": false,
+      "component": 7,
+      "type": "sketch",
+      "plane": {
+        "type": "custom",
+        "plane": {
+          "origin": [0.0, 0.0, -3.125],
+          "x_dir": [1.0, 0.0, 0.0],
+          "y_dir": [0.0, 0.0, -1.0]
+        }
+      },
+      "sketch": {
+        "points": [
+          {
+            "id": "origin",
+            "pos": [0.0, 0.0],
+            "fixed": true
+          },
+          {
+            "id": "l1.start",
+            "pos": [0.0, 0.0],
+            "fixed": false
+          },
+          {
+            "id": "l1.end",
+            "pos": [0.0, 1.875],
+            "fixed": false
+          }
+        ],
+        "curves": [
+          {
+            "id": "l1",
+            "type": "line",
+            "a": 1,
+            "b": 2,
+            "construction": false
+          }
+        ],
+        "constraints": [
+          {
+            "id": "k1",
+            "type": "coincident",
+            "p": 0,
+            "q": 1
+          }
+        ],
+        "counters": {
+          "k": 1,
+          "l": 1
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "Insert JLC M3 x 5: Knurl 2",
+      "suppressed": false,
+      "param_names": [
+        "d16"
+      ],
+      "component": 7,
+      "type": "sweep",
+      "sketch": 14,
+      "profiles": {
+        "type": "all"
+      },
+      "path_sketch": 15,
+      "path": [
+        "l1"
+      ],
+      "twist": "0",
+      "operation": "join",
+      "targets": [
+        "Insert JLC M3 x 5"
+      ],
+      "whole_curves": true
+    },
+    {
+      "id": 17,
+      "name": "Insert JLC M3 x 5: Move to site",
+      "suppressed": false,
+      "param_names": [
+        "d17",
+        "d18",
+        "d19"
+      ],
+      "component": 7,
+      "type": "move",
+      "bodies": [
+        "Insert JLC M3 x 5"
+      ],
+      "translate": [
+        "-245",
+        "-105",
+        "0"
+      ]
+    },
+    {
+      "id": 18,
+      "name": "Insert JLC M3 x 5: Bore",
+      "suppressed": false,
+      "param_names": [
+        "d20",
+        "d21"
+      ],
+      "component": 7,
+      "face_names": [
+        "F10:side:l1"
+      ],
+      "participants": [
+        "Insert JLC M3 x 5"
+      ],
+      "name_kept_by": [],
+      "type": "hole",
+      "position": [-245.0, -105.0, 0.0],
+      "direction": [-0.0, -0.0, -1.0],
+      "diameter": "2.5 mm",
+      "depth": "5",
+      "hole": {
+        "type": "simple"
+      },
+      "thread": "M3",
+      "modeled": true
+    },
+    {
+      "id": 25,
+      "name": "Lid plate",
+      "suppressed": false,
+      "body_names": [
+        "Lid"
+      ],
+      "requested_body_names": [
+        "Lid"
+      ],
+      "param_names": [
+        "d22",
+        "d23",
+        "d24"
+      ],
+      "type": "box",
+      "corner": [
+        0.0,
+        0.0,
+        "height + lid_t / 2"
+      ],
+      "length": "width",
+      "width": "depth",
+      "height": "lid_t",
+      "operation": "new_body",
+      "centred": true
+    },
+    {
+      "id": 26,
+      "name": "Lid corners",
+      "suppressed": false,
+      "param_names": [
+        "d25"
+      ],
+      "edge_refs": [
+        {
+          "dir": [0.0, 0.0, 1.0],
+          "min": [-45.0, -35.0, 25.0],
+          "max": [45.0, 35.0, 28.0]
+        },
+        {
+          "dir": [0.0, 0.0, 1.0],
+          "min": [-45.0, -35.0, 25.0],
+          "max": [45.0, 35.0, 28.0]
+        },
+        {
+          "dir": [0.0, 0.0, 1.0],
+          "min": [-45.0, -35.0, 25.0],
+          "max": [45.0, 35.0, 28.0]
+        },
+        {
+          "dir": [0.0, 0.0, 1.0],
+          "min": [-45.0, -35.0, 25.0],
+          "max": [45.0, 35.0, 28.0]
+        }
+      ],
+      "edge_names": [
+        "F25:+x|F25:+y",
+        "F25:+y|F25:-x",
+        "F25:-x|F25:-y",
+        "F25:+x|F25:-y"
+      ],
+      "type": "fillet",
+      "edges": [
+        [45.0, 35.0, 26.5],
+        [-45.0, 35.0, 26.5],
+        [-45.0, -35.0, 26.5],
+        [45.0, -35.0, 26.5]
+      ],
+      "radius": "corner_r",
+      "body": "Lid",
+      "turn": "auto",
+      "overflow": "keep_edges"
+    },
+    {
+      "id": 27,
+      "name": "Screw points",
+      "suppressed": false,
+      "param_names": [
+        "d26"
+      ],
+      "type": "sketch",
+      "plane": {
+        "type": "offset",
+        "base": {
+          "type": "origin",
+          "name": "XY"
+        },
+        "distance": "height + lid_t"
+      },
+      "sketch": {
+        "points": [
+          {
+            "id": "origin",
+            "pos": [0.0, 0.0],
+            "fixed": true
+          },
+          {
+            "id": "s1",
+            "pos": [36.5, 26.5],
+            "fixed": true,
+            "exprs": {
+              "x": "width / 2 - inset",
+              "y": "depth / 2 - inset"
+            }
+          },
+          {
+            "id": "s2",
+            "pos": [-36.5, 26.5],
+            "fixed": true,
+            "exprs": {
+              "x": "-(width / 2 - inset)",
+              "y": "depth / 2 - inset"
+            }
+          },
+          {
+            "id": "s3",
+            "pos": [-36.5, -26.5],
+            "fixed": true,
+            "exprs": {
+              "x": "-(width / 2 - inset)",
+              "y": "-(depth / 2 - inset)"
+            }
+          },
+          {
+            "id": "s4",
+            "pos": [36.5, -26.5],
+            "fixed": true,
+            "exprs": {
+              "x": "width / 2 - inset",
+              "y": "-(depth / 2 - inset)"
+            }
+          }
+        ],
+        "curves": [],
+        "constraints": [],
+        "counters": {}
+      }
+    },
+    {
+      "id": 28,
+      "name": "Clearance hole M3",
+      "suppressed": false,
+      "param_names": [
+        "d27",
+        "d28"
+      ],
+      "name_kept_by": [],
+      "type": "hole",
+      "position": [36.5, 26.5, 28.0],
+      "direction": [-0.0, -0.0, -1.0],
+      "diameter": "3.4 mm",
+      "depth": "8",
+      "hole": {
+        "type": "simple"
+      },
+      "points": {
+        "sketch": 27,
+        "ids": [
+          "s1",
+          "s2",
+          "s3",
+          "s4"
+        ]
+      },
+      "clearance": {
+        "size": "M3",
+        "fit": "normal"
+      }
+    },
+    {
+      "id": 31,
+      "name": "Screw M3 x 8 button: Shank",
+      "suppressed": false,
+      "body_names": [
+        "Screw M3 x 8 button"
+      ],
+      "requested_body_names": [
+        "Screw M3 x 8 button"
+      ],
+      "param_names": [
+        "d29",
+        "d30"
+      ],
+      "component": 29,
+      "type": "cylinder",
+      "base": [0.0, 0.0, -8.0],
+      "axis": [0.0, 0.0, 1.0],
+      "radius": "(3 mm) / 2",
+      "height": "8",
+      "operation": "new_body"
+    },
+    {
+      "id": 32,
+      "name": "Screw M3 x 8 button: Head profile",
+      "suppressed": false,
+      "component": 29,
+      "type": "sketch",
+      "plane": {
+        "type": "custom",
+        "plane": {
+          "origin": [0.0, 0.0, 0.0],
+          "x_dir": [1.0, 0.0, 0.0],
+          "y_dir": [-0.0, 0.0, 1.0]
+        }
+      },
+      "sketch": {
+        "points": [
+          {
+            "id": "origin",
+            "pos": [0.0, 0.0],
+            "fixed": true
+          },
+          {
+            "id": "l1.start",
+            "pos": [0.0, 0.0],
+            "fixed": false
+          },
+          {
+            "id": "l1.end",
+            "pos": [2.85, 0.0],
+            "fixed": false
+          },
+          {
+            "id": "a1.center",
+            "pos": [-0.3388794552318139, -1.4425837306723095],
+            "fixed": false
+          },
+          {
+            "id": "a1.end",
+            "pos": [1.3000000000000003, 1.6500000000000006],
+            "fixed": false
+          },
+          {
+            "id": "l2.end",
+            "pos": [0.0, 1.65],
+            "fixed": false
+          },
+          {
+            "id": "l3.end",
+            "pos": [0.0, 0.0],
+            "fixed": false
+          }
+        ],
+        "curves": [
+          {
+            "id": "l1",
+            "type": "line",
+            "a": 1,
+            "b": 2,
+            "construction": false
+          },
+          {
+            "id": "a1",
+            "type": "arc",
+            "c": 3,
+            "a": 2,
+            "b": 4,
+            "construction": false
+          },
+          {
+            "id": "l2",
+            "type": "line",
+            "a": 4,
+            "b": 5,
+            "construction": false
+          },
+          {
+            "id": "l3",
+            "type": "line",
+            "a": 5,
+            "b": 6,
+            "construction": false
+          }
+        ],
+        "constraints": [
+          {
+            "id": "k1",
+            "type": "coincident",
+            "p": 0,
+            "q": 1
+          },
+          {
+            "id": "k2",
+            "type": "coincident",
+            "p": 0,
+            "q": 6
+          }
+        ],
+        "counters": {
+          "a": 1,
+          "k": 2,
+          "l": 3
+        }
+      }
+    },
+    {
+      "id": 33,
+      "name": "Screw M3 x 8 button: Head",
+      "suppressed": false,
+      "param_names": [
+        "d31"
+      ],
+      "component": 29,
+      "type": "revolve",
+      "sketch": 32,
+      "profiles": {
+        "type": "all"
+      },
+      "axis": {
+        "type": "sketch_axis",
+        "axis": "y"
+      },
+      "angle": "360",
+      "operation": "join",
+      "targets": [
+        "Screw M3 x 8 button"
+      ],
+      "convention": "sketch_normal",
+      "join_profile_arcs": true,
+      "join_profile_curves": true
+    },
+    {
+      "id": 34,
+      "name": "Screw M3 x 8 button: Hex socket profile",
+      "suppressed": false,
+      "component": 29,
+      "type": "sketch",
+      "plane": {
+        "type": "custom",
+        "plane": {
+          "origin": [0.0, 0.0, 1.67],
+          "x_dir": [1.0, 0.0, 0.0],
+          "y_dir": [0.0, 1.0, 0.0]
+        }
+      },
+      "sketch": {
+        "points": [
+          {
+            "id": "origin",
+            "pos": [0.0, 0.0],
+            "fixed": true
+          },
+          {
+            "id": "l1.start",
+            "pos": [1.1547005383792517, 0.0],
+            "fixed": false
+          },
+          {
+            "id": "l1.end",
+            "pos": [0.5773502691896257, 1.0000000000000002],
+            "fixed": false
+          },
+          {
+            "id": "l2.end",
+            "pos": [-0.5773502691896261, 1.0],
+            "fixed": false
+          },
+          {
+            "id": "l3.end",
+            "pos": [-1.1547005383792517, -3.7138001787229623e-16],
+            "fixed": false
+          },
+          {
+            "id": "l4.end",
+            "pos": [-0.5773502691896254, -1.0000000000000002],
+            "fixed": false
+          },
+          {
+            "id": "l5.end",
+            "pos": [0.5773502691896268, -0.9999999999999996],
+            "fixed": false
+          }
+        ],
+        "curves": [
+          {
+            "id": "l1",
+            "type": "line",
+            "a": 1,
+            "b": 2,
+            "construction": false
+          },
+          {
+            "id": "l2",
+            "type": "line",
+            "a": 2,
+            "b": 3,
+            "construction": false
+          },
+          {
+            "id": "l3",
+            "type": "line",
+            "a": 3,
+            "b": 4,
+            "construction": false
+          },
+          {
+            "id": "l4",
+            "type": "line",
+            "a": 4,
+            "b": 5,
+            "construction": false
+          },
+          {
+            "id": "l5",
+            "type": "line",
+            "a": 5,
+            "b": 6,
+            "construction": false
+          },
+          {
+            "id": "l6",
+            "type": "line",
+            "a": 6,
+            "b": 1,
+            "construction": false
+          }
+        ],
+        "constraints": [],
+        "counters": {
+          "l": 6
+        }
+      }
+    },
+    {
+      "id": 35,
+      "name": "Screw M3 x 8 button: Hex socket",
+      "suppressed": false,
+      "param_names": [
+        "d32"
+      ],
+      "component": 29,
+      "name_kept_by": [],
+      "type": "extrude",
+      "sketch": 34,
+      "profiles": {
+        "type": "all"
+      },
+      "extent": {
+        "distance": "1.06",
+        "convention": "total_distance",
+        "direction": "negative"
+      },
+      "operation": "cut",
+      "targets": [
+        "Screw M3 x 8 button"
+      ]
+    },
+    {
+      "id": 36,
+      "name": "Screw M3 x 8 button: Move to site",
+      "suppressed": false,
+      "param_names": [
+        "d33",
+        "d34",
+        "d35"
+      ],
+      "component": 29,
+      "type": "move",
+      "bodies": [
+        "Screw M3 x 8 button"
+      ],
+      "translate": [
+        "-685",
+        "-105",
+        "0"
+      ]
+    },
+    {
+      "id": 37,
+      "name": "Screw M3 x 8 button: Thread",
+      "suppressed": false,
+      "component": 29,
+      "face_names": [
+        "F31:side"
+      ],
+      "type": "thread",
+      "face": [-683.5, -105.0, -6.666666666666667],
+      "designation": "M3",
+      "modeled": true,
+      "continuous_flanks": true,
+      "cone_tip": true,
+      "start_on_face": true,
+      "from": [-683.5, -105.0, -6.666666666666667]
+    }
+  ],
+  "next_id": 46,
+  "components": [
+    {
+      "id": 7,
+      "identification_color_index": 0,
+      "name": "Insert JLC M3 x 5",
+      "parent": 20,
+      "metadata": {
+        "bom_type": "purchased",
+        "description": "JLC3DP heat-set insert M3*4*5",
+        "org.techsquid.parts": {
+          "creator": "techsquid-inserts",
+          "product": "{\"catalog\":\"jlc3dp\",\"configuration\":{\"diameter_mm\":4.0,\"length_mm\":5.0,\"thread\":\"M3\"},\"kind\":\"supplier_product\",\"members\":[],\"part\":\"m3-4-5\"}",
+          "representation": "{\"dependencies\":[],\"detail\":\"modeled\",\"product\":{\"catalog\":\"jlc3dp\",\"configuration\":{\"diameter_mm\":4.0,\"length_mm\":5.0,\"thread\":\"M3\"},\"kind\":\"supplier_product\",\"members\":[],\"part\":\"m3-4-5\"},\"revision\":\"1\"}",
+          "site": [-245.0, -105.0, 0.0],
+          "snapshot": {
+            "sha256": "6a6ef42adb872079e965d157bef4a2fd3bd267b1542a68dfabf56ffd7d8c7f92",
+            "version": 2
+          },
+          "version": 1
+        },
+        "part_number": "JLC3DP insert M3*4*5"
+      }
+    },
+    {
+      "id": 20,
+      "identification_color_index": 1,
+      "name": "Fasteners",
+      "parent": 0,
+      "metadata": {
+        "bom_type": "phantom"
+      }
+    },
+    {
+      "id": 29,
+      "identification_color_index": 2,
+      "name": "Screw M3 x 8 button",
+      "parent": 20,
+      "metadata": {
+        "bom_type": "purchased",
+        "description": "ISO 7380-1",
+        "org.techsquid.parts": {
+          "creator": "techsquid-screws",
+          "product": "{\"catalog\":\"techsquid-standards\",\"configuration\":{\"drive\":\"HexSocket\",\"head\":\"Button\",\"hex\":{\"across_flats\":2.0,\"depth\":1.04},\"nominal_length_mm\":8.0,\"phillips\":null,\"resolved\":{\"crown\":{\"Button\":{\"flat\":2.6,\"radius\":3.5}},\"head\":{\"Round\":{\"diameter\":5.7,\"height\":1.65}},\"major\":3.0,\"pitch\":0.5,\"tip\":\"Flat\"},\"shank_length_mm\":8.0,\"slot\":null,\"thread_length_mm\":null,\"torx\":null},\"kind\":\"standard_configuration\",\"members\":[],\"part\":\"button\"}",
+          "representation": "{\"dependencies\":[],\"detail\":\"modeled\",\"product\":{\"catalog\":\"techsquid-standards\",\"configuration\":{\"drive\":\"HexSocket\",\"head\":\"Button\",\"hex\":{\"across_flats\":2.0,\"depth\":1.04},\"nominal_length_mm\":8.0,\"phillips\":null,\"resolved\":{\"crown\":{\"Button\":{\"flat\":2.6,\"radius\":3.5}},\"head\":{\"Round\":{\"diameter\":5.7,\"height\":1.65}},\"major\":3.0,\"pitch\":0.5,\"tip\":\"Flat\"},\"shank_length_mm\":8.0,\"slot\":null,\"thread_length_mm\":null,\"torx\":null},\"kind\":\"standard_configuration\",\"members\":[],\"part\":\"button\"},\"revision\":\"1\"}",
+          "site": [-685.0, -105.0, 0.0],
+          "snapshot": {
+            "sha256": "5bc39ff450810c9ecdb49f099c133ad6c308c1ce400078189c834c3d7c80f515",
+            "version": 2
+          },
+          "version": 1
+        },
+        "part_number": "ISO 7380-1 M3x0.5 x 8"
+      }
+    }
+  ],
+  "next_component_color_index": 3,
+  "occurrences": [
+    {
+      "id": 8,
+      "component": 7,
+      "parent": 20,
+      "name": "Insert JLC M3 x 5:1",
+      "transform": [
+        [1.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0],
+        [0.0, 0.0, 1.0, 0.0],
+        [281.5, 131.5, 25.0, 1.0]
+      ],
+      "grounded": false
+    },
+    {
+      "id": 21,
+      "component": 20,
+      "parent": 0,
+      "name": "Fasteners:1",
+      "transform": [
+        [1.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0],
+        [0.0, 0.0, 1.0, 0.0],
+        [0.0, 0.0, 0.0, 1.0]
+      ],
+      "grounded": false
+    },
+    {
+      "id": 22,
+      "component": 7,
+      "parent": 20,
+      "name": "Insert JLC M3 x 5:2",
+      "transform": [
+        [1.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0],
+        [0.0, 0.0, 1.0, 0.0],
+        [208.5, 131.5, 25.0, 1.0]
+      ],
+      "grounded": false
+    },
+    {
+      "id": 23,
+      "component": 7,
+      "parent": 20,
+      "name": "Insert JLC M3 x 5:3",
+      "transform": [
+        [1.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0],
+        [0.0, 0.0, 1.0, 0.0],
+        [208.5, 78.5, 25.0, 1.0]
+      ],
+      "grounded": false
+    },
+    {
+      "id": 24,
+      "component": 7,
+      "parent": 20,
+      "name": "Insert JLC M3 x 5:4",
+      "transform": [
+        [1.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0],
+        [0.0, 0.0, 1.0, 0.0],
+        [281.5, 78.5, 25.0, 1.0]
+      ],
+      "grounded": false
+    },
+    {
+      "id": 30,
+      "component": 29,
+      "parent": 20,
+      "name": "Screw M3 x 8 button:1",
+      "transform": [
+        [1.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0],
+        [0.0, 0.0, 1.0, 0.0],
+        [721.5, 131.5, 28.0, 1.0]
+      ],
+      "grounded": false
+    },
+    {
+      "id": 39,
+      "component": 29,
+      "parent": 20,
+      "name": "Screw M3 x 8 button:2",
+      "transform": [
+        [1.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0],
+        [0.0, 0.0, 1.0, 0.0],
+        [648.5, 131.5, 28.0, 1.0]
+      ],
+      "grounded": false
+    },
+    {
+      "id": 40,
+      "component": 29,
+      "parent": 20,
+      "name": "Screw M3 x 8 button:3",
+      "transform": [
+        [1.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0],
+        [0.0, 0.0, 1.0, 0.0],
+        [648.5, 78.5, 28.0, 1.0]
+      ],
+      "grounded": false
+    },
+    {
+      "id": 41,
+      "component": 29,
+      "parent": 20,
+      "name": "Screw M3 x 8 button:4",
+      "transform": [
+        [1.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0],
+        [0.0, 0.0, 1.0, 0.0],
+        [721.5, 78.5, 28.0, 1.0]
+      ],
+      "grounded": false
+    }
+  ],
+  "assembly": {
+    "joints": [
+      {
+        "id": 42,
+        "name": "Screw M3 x 8 button: Seat 30",
+        "kind": "rigid",
+        "a": {
+          "occurrence": 0,
+          "snap": {
+            "type": "circle_center",
+            "pick": [36.95272262769076, 28.138609844464746, 27.835081516223998],
+            "face": "F28:point:s1:bore:side:0",
+            "end": "F25:+z",
+            "x": [0.0, 1.0, 0.0]
+          }
+        },
+        "b": {
+          "occurrence": 30,
+          "snap": {
+            "type": "point",
+            "point": [-685.0, -105.0, 0.0],
+            "z": [0.0, 0.0, 1.0],
+            "x": [0.0, 1.0, 0.0]
+          }
+        },
+        "values": [],
+        "limits": [],
+        "flip": true,
+        "offset": 0.0,
+        "offset_xy": [0.0, 0.0],
+        "angle": 0.0
+      },
+      {
+        "id": 43,
+        "name": "Screw M3 x 8 button: Seat 39",
+        "kind": "rigid",
+        "a": {
+          "occurrence": 0,
+          "snap": {
+            "type": "circle_center",
+            "pick": [-36.04727737230923, 28.138609844464746, 27.835081516223998],
+            "face": "F28:point:s2:bore:side:0",
+            "end": "F25:+z",
+            "x": [0.0, 1.0, 0.0]
+          }
+        },
+        "b": {
+          "occurrence": 39,
+          "snap": {
+            "type": "point",
+            "point": [-685.0, -105.0, 0.0],
+            "z": [0.0, 0.0, 1.0],
+            "x": [0.0, 1.0, 0.0]
+          }
+        },
+        "values": [],
+        "limits": [],
+        "flip": true,
+        "offset": 0.0,
+        "offset_xy": [0.0, 0.0],
+        "angle": 0.0
+      },
+      {
+        "id": 44,
+        "name": "Screw M3 x 8 button: Seat 40",
+        "kind": "rigid",
+        "a": {
+          "occurrence": 0,
+          "snap": {
+            "type": "circle_center",
+            "pick": [-36.04727737230923, -24.861390155535254, 27.835081516223998],
+            "face": "F28:point:s3:bore:side:0",
+            "end": "F25:+z",
+            "x": [0.0, 1.0, 0.0]
+          }
+        },
+        "b": {
+          "occurrence": 40,
+          "snap": {
+            "type": "point",
+            "point": [-685.0, -105.0, 0.0],
+            "z": [0.0, 0.0, 1.0],
+            "x": [0.0, 1.0, 0.0]
+          }
+        },
+        "values": [],
+        "limits": [],
+        "flip": true,
+        "offset": 0.0,
+        "offset_xy": [0.0, 0.0],
+        "angle": 0.0
+      },
+      {
+        "id": 45,
+        "name": "Screw M3 x 8 button: Seat 41",
+        "kind": "rigid",
+        "a": {
+          "occurrence": 0,
+          "snap": {
+            "type": "circle_center",
+            "pick": [36.95272262769076, -24.861390155535254, 27.835081516223998],
+            "face": "F28:point:s4:bore:side:0",
+            "end": "F25:+z",
+            "x": [0.0, 1.0, 0.0]
+          }
+        },
+        "b": {
+          "occurrence": 41,
+          "snap": {
+            "type": "point",
+            "point": [-685.0, -105.0, 0.0],
+            "z": [0.0, 0.0, 1.0],
+            "x": [0.0, 1.0, 0.0]
+          }
+        },
+        "values": [],
+        "limits": [],
+        "flip": true,
+        "offset": 0.0,
+        "offset_xy": [0.0, 0.0],
+        "angle": 0.0
+      }
+    ]
+  },
+  "timeline_groups": [
+    {
+      "id": 19,
+      "name": "Insert JLC M3 x 5",
+      "parent": null,
+      "features": [9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+    },
+    {
+      "id": 38,
+      "name": "Screw M3 x 8 button",
+      "parent": null,
+      "features": [31, 32, 33, 34, 35, 36, 37]
+    }
+  ],
+  "visibility": {
+    "hidden_bodies": [],
+    "hidden_occurrences": [],
+    "hidden_origin": [],
+    "hidden_sketches": [11, 12, 14, 15],
+    "shown_sketches": []
+  }
+}

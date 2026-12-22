@@ -199,6 +199,108 @@ refused("insert: a hole with nothing selected says what to select", *INSERT,
         {"create": "Hole only"}, "pick the sketch points")
 alone("insert: the default with nothing selected is a loose insert", *INSERT, {},
       ["Insert M3 x 5.7"])
+# A run that names no thread choice for a size with no metric thread, as scripts do.
+alone("insert: a program names only a Unified size", *INSERT,
+      {"size": "1/4-20 × 12.7", "create": "Insert only"}, ["Insert 1/4-20 UNC x 12.7"])
+
+# JLC3DP's table and drawings: (type, body name, hole, whole depth, counterbore, box). The
+# box is the widest diameter and the length.
+JLC3DP = [
+    ("M3*4*3", "Insert JLC M3 x 3", 3.6, 5, None, (4.0, 3.0)),
+    ("M3*4*5", "Insert JLC M3 x 5", 3.6, 7, None, (4.0, 5.0)),
+    ("DPLK-M3", "Insert JLC M3 x 5.8", 3.9, 7, None, (4.5, 5.8)),
+    ("TTH-M3*6.25-HD4.7", "Insert JLC M3 x 6.25", 4.0, 8.0, (4.7, 1.0), (4.73, 6.25)),
+    ("ELH1-M3*5.8*0.56-HD5.56", "Insert JLC M3 x 6.36", 3.8, 7.8, (5.6, 0.8), (5.6, 6.36)),
+    ("M4*5*4", "Insert JLC M4 x 4", 4.6, 6, None, (5.0, 4.0)),
+    ("M4*5*8", "Insert JLC M4 x 8", 4.6, 10, None, (5.0, 8.0)),
+    ("M5*6*5", "Insert JLC M5 x 5", 5.9, 7, None, (6.3, 5.0)),
+]
+
+
+@case
+def jlc_insert(name, part, body_name, box):
+    """One JLC3DP insert on the origin: one closed body of the drawn size, hollow enough
+    for its thread and heavier than a tube with 0.1 mm of wall."""
+    found, reply = plugin_run(*INSERT, {"supplier": "JLC3DP", "size": part, "create": "Insert only"})
+    if found is None:
+        check(name, False, "| " + reply)
+        return
+    got = found.get(body_name)
+    if got is None or len(found) != 1:
+        check(name, False, f"| bodies {sorted(found)}")
+        return
+    width, length = box
+    want = {"min": [-width / 2, -width / 2, -length], "max": [width / 2, width / 2, 0]}
+    fits = all(abs(got["bbox"][k][i] - want[k][i]) < 1e-3 for k in want for i in range(3))
+    solid = got["volume_mm3"]
+    check(name, fits and 10 < solid < cyl(width, length) * 0.75, f"| {got['bbox']}, {solid:.2f} mm3")
+
+
+for part, body_name, hole, depth, step, box in JLC3DP:
+    removed = cyl(hole, depth) + (cyl(step[0], step[1]) - cyl(hole, step[1]) if step else 0)
+    on_plate(f"insert: JLC3DP {part} hole", *INSERT,
+             {"supplier": "JLC3DP", "size": part, "create": "Hole only"}, removed, thickness=12,
+             bodies=["Plate", "Under"])
+    jlc_insert(f"insert: JLC3DP {part} body", part, body_name, box)
+on_plate("insert: JLC3DP hole and insert, its default size", *INSERT, {"supplier": "JLC3DP"},
+         cyl(3.6, 7), bodies=["Insert JLC M3 x 5", second("Insert JLC M3 x 5"), "Plate", "Under"])
+
+
+@case
+def seated_flange(name):
+    """ELH1's flange rests on the floor of its counterbore, 0.8 mm down, so its 0.56 mm
+    flange leaves the open face 0.24 mm below the plate's."""
+    found, reply = plugin_run(*INSERT, {"supplier": "JLC3DP", "size": "ELH1-M3*5.8*0.56-HD5.56",
+                                        "placement": picks("Holes", "c1", curve=True)}, plate(12))
+    if found is None:
+        check(name, False, "| " + reply)
+        return
+    top = found["Insert JLC M3 x 6.36"]["bbox"]["max"][2]
+    check(name, abs(top - 11.76) < 1e-3, f"| open face at {top:.3f}")
+
+
+@case
+def both_suppliers(name, first, second_run, bodies):
+    """Two suppliers' inserts of one thread and length: neither name takes the other's."""
+    steps = plate(12)
+    for part, point in ((first, "c1"), (second_run, "c2")):
+        steps.append({"command": "plugin.run", "params": {
+            "path": os.path.join(ROOT, "dist", INSERT[0]), "approval": approval(INSERT[0]),
+            "entry": INSERT[1], "params": dict(part, create="Insert only",
+                                               placement=picks("Holes", point, curve=True))}})
+    steps.append({"command": "inspect.measure", "params": {"summary": True}})
+    code, text, results = run(steps)
+    if killed(code):
+        raise Killed(f"plugin.run killed solidcraft-cli (exit {code})")
+    if code != 0 or not results:
+        check(name, False, "| " + last_line(text))
+        return
+    found = sorted(b["name"] for b in body(results[-1])["bodies"])
+    check(name, found == sorted(bodies + ["Plate", "Under"]), f"| bodies {found}")
+
+
+@case
+def ignored_fields(name):
+    """The host drops the fields the dialog hides, so the reply has to say so."""
+    found, reply = plugin_run(*INSERT, {"supplier": "JLC3DP", "create": "Hole only", "hole_depth": "Through",
+                                        "placement": picks("Holes", "c1", curve=True)}, plate(12))
+    if found is None:
+        check(name, False, "| " + reply)
+        return
+    check(name, reply["hole"]["depth"] == 7 and "hole_depth" in reply["note"]
+          and "ignored" in reply["note"], f"| {reply['note']}")
+
+
+seated_flange("insert: JLC3DP ELH1 rests on its counterbore")
+ignored_fields("insert: JLC3DP says a hole depth has no effect")
+JLC_M3, CNC_M3 = {"supplier": "JLC3DP", "size": "M3*4*3"}, {"size": "M3 × 3 short"}
+for order, pair in (("JLC3DP first", (JLC_M3, CNC_M3)), ("CNC Kitchen first", (CNC_M3, JLC_M3))):
+    both_suppliers(f"insert: both suppliers' M3 x 3, {order}", *pair,
+                   ["Insert JLC M3 x 3", "Insert M3 x 3"])
+refused("insert: JLC3DP takes no CNC Kitchen size", *INSERT,
+        {"supplier": "JLC3DP", "size": "M3 × 5.7", "create": "Insert only"}, "available choice")
+refused("insert: CNC Kitchen takes no JLC3DP size", *INSERT,
+        {"size": "M3*4*5", "create": "Insert only"}, "available choice")
 
 # Two M3 x 12 socket head screws: the second body name gets a number.
 SCREWS = ["Plate", "Screw M3 x 12 socket", second("Screw M3 x 12 socket"), "Under"]
@@ -926,6 +1028,9 @@ parts_keep_their_own_threads("threads: an M5 nut with a plain hole and one with 
                              run_of(*NUT, {"size": "M5", "thread_modeled": False}), run_of(*NUT, {"size": "M5"}))
 parts_keep_their_own_threads("threads: two M3 inserts of different lengths",
                              run_of(*INSERT, {"size": "M3 × 3 short", "create": "Insert only"}),
+                             run_of(*INSERT, {"size": "M3 × 5.7", "create": "Insert only"}))
+parts_keep_their_own_threads("threads: an M3 insert from each supplier",
+                             run_of(*INSERT, {"supplier": "JLC3DP", "size": "DPLK-M3", "create": "Insert only"}),
                              run_of(*INSERT, {"size": "M3 × 5.7", "create": "Insert only"}))
 parts_keep_their_own_threads("threads: an M5 insert and an M5 nut",
                              run_of(*INSERT, {"size": "M5 × 5.8 short", "create": "Insert only"}),

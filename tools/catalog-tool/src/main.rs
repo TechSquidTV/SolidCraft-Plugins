@@ -1,6 +1,7 @@
 //! Generate catalog choices, the Bearings dialog schemas and reference tables.
 
 mod bearings_manifest;
+mod ordered;
 
 use std::{env, fs, path::Path, process::ExitCode};
 
@@ -30,16 +31,6 @@ fn run() -> Result<(), String> {
         .map(|s| s.0.to_string())
         .collect();
     for (plugin, fields) in [
-        (
-            "techsquid-inserts",
-            vec![(
-                "make-insert",
-                "size",
-                techsquid_inserts::catalog::labels()
-                    .map(str::to_string)
-                    .collect(),
-            )],
-        ),
         (
             "techsquid-v-wheels",
             vec![(
@@ -90,6 +81,15 @@ fn run() -> Result<(), String> {
             write,
         )?;
     }
+    update_manifest(
+        &root.join("plugins/techsquid-inserts/plugin.json"),
+        write,
+        |manifest| {
+            let size = &mut manifest["runtime"]["entries"][0]["input_schema"]["properties"]["size"];
+            size["oneOf"] = json!(insert_sizes());
+            Ok(())
+        },
+    )?;
     update_manifest(
         &root.join("plugins/techsquid-bearings/plugin.json"),
         write,
@@ -172,6 +172,28 @@ fn run() -> Result<(), String> {
     Ok(())
 }
 
+/// Every insert size, each offered only with its own supplier. A run that names no
+/// supplier is CNC Kitchen's, so those sizes ask for "not JLC3DP".
+fn insert_sizes() -> Vec<Value> {
+    use techsquid_inserts::{catalog, insert, jlc};
+    let jlc3dp = json!({"field": "supplier", "eq": insert::JLC3DP});
+    let cnc_kitchen = json!({"not": jlc3dp});
+    catalog::labels()
+        .map(|size| json!({"const": size, "x-solidcraft-when": cnc_kitchen}))
+        .chain(jlc::ALL.iter().map(|insert| {
+            json!({"const": insert.part, "title": insert.label, "x-solidcraft-when": jlc3dp})
+        }))
+        .collect()
+}
+
+/// The order of a plugin's dialog fields, for a form that shows them as declared.
+fn field_order(plugin: &Value) -> &'static [&'static str] {
+    match plugin.as_str() {
+        Some("techsquid-inserts") => &techsquid_inserts::insert::FIELD_ORDER,
+        _ => &[],
+    }
+}
+
 fn csk_exterior_basis(csk: bearings::csk::Csk) -> bearings::exterior::Basis {
     bearings::csk::exterior::resolve(&csk.geometry())
         .expect("valid CSK preset")
@@ -248,24 +270,22 @@ fn update_manifest(
 ) -> Result<(), String> {
     let original = fs::read_to_string(path).map_err(|e| e.to_string())?;
     let current: Value = serde_json::from_str(&original).map_err(|e| e.to_string())?;
-    let mut manifest = current.clone();
+    let mut manifest = current;
     edit(&mut manifest)?;
     let mut commands: std::collections::BTreeSet<String> =
         serde_json::from_value(manifest["runtime"]["commands"].clone())
             .map_err(|e| e.to_string())?;
     commands.extend(plugin_kit::component::commands().map(str::to_string));
     manifest["runtime"]["commands"] = json!(commands);
-    if manifest != current {
+    // The text, not the value: the order of the fields is part of the dialog.
+    let updated = ordered::pretty(&manifest, field_order(&manifest["id"]))?;
+    if updated != original {
         if !write {
             return Err(
                 "catalog fields are stale; run cargo run -p catalog-tool -- --write".into(),
             );
         }
-        fs::write(
-            path,
-            serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())? + "\n",
-        )
-        .map_err(|e| e.to_string())?;
+        fs::write(path, updated).map_err(|e| e.to_string())?;
     }
     Ok(())
 }

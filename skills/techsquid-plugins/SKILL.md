@@ -10,7 +10,7 @@ description: Use this skill to find your way around the TechSquid SolidCraft plu
 | Plugin folder | Entries | Domain crate | Builds |
 |---|---|---|---|
 | `plugins/techsquid-screws` | `make-screw` | `fasteners` | ISO metric screws, set screws, threaded rod, and their holes |
-| `plugins/techsquid-inserts` | `make-insert` | `fasteners` | CNC Kitchen heat-set inserts and their holes; the insert catalog stays in the plugin, its only user |
+| `plugins/techsquid-inserts` | `make-insert` | `fasteners` | CNC Kitchen and JLC3DP heat-set inserts and their holes; the insert catalogs stay in the plugin, their only user |
 | `plugins/techsquid-nuts` | `make-nut` | `fasteners` | ISO 4032 nuts, pockets and bolt holes |
 | `plugins/techsquid-extrusions` | `make-extrusion`, `make-t-nut` | `extrusions` | T-slot and V-slot rails, fixed or sketch-driven, and slot nuts |
 | `plugins/techsquid-bearings` | `make-bearing`, `make-csk` | `bearings` | Radial bearings and CSK clutches |

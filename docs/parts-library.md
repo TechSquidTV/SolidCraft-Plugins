@@ -6,20 +6,22 @@ as Bearings through shared Rust code; it never invokes another plugin at runtime
 
 ## Host requirements
 
-Version 0.3 requires a SolidCraft build exposing `component.list.active_path` and
-`sketch.inspect.world_plane`. Earlier 0.42 and 0.43 builds lack these fields.
-Use a build containing merged [SolidCraft PR #17999](https://github.com/tangency-labs/solidcraft/pull/17999),
-validated on commit `a28a0b777`; the version label alone is insufficient.
-Missing fields are refused; the library never guesses a selected occurrence or
-uses component-local axes as world axes. Saved native designs do not depend on
-these new inspection fields.
+Every plugin needs SolidCraft 0.51 or newer, and Screws needs 0.52. The plugin's
+`min_host_version` says so, and an older SolidCraft refuses to install it. Update
+SolidCraft first, or keep the packages you have until you do.
 
-The Placement field is a native selection field, which needs SolidCraft 0.44 or newer
-([PR #18302](https://github.com/tangency-labs/solidcraft/pull/18302)). An older build
-cannot draw it, so it leaves the dialog's Run off and says to run the entry from the
-agent or the CLI. A program can still run it there by passing the picks itself.
+These host features set the limit:
 
-**After version 0.3, every plugin needs SolidCraft 0.51 or newer, and Screws needs 0.52.** Their `min_host_version` says so, and an older SolidCraft refuses to install them. The dialogs show only the fields in use, and a plugin that cuts threads asks the host whether a run is the dialog's live preview (`plugin.preview`). Screws also writes the screw's sizes under its fields, which SolidCraft draws from 0.52. Update SolidCraft first, or keep the 0.3 packages until you do.
+- The dialogs show only the fields in use.
+- A plugin that cuts threads asks the host whether a run is the dialog's live preview
+  (`plugin.preview`), which is new in 0.51.
+- Screws writes the screw's sizes under its fields, which SolidCraft draws from 0.52.
+- Placement is a native selection field.
+- `component.list.active_path` and `sketch.inspect.world_plane` tell the library which
+  copy is selected and how a sketch is turned. A missing field is refused; the library
+  never guesses.
+
+Saved designs are native geometry and open without the plugins.
 
 ## Responsibilities
 

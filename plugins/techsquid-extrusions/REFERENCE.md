@@ -186,7 +186,7 @@ The catalog's areas are a loose check: its 2040 is 0.5% over MISUMI's own model 
 | What | Name |
 |---|---|
 | Rail body and component | `T-slot 2040 x 500`, `V-slot 2020 x 122.5` |
-| A tapped or drilled rail | `T-slot 2040 x 300 taps start`, `T-slot 2020 x 300 taps both holes -Y 10 290 +X 150` |
+| A tapped or drilled rail | `T-slot 2040 x 300 taps start`, `T-slot 2020 x 300 taps both holes -Y 10 290 +X 150`. SolidCraft takes 128 characters for a body name, so a rail with more holes than fit gives their number and faces: `T-slot 2020 x 6000 40 holes +Y`. Its description still lists them all |
 | Its sketch and feature | `T-slot 2040 x 500: Section`, `T-slot 2040 x 500: Rail` |
 | Its taps, one feature and one sketch of bore centres per end | `: Start tap`, `: End tap`; `: Start taps`, `: End taps` |
 | Hole placement sketch, one per drilled face | `: Hole references +Y` (or `-Y`, `+X`, `-X`); circles `hole1` and `access1` share `hole1.center` |

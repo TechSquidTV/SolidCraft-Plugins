@@ -20,6 +20,16 @@ pub const DEFAULT_TYPE: &str = "Pre-assembly";
 pub const DEFAULT_SIZE: &str = "M5";
 pub const DEFAULT_ALONG: &str = "Sketch X";
 
+/// The dialog's order, which `catalog-tool` writes the manifest's fields in.
+pub const FIELD_ORDER: [&str; 6] = [
+    "type",
+    "size",
+    "slot",
+    "along",
+    "placement",
+    "thread_modeled",
+];
+
 /// Where a nut is built: on a site of its own when its thread is cut, on the origin
 /// when the thread is only listed. See [`plugin_kit::component`].
 pub fn built_at(p: &Params) -> Site {
@@ -347,7 +357,12 @@ mod tests {
         let manifest: Value = serde_json::from_str(include_str!("../plugin.json")).unwrap();
         let entry = &manifest["runtime"]["entries"][1];
         assert_eq!(entry["name"], "make-t-nut");
-        let fields = &entry["input_schema"]["properties"];
+        let schema = &entry["input_schema"];
+        // Every field has a default, so a run may leave any of them out.
+        assert!(schema.get("required").is_none());
+        assert_eq!(schema["x-solidcraft-field-order"], "declared");
+        let fields = &schema["properties"];
+        assert_eq!(fields.as_object().unwrap().len(), FIELD_ORDER.len());
         assert_eq!(
             fields["type"]["enum"],
             json!(["Pre-assembly", "Post-assembly"])

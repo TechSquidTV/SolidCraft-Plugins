@@ -30,18 +30,32 @@ pub const FOLDER: &str = "Extrusions";
 
 /// The body name before any number: `T-slot 2040 x 500`. What is cut into the rail
 /// follows, because a tapped or drilled rail is another part: `T-slot 2020 x 300 taps
-/// both holes -Y 10 290`.
+/// both holes -Y 10 290`. More holes than a name has room for are counted instead:
+/// `T-slot 2020 x 2300 23 holes -Y`.
 pub fn body_base(p: &Params) -> String {
     let mut base = format!("{} {}", p.slot.name, name::sized(&p.size, p.length));
     if p.taps != Taps::None {
         base.push_str(&format!(" taps {}", p.taps.label().to_lowercase()));
     }
-    if !p.holes.is_empty() {
-        base.push_str(" holes");
-        base.push_str(&holes_by_face(p, " ", " "));
+    if p.holes.is_empty() {
+        return base;
+    }
+    let listed = format!("{base} holes{}", holes_by_face(p, " ", " "));
+    if listed.chars().count() <= MAX_BASE {
+        return listed;
+    }
+    base.push_str(&format!(" {} holes", p.holes.len()));
+    for face in machining::FACES {
+        if p.holes.iter().any(|(of, _)| *of == face) {
+            base.push_str(&format!(" {}", face.name()));
+        }
     }
     base
 }
+
+/// The longest rail name: SolidCraft takes 128 characters for a body, and a second rail
+/// of the same name gets a number such as ` (12)`.
+const MAX_BASE: usize = 128 - 6;
 
 /// What the bill of materials says a rail is.
 pub fn description(p: &Params) -> String {
@@ -527,6 +541,27 @@ mod tests {
             .filter(|(c, _)| c == command)
             .map(|(_, args)| args)
             .collect()
+    }
+
+    #[test]
+    fn a_rail_with_many_holes_has_a_name_solidcraft_takes() {
+        let base = |count: usize, extra: &str| {
+            let at: Vec<String> = (0..count).map(|i| (50 + 100 * i).to_string()).collect();
+            let holes = format!("{}{extra}", at.join(" "));
+            body_base(
+                &rail::parse(&json!({
+                    "length": 6000, "screw_holes": true, "hole_positions": holes,
+                }))
+                .unwrap(),
+            )
+        };
+        assert_eq!(base(2, ""), "T-slot 2020 x 6000 holes +Y 50 150");
+        assert!(base(20, "").ends_with(" 1850 1950"));
+        assert_eq!(base(40, ""), "T-slot 2020 x 6000 40 holes +Y");
+        assert_eq!(base(40, " -X 5000"), "T-slot 2020 x 6000 41 holes +Y -X");
+        for count in 1..=58 {
+            assert!(base(count, "").len() <= MAX_BASE, "{count}");
+        }
     }
 
     #[test]

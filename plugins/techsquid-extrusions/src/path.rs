@@ -20,7 +20,8 @@ const MAX_RAILS: usize = 16;
 const MAX_HOST_CALLS: usize = 256;
 
 /// Count the actual catalog drawing commands, plus the fixed operations in `build`.
-/// Reserve eight calls for the sketch query and the guest's status/error logging.
+/// Reserve nine calls for the sketch query, the two that list the design's names and the
+/// guest's status/error logging.
 fn call_budget(p: &Params, profile: &Profile, rails: usize) -> Result<usize, String> {
     let mut drawing = crate::CallCount::default();
     crate::draw_profile(&mut drawing, profile)?;
@@ -41,7 +42,7 @@ fn call_budget(p: &Params, profile: &Profile, rails: usize) -> Result<usize, Str
             per_rail += p.grid.centres().len() + 5 + usize::from(end);
         }
     }
-    Ok(8 + drawing.0 + 2 + 3 * rails.saturating_sub(1) + rails * per_rail)
+    Ok(9 + drawing.0 + 2 + 3 * rails.saturating_sub(1) + rails * per_rail)
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -197,13 +198,19 @@ pub fn make<R: Runner>(r: &mut R, p: &Params, input: &Input) -> Result<Value, St
     if calls > MAX_HOST_CALLS {
         return Err(format!("{}: this batch needs about {calls} host calls; SolidCraft allows {MAX_HOST_CALLS}. Choose fewer lines or screw holes and run smaller batches", place::FIELD));
     }
-    let mut taken = r.body_names();
+    // Features keep a rail's name after its body is renamed, and a plane's name can't be
+    // used twice in a design.
+    let bodies_there = r.body_names();
+    let bodies_there: Vec<&str> = bodies_there.iter().map(String::as_str).collect();
+    let mut taken = name::feature_names(r)?;
+    taken.extend(bodies_there.iter().map(|name| name.to_string()));
     let mut template = None;
     let mut bodies = Vec::new();
     for path in &paths {
-        let body = name::reserve(
+        let body = name::reserve_part(
             &mut taken,
             &format!("{} {} path {}", p.slot.name, p.size, path.line),
+            &bodies_there,
         );
         let section = timeline::folded(r, &body, |r| {
             build(r, p, input, &profile, path, &body, template.as_ref())
@@ -560,6 +567,38 @@ mod tests {
     }
 
     #[test]
+    fn a_renamed_rail_leaves_its_feature_names_taken() {
+        struct Design(BuildHost, Vec<String>);
+        impl Runner for Design {
+            fn run(&mut self, command: &str, args: Value) -> Result<Value, String> {
+                if let Some(name) = args["body_name"].as_str() {
+                    self.1.push(name.into());
+                }
+                Ok(match command {
+                    "component.list" => json!({"components": [{
+                        "id": 0, "name": "Design", "bodies": ["Left post"], "features": [],
+                        "sketches": ["T-slot 2020 path l1: Section"],
+                        "construction": ["T-slot 2020 path l1: Start plane"],
+                        "children": [], "occurrences": []
+                    }]}),
+                    "sketch.inspect" if args["sketch"] == "Path" => reader().info,
+                    _ => return self.0.run(command, args),
+                })
+            }
+            fn body_names(&mut self) -> Vec<String> {
+                vec!["Left post".into()]
+            }
+        }
+        let p = crate::rail::parse(&json!({"mode": "Sketch driven", "placement": [
+            {"type": "external_sketch_curve", "sketch": "Path", "id": "l1"}
+        ]}))
+        .unwrap();
+        let mut host = Design(BuildHost(vec![]), vec![]);
+        make(&mut host, &p, p.path.as_ref().unwrap()).unwrap();
+        assert_eq!(host.1, ["T-slot 2020 path l1 (2)"]);
+    }
+
+    #[test]
     fn budget_covers_real_build_commands_and_manifest_authorizes_them() {
         let manifest: Value = serde_json::from_str(include_str!("../plugin.json")).unwrap();
         let allowed = manifest["runtime"]["commands"].as_array().unwrap();
@@ -593,7 +632,7 @@ mod tests {
                         .unwrap();
                         template.get_or_insert(section);
                     }
-                    assert_eq!(call_budget(&p, &profile, 3).unwrap(), host.0.len() + 8);
+                    assert_eq!(call_budget(&p, &profile, 3).unwrap(), host.0.len() + 9);
                     assert!(host.0.iter().all(|c| allowed.contains(&json!(c))));
                 }
             }

@@ -4,29 +4,33 @@ After version 0.3 this plugin needs SolidCraft 0.51 or newer, and an older Solid
 
 | Dialog | Entry | Use |
 |---|---|---|
-| Bearing | `make-bearing` | Pick a radial size and closure |
-| CSK clutch | `make-csk` | Insert or edit a CSK preset, or start from scratch |
-| Bearing by dimensions | `make-bearing-by-dimensions` | Match a radial bearing by nominal dimensions and closure |
-| CSK clutch by dimensions | `make-csk-by-dimensions` | Match a CSK designation by dimensions, closure and keyways |
+| Bearing | `make-bearing` | Pick a radial bearing by size, or find one by its dimensions |
+| CSK clutch | `make-csk` | Insert or edit a CSK preset, find one by its dimensions, or start from scratch |
 
-## Radial preset selection
+Each form shows only the fields of the way you choose. **SolidCraft drops the other
+fields from a program's run without an error**, and a program that leaves out `find_by`
+or `start_from` gets its default. So a run with `match_bore` alone inserts the default
+608 and not a match.
 
-**Bearing** takes `size` (default `"608"`) and `closure` (default `"Shielded"`).
-The closure choices are `Shielded`, `Sealed` and `Open`. Only 626 supports Open, and
-the form offers it only for that size.
-The **Size** list shows the designation followed by bore, outside diameter and width.
-The dialog takes optional [Placement](#placement-and-reuse) picks.
+## Bearing
+
+| Field | Default | Meaning |
+|---|---|---|
+| `find_by` | `Size` | `Size` or `Dimensions` |
+| `size` | `608` | With Size. The list shows the designation, bore, outside diameter and width. |
+| `match_bore`, `match_diameter`, `match_width` | Empty | With Dimensions. See [Match by dimensions](#match-by-dimensions). |
+| `closure` | `Shielded` | `Shielded`, `Sealed` or `Open`. Only 626 comes open, so with Size the form offers Open only for it. |
+| `placement` | Empty | [Placement](#placement-and-reuse) picks |
 
 ## Match by dimensions
 
 | Field | Default | Meaning |
 |---|---|---|
 | `match_bore`, `match_diameter`, `match_width` | Empty | Nominal bore, outside diameter and width as numbers in mm |
-| `narrow_by_closure` | `Shielded` for radial, `Any` for CSK | Radial choices are the same as **Bearing**. CSK choices are `Any`, `Dust covers`, `Lip seals` or `Single lip seal`. |
+| `narrow_by_closure` | `Any` | CSK only. `Any`, `Dust covers`, `Lip seals` or `Single lip seal`. A radial search uses `closure`. |
 | `narrow_by_inner_keyway`, `narrow_by_outer_keyway` | `Any` | CSK only. **Present** sends `Enabled`; **Absent** sends `None`. |
-| `placement` | Empty | [Placement](#placement-and-reuse) picks |
 
-Enter at least one dimension. Leave the others blank to match any value. Each
+Set `find_by` or `start_from` to `Dimensions` and enter at least one dimension. Leave the others blank to match any value. Each
 entered value must be greater than 0, at most 1000 mm, and match the catalog exactly.
 A 17 mm bore and 40 mm outside diameter select radial size 6203. A 15 mm bore and
 11 mm width with **Outer keyway** set to **Present** select CSK15PP. Preview and Run
@@ -36,15 +40,18 @@ definition as direct preset selection.
 ## CSK clutch
 
 **Starting preset** shows the designation, inherited closure and dimensions.
-Keep the defaults to insert that preset, edit it, or choose **From scratch**.
-To modify a preset found by dimensions, select its designation here.
+Keep the defaults to insert that preset, or edit it. Set **Start from** to
+**Dimensions** to [find a preset](#match-by-dimensions) as listed, or to **From scratch**
+for an unlisted clutch. To modify a preset found by dimensions, set **Start from** back
+to **Listed clutch** and select its designation.
 
 A closure override keeps the current dimensions. To get the catalog dimensions
 of a sealed variant, choose its designation, such as CSK12P-2RS, as the starting preset.
 
 | Field | Default | Meaning |
 |---|---|---|
-| `size` | `CSK12P` | Listed CSK designation or `From scratch` |
+| `start_from` | `Listed clutch` | `Listed clutch`, `Dimensions` or `From scratch`. With Dimensions, only `placement` below is used. |
+| `size` | `CSK12P` | With Listed clutch. A listed CSK designation. |
 | `closure` | `Preset` | **Use starting preset** sends `Preset`. Other choices are `Dust covers`, `Lip seals`, and `Single lip seal`. From scratch starts with dust covers. Width is edited separately. |
 | `custom_bore`, `custom_diameter`, `custom_width` | Preset value | Bore, outside diameter and width in mm. From scratch requires all three. |
 | `inner_keyway`, `outer_keyway` | `Preset` | **Use starting preset** sends `Preset`. Other choices are `Enabled` and `None`. From scratch starts without slots. |
@@ -247,21 +254,24 @@ profiles; the [OpenBuilds ledger](../../docs/sources/openbuilds.md) includes the
 
 ### Older field names
 
-- In the dimension searches, use `narrow_by_closure` in place of radial `closure`
-  or CSK `match_closure`. In the CSK search, use `narrow_by_inner_keyway` and
+- `make-bearing-by-dimensions` is now `make-bearing` with `"find_by":"Dimensions"`, and
+  its `narrow_by_closure` is `closure`.
+- `make-csk-by-dimensions` is now `make-csk` with `"start_from":"Dimensions"`. Its other
+  fields keep their names.
+- `make-csk` with `"size":"From scratch"` is now `"start_from":"From scratch"`, with no `size`.
+- In the CSK search, use `narrow_by_closure` in place of `match_closure`, and `narrow_by_inner_keyway` and
   `narrow_by_outer_keyway` in place of `match_inner_keyway` and `match_outer_keyway`.
 - Replace the former `make-custom-csk` entry with `make-csk` and its `preset` key
-  with `size`. Use `From scratch` for the former `Custom` choice.
+  with `size`. Use `"start_from":"From scratch"` for the former `Custom` choice.
 
 See the [dialog migration](https://github.com/TechSquidTV/SolidCraft-Plugins/blob/main/release-notes/v0.3.0.md#bearings-dialog-migration)
-for the replacement entry IDs and numeric CSK search inputs.
+for the numeric CSK search inputs. Its entry IDs are those of version 0.3.
 
 **Breaking change for radial scripts.** Replace product-valued `size` with a base size
 and closure. For example, `{"size":"B6203ZZ"}` becomes
 `{"size":"6203","closure":"Shielded"}`. Old values are rejected. To reproduce the old
 empty-input default, pass `{"size":"625","closure":"Sealed"}`. The new default is
-608 Shielded. Direct plugin runs can omit both fields. Clients invoking the generated
-tool pass the two required choices. Refresh catalog selections pinned before revision 11.
+608 Shielded, and a run can omit both fields. Refresh catalog selections pinned before revision 11.
 
 CSK insertion now uses `make-csk`. `make-bearing` accepts radial bearings only;
 there is no old-route alias. Previous supplier-identified CSK definitions are not reused as the new

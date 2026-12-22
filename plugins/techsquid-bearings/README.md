@@ -25,9 +25,8 @@ Download `techsquid-bearings-0.3.0.zip` from the repository's releases. In Solid
 
 Open **Plugins → Bearings** and choose a command.
 
-- **Bearing** inserts a radial preset. It starts at 608 Shielded.
-- **CSK clutch** starts at CSK12P. Choose a preset to insert it as listed, edit its dimensions, closure and keyways, or choose **From scratch**.
-- **Bearing by dimensions** and **CSK clutch by dimensions** find a preset from the nominal measurements you know. For CSK15PP, enter a 15 mm bore and 11 mm width, then set **Outer keyway** to **Present**.
+- **Bearing** inserts a radial bearing. It starts at 608 Shielded. Set **Find by** to **Dimensions** to find one from the nominal measurements you know.
+- **CSK clutch** starts at CSK12P. Choose a preset to insert it as listed, or edit its dimensions, closure and keyways. Set **Start from** to **Dimensions** to find a preset, or to **From scratch** for an unlisted clutch. For CSK15PP, enter a 15 mm bore and 11 mm width, then set **Outer keyway** to **Present**.
 
 Pick sketch points or circles in **Placement**, or leave it empty to insert at the origin. See the [reference](REFERENCE.md) for command IDs, fields and limits.
 

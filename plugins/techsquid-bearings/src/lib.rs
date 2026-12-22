@@ -18,8 +18,14 @@ pub struct Params {
 
 pub fn parse(v: &Value) -> Result<Params, FieldError> {
     input::workflow_fields(v, MANIFEST, "make-bearing")?;
+    let closure = closure(v)?;
+    match input::choice(v, "find_by", "Size")? {
+        "Size" => {}
+        "Dimensions" => return by_dimensions(v, closure),
+        _ => return Err(FieldError::new("find_by", "choose Size or Dimensions")),
+    }
+    unused(v, &MATCH, "set Find by to Dimensions to use this")?;
     let size = input::choice(v, "size", "608")?;
-    let closure = closure(v, "closure")?;
     let size = Size::ALL
         .iter()
         .find(|s| s.label() == size)
@@ -31,12 +37,23 @@ pub fn parse(v: &Value) -> Result<Params, FieldError> {
     finish(v, bearing)
 }
 
-fn closure(v: &Value, field: &str) -> Result<Closure, FieldError> {
-    let choice = input::choice(v, field, "Shielded")?;
+/// The dimensions a search takes.
+const MATCH: [&str; 3] = ["match_bore", "match_diameter", "match_width"];
+
+/// Refuses `fields` where they'd be ignored. Only a program sends them there.
+fn unused(v: &Value, fields: &[&str], reason: &str) -> Result<(), FieldError> {
+    match fields.iter().find(|field| !v[**field].is_null()) {
+        Some(field) => Err(FieldError::new(*field, reason)),
+        None => Ok(()),
+    }
+}
+
+fn closure(v: &Value) -> Result<Closure, FieldError> {
+    let choice = input::choice(v, "closure", "Shielded")?;
     Closure::ALL
         .into_iter()
         .find(|c| c.label() == choice)
-        .ok_or_else(|| FieldError::new(field, "choose Shielded, Sealed or Open"))
+        .ok_or_else(|| FieldError::new("closure", "choose Shielded, Sealed or Open"))
 }
 
 fn finish(v: &Value, bearing: Bearing) -> Result<Params, FieldError> {
@@ -48,10 +65,7 @@ fn finish(v: &Value, bearing: Bearing) -> Result<Params, FieldError> {
     })
 }
 
-pub fn by_dimensions(v: &Value) -> Result<Params, FieldError> {
-    input::workflow_fields(v, MANIFEST, "make-bearing-by-dimensions")?;
-    let closure_field = "narrow_by_closure";
-    let closure = closure(v, closure_field)?;
+fn by_dimensions(v: &Value, closure: Closure) -> Result<Params, FieldError> {
     let candidates = bearings::ALL.into_iter().filter(|b| b.closure() == closure);
     let (field, selection) =
         match_dimensions(v, candidates, |b| (b.size().label(), b.dimensions()))?;
@@ -59,7 +73,7 @@ pub fn by_dimensions(v: &Value) -> Result<Params, FieldError> {
         EnvelopeMatch::One(bearing) => bearing,
         EnvelopeMatch::None if closure == Closure::Open => {
             return Err(FieldError::new(
-                closure_field,
+                "closure",
                 "Open is available only for size 626 (6 × 19 × 6 mm)",
             ));
         }
@@ -88,19 +102,13 @@ fn match_dimensions<T: Copy>(
     describe: impl Fn(T) -> (&'static str, Envelope),
 ) -> Result<(&'static str, EnvelopeMatch<T>), FieldError> {
     let filter = EnvelopeFilter {
-        bore: optional_length(v, "match_bore")?,
-        diameter: optional_length(v, "match_diameter")?,
-        width: optional_length(v, "match_width")?,
+        bore: optional_length(v, MATCH[0])?,
+        diameter: optional_length(v, MATCH[1])?,
+        width: optional_length(v, MATCH[2])?,
     };
-    let field = if filter.bore.is_some() {
-        "match_bore"
-    } else if filter.diameter.is_some() {
-        "match_diameter"
-    } else if filter.width.is_some() {
-        "match_width"
-    } else {
+    let Some(field) = MATCH.into_iter().find(|field| !v[*field].is_null()) else {
         return Err(FieldError::new(
-            "match_bore",
+            MATCH[0],
             "enter at least one nominal dimension in mm",
         ));
     };
@@ -140,12 +148,6 @@ plugin_kit::guest! {
         entry: "make-csk", noun: "CSK clutch",
         parse: csk::parse, make: csk::make,
         describe: csk::describe,
-    }, {
-        entry: "make-bearing-by-dimensions", noun: "bearing",
-        parse: by_dimensions, make: make, describe: describe,
-    }, {
-        entry: "make-csk-by-dimensions", noun: "CSK clutch",
-        parse: csk::by_dimensions, make: csk::make, describe: csk::describe,
     }],
 }
 
@@ -176,9 +178,10 @@ mod tests {
             error(json!({"size":"608","match_width":4})).field,
             "match_width"
         );
+        assert_eq!(error(json!({"find_by":"Bore"})).field, "find_by");
         assert_eq!(
-            search_error(json!({"closure":"Open","match_bore":6})).field,
-            "closure"
+            error(json!({"narrow_by_closure":"Sealed"})).field,
+            "narrow_by_closure"
         );
         assert_eq!(
             error(json!({"size":"608","closure":"Open"})).field,
@@ -192,7 +195,7 @@ mod tests {
             let d = b.dimensions();
             let named =
                 parse(&json!({"size":b.size().label(),"closure":b.closure().label()})).unwrap();
-            let matched = by_dimensions(&json!({"narrow_by_closure":b.closure().label(),
+            let matched = search(json!({"closure":b.closure().label(),
                 "match_bore":d.bore,"match_diameter":d.diameter,"match_width":d.width}))
             .unwrap();
             assert_eq!(named.bearing, b);
@@ -200,20 +203,23 @@ mod tests {
         }
     }
 
+    fn search(mut params: Value) -> Result<Params, FieldError> {
+        params["find_by"] = json!("Dimensions");
+        parse(&params)
+    }
+
     fn search_error(params: Value) -> FieldError {
-        by_dimensions(&params)
-            .err()
-            .expect("invalid dimension search")
+        search(params).err().expect("invalid dimension search")
     }
 
     #[test]
     fn partial_dimensions_filter_the_selected_closure_and_explain_ambiguity() {
         assert_eq!(
-            by_dimensions(&json!({"match_width":7})).unwrap().bearing,
+            search(json!({"match_width":7})).unwrap().bearing,
             Bearing::MisumiB608zz
         );
         assert_eq!(
-            by_dimensions(&json!({"match_bore":6,"narrow_by_closure":"Open"}))
+            search(json!({"match_bore":6,"closure":"Open"}))
                 .unwrap()
                 .bearing,
             Bearing::MisumiB626
@@ -228,8 +234,8 @@ mod tests {
             assert!(ambiguous.reason.contains(hint));
         }
         assert_eq!(
-            search_error(json!({"match_bore":17,"narrow_by_closure":"Open"})).field,
-            "narrow_by_closure"
+            search_error(json!({"match_bore":17,"closure":"Open"})).field,
+            "closure"
         );
         assert!(search_error(json!({"match_bore":17,"match_width":14}))
             .reason
@@ -240,10 +246,7 @@ mod tests {
                 "match_width"
             );
         }
-        assert_eq!(
-            search_error(json!({"narrow_by_closure":"Open"})).field,
-            "match_bore"
-        );
+        assert_eq!(search_error(json!({"closure":"Open"})).field, "match_bore");
     }
 
     #[test]
@@ -256,12 +259,36 @@ mod tests {
     fn the_dialog_offers_open_only_for_the_626() {
         let form = plugin_kit::form::Form::of(MANIFEST, "make-bearing");
         assert!(form.schema().get("required").is_none());
-        let runs = form.runs(json!({}), &["size", "closure"]);
-        let seen = form.check(&runs, |_| vec![], |v| parse(v).map(|p| p.bearing));
-        assert!(seen.hidden.is_empty());
+        let runs = form.runs(json!({}), &["find_by", "size", "closure"]);
+        let seen = form.check(&runs, values, |v| parse(v).map(|p| p.bearing));
         assert_eq!(Vec::from_iter(seen.withheld), ["closure: \"Open\""]);
-        for run in runs.iter().filter(|run| form.allows(run)) {
+        let by_size = |run: &&Value| run["find_by"] != "Dimensions" && form.allows(run);
+        for run in runs.iter().filter(by_size) {
             assert!(parse(&form.opened(run)).is_ok(), "{run}");
         }
+    }
+
+    fn values(key: &str) -> Vec<Value> {
+        match key {
+            "size" => vec![json!("625"), json!("6000")],
+            _ => vec![json!(7), json!(8)],
+        }
+    }
+
+    #[test]
+    fn the_dialog_shows_the_fields_of_one_way_to_find_a_bearing() {
+        let form = plugin_kit::form::Form::of(MANIFEST, "make-bearing");
+        let runs = form.runs(json!({"match_width": 7}), &["find_by", "size"]);
+        let seen = form.check(&runs, values, |v| parse(v).map(|p| p.bearing));
+        assert_eq!(
+            Vec::from_iter(seen.hidden),
+            ["match_bore", "match_diameter", "match_width", "size"]
+        );
+        let (size, search) = (form.opened(&json!({})), json!({"find_by": "Dimensions"}));
+        assert!(form.shows("size", &size) && !form.shows("match_bore", &size));
+        assert!(!form.shows("size", &search) && form.shows("match_bore", &search));
+        let err = error(json!({"match_width": 7}));
+        assert_eq!(err.field, "match_width");
+        assert!(err.reason.contains("Find by"));
     }
 }

@@ -36,13 +36,16 @@ def test(kind, modeled=False, reuse=False, layout="plane", active_root=False):
         raise SystemExit(f"Build the packages first: {text}")
     saved = os.path.join(TMP, f"screws-{kind}-{modeled}-{reuse}-{layout}-{active_root}.json")
     recessed = kind in ("counterbore", "countersink")
-    sink = 3.0 if kind == "counterbore" else 1.86 if kind == "countersink" else 0.0
-    rim = 0.2 if kind == "countersink" else 0.0
+    tapped = kind.startswith("tapped")
+    sunk = kind in ("countersink", "tapped countersink")
+    sink = 3.0 if kind == "counterbore" else 1.86 if sunk else 0.0
+    # From the screw's origin to its seat: the cone's junction, or a tapped hole's surface.
+    rim = 0.2 if kind == "countersink" else sink if tapped else 0.0
     yaw, tilt = (35, 25) if reuse and layout != "face" else (0, 0)
     params = {
         "size": "M3", "length": 8, "create": "Screw and hole",
-        "hole_type": "Clearance, head recessed" if recessed else "Tapped" if kind == "tapped" else "Clearance",
-        "head": "Countersunk" if kind == "countersink" else "Socket head",
+        "hole_type": "Clearance, head recessed" if recessed else "Tapped" if tapped else "Clearance",
+        "head": "Countersunk" if sunk else "Socket head",
         "thread_modeled": modeled,
     }
     setup = [
@@ -130,7 +133,7 @@ def test(kind, modeled=False, reuse=False, layout="plane", active_root=False):
             target = world([x, y, thickness - depth + rim])
             matching = [j for j in seats if j["a"]["resolves"] and same(j["a"]["frame"]["origin"], target)]
             def referenced(snap):
-                if kind == "tapped":
+                if tapped:
                     return snap["type"] == "axis" and bool(snap.get("axis"))
                 return snap["type"] == "circle_center" and bool(snap.get("face")) and bool(snap.get("end"))
             check(label + f": {stage} seat {i + 1} follows hole", len(matching) == 1
@@ -364,6 +367,8 @@ if __name__ == "__main__":
     test("counterbore", modeled=True, reuse=True)
     test("countersink", modeled=True)
     test("tapped", modeled=True)
+    test("tapped countersink")
+    test("tapped countersink", modeled=True, reuse=True)
     test("tapped", modeled=True, reuse=True)
     test("tapped", layout="first")
     test("tapped", modeled=True, reuse=True, layout="first", active_root=True)

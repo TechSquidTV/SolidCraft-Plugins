@@ -317,6 +317,15 @@ on_plate("screw: countersunk hole, ISO 10642 head flush", *SCREW,
          {"head": "Countersunk", "create": "Screw and hole",
           "hole_type": "Clearance, head recessed"},
          frustum(6.72, 3.4, CONE) + cyl(3.4, 12 - CONE), 12, top=12)
+# Its cone needs the countersink whatever the Hole type, so the default is the same hole.
+on_plate("screw: a countersunk head's clearance hole is countersunk", *SCREW,
+         {"head": "Countersunk", "create": "Screw and hole"},
+         frustum(6.72, 3.4, CONE) + cyl(3.4, 12 - CONE), 12, top=12)
+CONE = (6.72 - 2.5) / 2
+on_plate("screw: a countersunk head's tapped hole is countersunk", *SCREW,
+         {"head": "Countersunk", "create": "Screw and hole", "hole_type": "Tapped",
+          "thread_modeled": False},
+         frustum(6.72, 2.5, CONE) + cyl(2.5, 12 - CONE), 12, top=12)
 CONE = (6.3 - 3.4) / 2
 on_plate("screw: countersunk hole, ISO 2009 head with its land flush", *SCREW,
          {"head": "Countersunk", "drive": "Slotted", "create": "Screw and hole",

@@ -243,14 +243,17 @@ pub fn find_all<R: Runner>(
     major: f64,
 ) -> Result<Vec<Attachment>, String> {
     // The cone/bore junction is the actual seat of a countersunk screw, slightly
-    // above its origin. Use the same frames for bounds filtering and face matching.
-    let shift = if matches!(hole.kind, HoleKind::Countersink { .. }) {
-        fasteners::clearance::medium(major)
-            .ok_or("placement: the countersink has no clearance size")?
-            / 2.0
-            - major / 2.0
-    } else {
-        0.0
+    // above its origin. A tapped hole's axis starts at the surface, where a countersunk
+    // head ends. Use the same frames for bounds filtering and face matching.
+    let shift = match hole.kind {
+        HoleKind::Countersink { .. } => {
+            fasteners::clearance::medium(major)
+                .ok_or("placement: the countersink has no clearance size")?
+                / 2.0
+                - major / 2.0
+        }
+        HoleKind::Tapped { .. } => hole.sink,
+        _ => 0.0,
     };
     let frames: Vec<_> = places
         .iter()
@@ -332,9 +335,14 @@ fn find(
             }
             HoleKind::Counterbore { .. } => f.at_seat(&frame) && same(f.centroid, frame.point),
             _ => {
-                // The hole's rim is no wider than the hole: the clearance bore, or
-                // the thread's crests.
-                let rim = if tapped { Some(major / 2.0) } else { clearance };
+                // The hole's rim is no wider than the hole: the clearance bore, the
+                // thread's crests, or the countersink over them.
+                let rim = match hole.kind {
+                    HoleKind::Tapped { countersink, .. } => {
+                        Some(countersink.unwrap_or(major) / 2.0)
+                    }
+                    _ => clearance,
+                };
                 f.at_seat(&frame)
                     && (faces.edges.is_empty()
                         || rim.is_some_and(|radius| faces.rims(f, &frame, radius)))

@@ -5,7 +5,10 @@ use extrusions::{machining::Face, slot::T5};
 use parts::detail::ThreadDetail;
 use parts::{Product, ProductKind, Representation};
 use serde::{Deserialize, Serialize};
-pub const REVISION: &str = "2";
+pub const REVISION: &str = "3";
+
+/// The geometry of a tapped rail. Revision 1 left the bore as it was, with no thread in it.
+const TAPPED_REVISION: &str = "2";
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
@@ -38,7 +41,12 @@ pub fn rail_representation(p: &rail::Params) -> Representation<Specification> {
             },
             members: vec![],
         },
-        revision: "1".into(),
+        revision: if p.taps == rail::Taps::None {
+            "1"
+        } else {
+            TAPPED_REVISION
+        }
+        .into(),
         detail: if p.taps == rail::Taps::None {
             "plain"
         } else {

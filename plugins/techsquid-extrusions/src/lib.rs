@@ -12,7 +12,7 @@ pub mod provider;
 pub mod rail;
 pub mod tnut;
 
-use extrusions::machining::{self, TAP_DEPTH, TAP_THREAD};
+use extrusions::machining::{self, TAP_CLASS, TAP_DEPTH, TAP_MINOR, TAP_THREAD};
 use extrusions::{Profile, Seg};
 use plugin_kit::component::{self, Definition, Placed, Site};
 use plugin_kit::host::sketch_id;
@@ -192,42 +192,79 @@ pub fn build_rail<R: Runner>(
             "name": name::part(body_name, "Rail"),
         }),
     )?;
-    // A point of the section, `along` the rail from its start.
-    let at = |point: [f64; 2], along: f64| -> [f64; 3] {
-        std::array::from_fn(|i| {
-            place.point[i]
-                + point[0] * place.x_dir[i]
-                + point[1] * place.y_dir[i]
-                + along * place.normal[i]
-        })
+    // The section's plane, `along` the rail from its start.
+    let plane = |along: f64| {
+        let origin: [f64; 3] = std::array::from_fn(|i| place.point[i] + along * place.normal[i]);
+        json!({"origin": origin, "x_dir": place.x_dir, "y_dir": place.y_dir})
     };
-    drill_cross_holes(r, p, place, body_name)?;
-    // The bore is the tap drill already, so a tap only cuts the thread, or lists it.
-    let ends = [
-        (p.taps.start(), "start", 0.0, place.normal),
-        (p.taps.end(), "end", length, place::opposite(place.normal)),
-    ];
-    for (tapped, end, along, into) in ends {
-        if !tapped {
-            continue;
-        }
-        for (n, bore) in p.grid.centres().iter().enumerate() {
-            r.run(
-                "solid.hole",
-                json!({
-                    "position": at(*bore, along),
-                    "direction": into,
-                    "depth": TAP_DEPTH,
-                    // The bore runs the length of the rail, and the tap does not.
-                    "thread_depth": TAP_DEPTH,
-                    "thread": TAP_THREAD,
-                    "modeled": p.modeled,
-                    "targets": [body_name],
-                    "name": name::part(body_name, &format!("Tap {end} {}", n + 1)),
-                }),
-            )?;
-        }
+    // The taps go in first: a screw hole near the end would open the bore the host cuts
+    // the thread in.
+    if p.taps.start() {
+        tap_end(r, p, plane(0.0), TapEnd::Start, body_name)?;
     }
+    if p.taps.end() {
+        tap_end(r, p, plane(length), TapEnd::End, body_name)?;
+    }
+    drill_cross_holes(r, p, place, body_name)
+}
+
+/// The end of a rail a tap goes into. The section's normal runs from start to end.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TapEnd {
+    Start,
+    End,
+}
+
+/// Tap every bore of one end from a sketch of their centres on `plane`, the end's own
+/// plane. The bore is the tap drill already, and the host refuses a hole that removes
+/// nothing, so a tap opens it to the thread's minor diameter and cuts the thread, or lists
+/// it. A sketch says where a hole starts; a bare position is looked up on a face, and the
+/// middle of a bore is on none.
+pub(crate) fn tap_end<R: Runner>(
+    r: &mut R,
+    p: &Params,
+    plane: Value,
+    end: TapEnd,
+    body_name: &str,
+) -> Result<(), String> {
+    let label = if end == TapEnd::End { "End" } else { "Start" };
+    let sketch = sketch_id(&r.run(
+        "sketch.create",
+        json!({"plane": plane, "name": name::part(body_name, &format!("{label} taps"))}),
+    )?)?;
+    let mut points = Vec::new();
+    for (n, bore) in p.grid.centres().iter().enumerate() {
+        let id = format!("tap{n}");
+        r.run("sketch.point", json!({"id": id, "point": bore}))?;
+        points.push(id);
+    }
+    r.run(
+        "sketch.constraint.fix",
+        json!({"entities": points, "fixed": true}),
+    )?;
+    r.run("sketch.finish", json!({}))?;
+    r.run(
+        "solid.hole",
+        json!({
+            "sketch": sketch,
+            "points": points,
+            // A hole runs against its sketch's normal, which is into the rail at its end.
+            "flip": end == TapEnd::Start,
+            "depth": TAP_DEPTH,
+            // The bore runs the length of the rail, and the tap does not.
+            "thread_depth": TAP_DEPTH,
+            "thread": TAP_THREAD,
+            "thread_class": TAP_CLASS,
+            "diameter": TAP_MINOR,
+            "modeled": p.modeled,
+            "targets": [body_name],
+            "name": name::part(body_name, &format!("{label} tap")),
+        }),
+    )?;
+    r.run(
+        "browser.visibility",
+        json!({"items": [sketch], "visible": false}),
+    )?;
     Ok(())
 }
 
@@ -825,20 +862,30 @@ mod tests {
     }
 
     #[test]
-    fn a_tapped_end_lists_an_m5_thread_in_every_bore_and_cuts_nothing() {
+    fn a_tapped_end_opens_every_bore_to_an_m5_6h_thread() {
         let (summary, calls) = commands(json!({"size": "2040", "length": 300, "end_taps": "Both"}));
         let taps = all(&calls, "solid.hole");
-        assert_eq!(taps.len(), 4);
+        assert_eq!(taps.len(), 2);
         let name = "T-slot 2040 x 300 taps both";
-        assert_eq!(taps[0]["name"], format!("{name}: Tap start 1"));
-        assert_eq!(taps[0]["position"], json!([0.0, -10.0, 0.0]));
-        assert_eq!(taps[0]["direction"], json!([0.0, 0.0, 1.0]));
-        assert_eq!(taps[1]["position"], json!([0.0, 10.0, 0.0]));
-        assert_eq!(taps[2]["name"], format!("{name}: Tap end 1"));
-        assert_eq!(taps[2]["position"], json!([0.0, -10.0, 300.0]));
-        assert_eq!(taps[2]["direction"], json!([0.0, 0.0, -1.0]));
+        // One sketch of bore centres on each end, drilled into the rail from both.
+        let sketches = all(&calls, "sketch.create");
+        for (tap, sketch, end, z, flip) in [
+            (&taps[0], &sketches[1], "Start", 0.0, true),
+            (&taps[1], &sketches[2], "End", 300.0, false),
+        ] {
+            assert_eq!(tap["name"], format!("{name}: {end} tap"));
+            assert_eq!(sketch["name"], format!("{name}: {end} taps"));
+            assert_eq!(sketch["plane"]["origin"], json!([0.0, 0.0, z]));
+            assert_eq!(tap["points"], json!(["tap0", "tap1"]));
+            assert_eq!(tap["flip"], flip);
+        }
+        let points = all(&calls, "sketch.point");
+        assert_eq!(points[0]["point"], json!([0.0, -10.0]));
+        assert_eq!(points[1]["point"], json!([0.0, 10.0]));
         for tap in &taps {
             assert_eq!(tap["thread"], "M5");
+            assert_eq!(tap["thread_class"], "6H");
+            assert_eq!(tap["diameter"], 4.234);
             assert_eq!(tap["depth"], 12.0);
             assert_eq!(tap["thread_depth"], 12.0);
             assert_eq!(tap["modeled"], true);
@@ -852,6 +899,15 @@ mod tests {
         let taps = all(&calls, "solid.hole");
         assert_eq!(taps.len(), 1);
         assert_eq!(taps[0]["modeled"], false);
+        assert_eq!(taps[0]["diameter"], 4.234);
+        // The host can't cut a thread in a bore that a screw hole has already opened.
+        let (_, calls) = commands(json!({"length": 300, "end_taps": "Both", "holes": "10"}));
+        let last_tap = calls.iter().rposition(|(c, _)| c == "solid.hole").unwrap();
+        let first_cut = calls
+            .iter()
+            .position(|(c, a)| c == "solid.extrude" && a["operation"] == "cut")
+            .unwrap();
+        assert!(last_tap < first_cut);
         assert_eq!(summary["thread_modeled"], false);
     }
 

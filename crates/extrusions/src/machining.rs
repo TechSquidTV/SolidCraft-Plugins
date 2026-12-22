@@ -14,6 +14,14 @@ use crate::slot::{Slot, HALF_CELL};
 /// tap drill of M5.
 pub const TAP_THREAD: &str = "M5";
 
+/// The tolerance class of that thread: ISO 965-1, the usual fit for a tapped hole.
+pub const TAP_CLASS: &str = "6H";
+
+/// What a tapped end is opened to: the middle of the minor diameters ISO 965-1 allows an
+/// M5 6H thread, 4.134 to 4.334. It is a little over the bore, so the host has metal to
+/// cut and a tapped bore passes a gauge.
+pub const TAP_MINOR: f64 = 4.234;
+
 /// How deep an end is tapped. An M5 x 25 screw seated on the slot floor of a 2020 rail
 /// reaches 11 mm into the end it holds.
 pub const TAP_DEPTH: f64 = 12.0;
@@ -161,6 +169,20 @@ mod tests {
         for slot in [T5, V5] {
             assert!(CLEARANCE < 2.0 * slot.throat, "{}", slot.name);
             assert!(ACCESS > 2.0 * slot.throat, "{}", slot.name);
+        }
+    }
+
+    /// ISO 965-1, M5 x 0.8 6H: the minor diameter runs from the basic 4.134 (the pitch
+    /// diameter's 5 less 1.0825 pitches) up by the 0.2 tolerance of grade 6.
+    #[test]
+    fn a_tapped_end_is_a_6h_thread_wider_than_the_bore() {
+        assert_eq!(TAP_CLASS, "6H");
+        let least = 5.0 - 1.0825 * 0.8;
+        assert!((least - 4.134_f64).abs() < 1e-9);
+        assert!((TAP_MINOR - (least + 0.2 / 2.0)).abs() < 1e-9);
+        // The host cuts nothing, and lists no thread, in a bore already this wide.
+        for slot in [T5, V5] {
+            assert!(TAP_MINOR > slot.bore, "{}", slot.name);
         }
     }
 

@@ -1,0 +1,50 @@
+{
+ "description": "A PCB enclosure to order from JLC3DP, JLCPCB's 3D printing service, with its threaded inserts installed. The base is a block hollowed by two crossing cuts, which leaves a 16 mm post in each corner. One techsquid-inserts run, with JLC3DP as the supplier, drills the four posts and places JLC3DP's M3*4*5 insert on the points of the sketch \"Insert points\". Each hole keeps 5.2 mm of plastic or more around it, where JLC3DP asks for 3 mm, and a flat area of 14 x 14 mm. One techsquid-screws run holds the lid with M3 x 8 button head screws. Each step is one command; `caption` is the text a recording shows for it. A plugin step is a `plugin.run` whose `path` is relative to the repository and whose `approval` is the placeholder `@approval`: tests/examples_test.py fills both in, because the approval changes with every build of the plugin. `expect` is what that test measures: the bodies and their boxes, and on every corner the insert hole, the clearance hole, the insert and the screw.",
+ "steps": [
+  {"caption": "Parameters: the box, its wall, the corner posts and the lid", "command": "parameters.change", "params": {"name": "width", "expression": "90 mm", "comment": "outside, X"}},
+  {"caption": "", "command": "parameters.change", "params": {"name": "depth", "expression": "70 mm", "comment": "outside, Y"}},
+  {"caption": "", "command": "parameters.change", "params": {"name": "height", "expression": "25 mm", "comment": "base, floor to rim"}},
+  {"caption": "", "command": "parameters.change", "params": {"name": "wall", "expression": "3 mm", "comment": "walls and floor"}},
+  {"caption": "", "command": "parameters.change", "params": {"name": "corner_r", "expression": "3 mm", "comment": "outside corner radius"}},
+  {"caption": "", "command": "parameters.change", "params": {"name": "post", "expression": "16 mm", "comment": "corner post, from the outside faces"}},
+  {"caption": "", "command": "parameters.change", "params": {"name": "inset", "expression": "8.5 mm", "comment": "insert to outside face: a 14 x 14 mm square around it stays on the post, inside the corner radius"}},
+  {"caption": "", "command": "parameters.change", "params": {"name": "lid_t", "expression": "3 mm", "comment": "lid thickness"}},
+  {"caption": "The base: a block", "command": "solid.box", "params": {"length": "width", "width": "depth", "height": "height", "center": [0, 0, "height / 2"], "name": "Base block", "body_name": "Base"}},
+  {"caption": "Round the four corners", "command": "solid.fillet", "params": {"edges": [[45, 35, 12.5], [-45, 35, 12.5], [-45, -35, 12.5], [45, -35, 12.5]], "radius": "corner_r", "body": "Base", "name": "Base corners"}},
+  {"caption": "Cut the inside in two crossing boxes, which leaves a solid post in each corner", "command": "solid.box", "params": {"length": "width - 2 * wall", "width": "depth - 2 * post", "height": "height - wall", "center": [0, 0, "(height + wall) / 2"], "operation": "cut", "targets": ["Base"], "name": "Cavity X"}},
+  {"caption": "", "command": "solid.box", "params": {"length": "width - 2 * post", "width": "depth - 2 * wall", "height": "height - wall", "center": [0, 0, "(height + wall) / 2"], "operation": "cut", "targets": ["Base"], "name": "Cavity Y"}},
+  {"caption": "Sketch on the rim: one point per post", "command": "sketch.create", "params": {"plane": "XY", "offset": "height", "name": "Insert points"}},
+  {"caption": "", "command": "sketch.point", "params": {"point": ["width / 2 - inset", "depth / 2 - inset"], "id": "i1"}},
+  {"caption": "", "command": "sketch.point", "params": {"point": ["-(width / 2 - inset)", "depth / 2 - inset"], "id": "i2"}},
+  {"caption": "", "command": "sketch.point", "params": {"point": ["-(width / 2 - inset)", "-(depth / 2 - inset)"], "id": "i3"}},
+  {"caption": "", "command": "sketch.point", "params": {"point": ["width / 2 - inset", "-(depth / 2 - inset)"], "id": "i4"}},
+  {"caption": "", "command": "sketch.finish", "params": {}},
+  {"caption": "Inserts: four of JLC3DP's M3*4*5, in the holes JLC3DP specifies", "command": "plugin.run", "params": {"path": "dist/techsquid-inserts", "approval": "@approval", "entry": "make-insert", "params": {"supplier": "JLC3DP", "size": "M3*4*5", "create": "Hole and insert", "placement": [{"type": "external_sketch_point", "sketch": "Insert points", "id": "i1"}, {"type": "external_sketch_point", "sketch": "Insert points", "id": "i2"}, {"type": "external_sketch_point", "sketch": "Insert points", "id": "i3"}, {"type": "external_sketch_point", "sketch": "Insert points", "id": "i4"}]}}},
+  {"caption": "The lid: a plate on the rim", "command": "solid.box", "params": {"length": "width", "width": "depth", "height": "lid_t", "center": [0, 0, "height + lid_t / 2"], "operation": "new", "name": "Lid plate", "body_name": "Lid"}},
+  {"caption": "", "command": "solid.fillet", "params": {"edges": [[45, 35, 26.5], [-45, 35, 26.5], [-45, -35, 26.5], [45, -35, 26.5]], "radius": "corner_r", "body": "Lid", "name": "Lid corners"}},
+  {"caption": "Sketch on the lid: one point per screw", "command": "sketch.create", "params": {"plane": "XY", "offset": "height + lid_t", "name": "Screw points"}},
+  {"caption": "", "command": "sketch.point", "params": {"point": ["width / 2 - inset", "depth / 2 - inset"], "id": "s1"}},
+  {"caption": "", "command": "sketch.point", "params": {"point": ["-(width / 2 - inset)", "depth / 2 - inset"], "id": "s2"}},
+  {"caption": "", "command": "sketch.point", "params": {"point": ["-(width / 2 - inset)", "-(depth / 2 - inset)"], "id": "s3"}},
+  {"caption": "", "command": "sketch.point", "params": {"point": ["width / 2 - inset", "-(depth / 2 - inset)"], "id": "s4"}},
+  {"caption": "", "command": "sketch.finish", "params": {}},
+  {"caption": "Screws: four M3 x 8 button head screws, each with its clearance hole", "command": "plugin.run", "params": {"path": "dist/techsquid-screws", "approval": "@approval", "entry": "make-screw", "params": {"size": "M3", "length": 8, "head": "Button head", "drive": "Standard", "tip": "Flat", "create": "Screw and hole", "hole_type": "Clearance", "placement": [{"type": "external_sketch_point", "sketch": "Screw points", "id": "s1"}, {"type": "external_sketch_point", "sketch": "Screw points", "id": "s2"}, {"type": "external_sketch_point", "sketch": "Screw points", "id": "s3"}, {"type": "external_sketch_point", "sketch": "Screw points", "id": "s4"}]}}}
+ ],
+ "expect": {
+  "bodies": 10,
+  "bbox": {"min": [-45, -35, 0], "max": [45, 35, 29.65]},
+  "corners": [[36.5, 26.5], [-36.5, 26.5], [-36.5, -26.5], [36.5, -26.5]],
+  "parts": [
+   {"body": "Base", "bbox": {"min": [-45, -35, 0], "max": [45, 35, 25]}},
+   {"body": "Lid", "bbox": {"min": [-45, -35, 25], "max": [45, 35, 28]}}
+  ],
+  "holes": [
+   {"label": "insert hole", "body": "Base", "radius": 1.8, "floor_z": 18},
+   {"label": "clearance hole", "body": "Lid", "radius": 1.7, "floor_z": 20}
+  ],
+  "fasteners": [
+   {"label": "insert", "diameter": 4.0, "z": [20, 25]},
+   {"label": "screw", "diameter": 5.7, "z": [20, 29.65]}
+  ]
+ }
+}

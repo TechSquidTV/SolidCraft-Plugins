@@ -41,6 +41,7 @@ dependencies = [
  "extrusions",
  "fasteners",
  "plugin-kit",
+ "serde",
  "serde_json",
  "techsquid-inserts",
  "techsquid-nuts",

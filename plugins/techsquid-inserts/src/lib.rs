@@ -5,10 +5,12 @@
 //! sits on the point and the tip runs into the part. With nothing selected, an insert
 //! alone sits on the origin. The outside is CNC Kitchen's: two knurled rings that twist
 //! opposite ways, a groove between them, and a smooth pilot at the tip (see `knurl`).
-//! `solid.hole` bores that body and threads it.
+//! `solid.hole` bores that body and threads it. A JLC3DP insert takes its hole and its
+//! outside from `jlc`.
 
 pub mod catalog;
 pub mod insert;
+pub mod jlc;
 pub mod knurl;
 pub mod provider;
 
@@ -43,7 +45,15 @@ pub fn make_insert<R: Runner>(r: &mut R, p: &Params) -> Result<Value, String> {
     }
     let places: Vec<Placement> = spots.iter().map(|spot| spot.place).collect();
     let (placed, report) = if p.create.part() {
-        let (placed, report) = place_inserts(r, p, &places)?;
+        // The reply keeps the picked points; a seated flange puts the insert below them.
+        let seats: Vec<Placement> = places
+            .iter()
+            .map(|place| Placement {
+                point: place.tip(seat_depth(p)),
+                ..*place
+            })
+            .collect();
+        let (placed, report) = place_inserts(r, p, &seats)?;
         (Some(placed), report)
     } else {
         (None, Value::Null)
@@ -67,7 +77,11 @@ fn place_inserts<R: Runner>(
     let custom = representation.product.kind == parts::ProductKind::Custom;
     let description = format!(
         "{} heat-set insert {}",
-        if custom { "Custom" } else { "CNC Kitchen" },
+        match (custom, p.jlc) {
+            (true, _) => "Custom",
+            (false, Some(_)) => insert::JLC3DP,
+            (false, None) => insert::CNC_KITCHEN,
+        },
         p.size
     );
     let def = Definition {
@@ -96,17 +110,32 @@ fn place_inserts<R: Runner>(
     )
 }
 
+/// How far below the picked point the insert's open face sits.
+fn seat_depth(p: &Params) -> f64 {
+    p.jlc.map_or(0.0, |insert| insert.seat_depth())
+}
+
 /// The body name before any number: `Insert M3 x 5.7`. The thread and the length are
-/// the ones built, so a custom thread or length shows in the name.
+/// the ones built, so a custom thread or length shows in the name. JLC3DP's say
+/// `JLC` before the size: a CNC Kitchen insert can have the same thread and length, and
+/// a name that continued its name would count as one of its bodies.
 pub fn body_base(p: &Params) -> String {
-    format!("Insert {}", name::sized(&p.thread, p.length))
+    let size = name::sized(&p.thread, p.length);
+    match p.jlc {
+        Some(_) => format!("Insert JLC {size}"),
+        None => format!("Insert {size}"),
+    }
 }
 
 /// The hole feature's name: its kind and the insert it is for, `Heat-set hole M3 x 5.7`.
 /// With Hole only there is no insert body, so this is the only place the size shows.
+/// A JLC3DP hole carries the type's own name, which the order's drawing has to give.
 pub fn hole_name(p: &Params, cut: &HoleCut, feature: &str) -> String {
+    if let Some(insert) = p.jlc {
+        return format!("{} {feature} {}", insert::JLC3DP, insert.part);
+    }
     let kind = match cut.shape {
-        HoleShape::Straight { .. } => "Heat-set",
+        HoleShape::Straight { .. } | HoleShape::Counterbored { .. } => "Heat-set",
         HoleShape::Stepped { .. } => "Glue-in",
     };
     format!("{kind} {feature} {}", name::sized(&p.thread, p.length))
@@ -134,6 +163,14 @@ fn cut_holes<R: Runner>(
             if let Some(depth) = cut.depth {
                 hole["depth"] = json!(depth);
             }
+        }
+        // The host measures `depth` from the surface, past the counterbore.
+        HoleShape::Counterbored { diameter, step } => {
+            hole["type"] = json!("counterbore");
+            hole["cb_diameter"] = json!(step.diameter);
+            hole["cb_depth"] = json!(step.depth);
+            hole["diameter"] = json!(diameter);
+            hole["depth"] = json!(cut.depth);
         }
         HoleShape::Stepped { d1, d2, d3, l1, l2 } => {
             hole["type"] = json!("counterbore");
@@ -191,44 +228,76 @@ fn build_insert<R: Runner>(
         point: [0.0, 0.0, 0.0],
         ..*site
     };
-    let shape = knurl::shape(p.length, p.diameter, p.major, p.press_hole);
     // Every feature and sketch of this insert starts with its name.
     let named = |feature: &str| name::part(body_name, feature);
+    if let Some(insert) = p.jlc {
+        let shape = insert.shape();
+        let body = core(r, place, &shape.core, body_name)?;
+        for (i, knurl) in shape.knurls.iter().enumerate() {
+            let label = match shape.knurls.len() {
+                1 => "Knurl".to_string(),
+                _ => format!("Knurl {}", i + 1),
+            };
+            sweep(
+                r,
+                place,
+                &body,
+                Band {
+                    from_face: knurl.from_face,
+                    length: knurl.length,
+                    section: insert.teeth(knurl),
+                    twist_deg: knurl.twist_deg,
+                    operation: "join",
+                },
+                &named(&label),
+            )?;
+        }
+        bore(r, p, place, site, &body, body_name)?;
+        if let Some(slot) = shape.slot {
+            // Past the tip and the crests, so no face of the cut lies on the insert's.
+            let (x, y) = (slot.width / 2.0, p.diameter);
+            sweep(
+                r,
+                site,
+                &body,
+                Band {
+                    from_face: slot.from_face,
+                    length: p.length - slot.from_face + 1.0,
+                    section: vec![[-x, -y], [x, -y], [x, y], [-x, y]],
+                    twist_deg: 0.0,
+                    operation: "cut",
+                },
+                &named("Slot"),
+            )?;
+        }
+        return Ok(());
+    }
+    let shape = knurl::shape(p.length, p.diameter, p.major, p.press_hole);
     // The core, the groove, the neck and the pilot are one revolved section.
-    let made = revolve(
-        r,
-        place,
-        &shape.core_profile(),
-        json!({
-            "operation": "new",
-            "name": named("Core"),
-            "body_name": body_name,
-        }),
-    )?;
-    let body = body_name_of(&made).ok_or_else(|| "the insert body was not named".to_string())?;
-    sweep_band(
+    let body = core(r, place, &shape.core_profile(), body_name)?;
+    sweep(
         r,
         place,
         &body,
         Band {
             from_face: 0.0,
             length: shape.upper,
-            crest: shape.crest,
-            root: shape.root,
+            section: knurl::star(knurl::TEETH, shape.crest, shape.root),
             twist_deg: shape.upper_twist,
+            operation: "join",
         },
         &named("Upper knurl"),
     )?;
-    sweep_band(
+    sweep(
         r,
         place,
         &body,
         Band {
             from_face: shape.middle_start,
             length: shape.middle,
-            crest: shape.middle_crest,
-            root: shape.root,
+            section: knurl::star(knurl::TEETH, shape.middle_crest, shape.root),
             twist_deg: shape.middle_twist,
+            operation: "join",
         },
         &named("Middle knurl"),
     )?;
@@ -242,6 +311,39 @@ fn build_insert<R: Runner>(
             "name": named("Middle chamfer"),
         }),
     )?;
+    bore(r, p, place, site, &body, body_name)
+}
+
+/// The revolved body every insert starts from. Returns the name the host gave it.
+fn core<R: Runner>(
+    r: &mut R,
+    place: &Placement,
+    section: &[[f64; 2]],
+    body_name: &str,
+) -> Result<String, String> {
+    let made = revolve(
+        r,
+        place,
+        section,
+        json!({
+            "operation": "new",
+            "name": name::part(body_name, "Core"),
+            "body_name": body_name,
+        }),
+    )?;
+    body_name_of(&made).ok_or_else(|| "the insert body was not named".to_string())
+}
+
+/// Moves the insert from `place`, where it was built, to its `site` and threads it there.
+fn bore<R: Runner>(
+    r: &mut R,
+    p: &Params,
+    place: &Placement,
+    site: &Placement,
+    body: &str,
+    body_name: &str,
+) -> Result<(), String> {
+    let named = |feature: &str| name::part(body_name, feature);
     if site.point != place.point {
         r.run(
             "solid.move",
@@ -290,17 +392,17 @@ fn revolve<R: Runner>(
     )
 }
 
-/// One helical band of the knurl.
+/// A section swept along the insert's axis: one band of the knurl, or a slot.
 struct Band {
     /// Where it starts, measured from the face toward the tip.
     from_face: f64,
     length: f64,
-    crest: f64,
-    root: f64,
+    section: Vec<[f64; 2]>,
     twist_deg: f64,
+    operation: &'static str,
 }
 
-fn sweep_band<R: Runner>(
+fn sweep<R: Runner>(
     r: &mut R,
     place: &Placement,
     body: &str,
@@ -325,7 +427,7 @@ fn sweep_band<R: Runner>(
         json!({
             "sketch": profile_id,
             "closed": true,
-            "points": knurl::star(band.crest, band.root),
+            "points": band.section,
         }),
     )?;
     r.run("sketch.finish", json!({}))?;
@@ -357,7 +459,7 @@ fn sweep_band<R: Runner>(
             "path_sketch": path_id,
             "path": [curve],
             "twist": band.twist_deg,
-            "operation": "join",
+            "operation": band.operation,
             "targets": [body],
             "name": name,
         }),
@@ -399,6 +501,13 @@ fn summary(
             "diameter": diameter,
             "depth": cut.depth,
         }),
+        HoleShape::Counterbored { diameter, step } => json!({
+            "type": "Heat-set (counterbored)",
+            "diameter": diameter,
+            "cb_diameter": step.diameter,
+            "cb_depth": step.depth,
+            "depth": cut.depth,
+        }),
         HoleShape::Stepped { d1, d2, d3, l1, l2 } => json!({
             "type": insert::STEPPED,
             "d1": d1, "d2": d2, "d3": d3, "l1": l1, "l2": l2,
@@ -407,6 +516,7 @@ fn summary(
     });
     let reply = json!({
         "create": insert::CREATE.label(p.create),
+        "supplier": if p.jlc.is_some() { insert::JLC3DP } else { insert::CNC_KITCHEN },
         "hole": hole,
         "drilled": drilled,
         "size": p.size,
@@ -414,12 +524,50 @@ fn summary(
         "length": p.length,
         "diameter": p.diameter,
         "modeled": p.modeled,
-        "blind_depth": p.length + 1.0,
+        "blind_depth": p.jlc.map_or(p.length + 1.0, |insert| insert.total_depth()),
         "plastic_hole": p.hole,
         "min_wall": p.wall,
-        "note": skipped.then(|| insert::CREATE.skipped()),
+        "seat_depth": seat_depth(p),
+        "note": note(p, skipped),
     });
     fasten::with_placements(reply, places, placed)
+}
+
+/// What was left out of the run, then what a JLC3DP order still needs. The host drops
+/// the fields the dialog hides before the plugin sees them, so a program that sets one
+/// is told here that it has no effect.
+fn note(p: &Params, skipped: bool) -> Option<String> {
+    let skipped = skipped.then(|| insert::CREATE.skipped());
+    if p.jlc.is_none() {
+        return skipped;
+    }
+    let order = format!(
+        "JLC3DP installs these inserts and sets their size and hole, so any hole_type, hole_depth, hole_adjust, custom_diameter, custom_length or custom_thread in this run was ignored. Keep {} mm of plastic around each hole, and a flat {} x {} mm area at it where you can. Export only the printed part, and give {} at each hole on the drawing you upload with the order.",
+        jlc::WALL,
+        jlc::FLAT,
+        jlc::FLAT,
+        p.size
+    );
+    Some(match skipped {
+        Some(skipped) => format!("{skipped}. {order}"),
+        None => order,
+    })
+}
+
+/// The line the app shows when a run starts.
+pub fn describe(p: &Params) -> String {
+    let what = insert::CREATE.label(p.create);
+    match (p.jlc, p.cut) {
+        (None, _) => format!("{what}: {} insert, {} mm", p.thread, p.length),
+        (Some(insert), None) => format!("{what}: JLC3DP {}", insert.part),
+        (Some(insert), Some(_)) => format!(
+            "{what}: JLC3DP {}, hole {} mm wide and {} mm deep; keep {} mm of plastic around it",
+            insert.part,
+            insert.hole,
+            insert.total_depth(),
+            jlc::WALL
+        ),
+    }
 }
 
 #[cfg(test)]
@@ -874,6 +1022,146 @@ mod tests {
         assert_eq!(summary["placed"], "on the picked sketch point");
     }
 
+    /// The one hole call for a JLC3DP type, and the reply.
+    fn jlc_hole(size: &str) -> (Value, Value) {
+        let (summary, calls) = on_plate(
+            json!({"supplier": insert::JLC3DP, "size": size, "create": "Hole only"}),
+            json!(["Plate"]),
+        );
+        assert_eq!(calls.len(), 2);
+        (calls[1].1.clone(), summary.unwrap())
+    }
+
+    #[test]
+    fn a_jlc3dp_hole_is_the_one_its_drawing_shows() {
+        let (hole, summary) = jlc_hole("M4*5*8");
+        assert_eq!(
+            (&hole["diameter"], &hole["depth"]),
+            (&json!(4.6), &json!(10.0))
+        );
+        assert!(hole.get("type").is_none());
+        assert_eq!(hole["name"], "JLC3DP hole M4*5*8");
+        assert_eq!(summary["supplier"], "JLC3DP");
+        assert_eq!(summary["min_wall"], 3.0);
+        assert_eq!(summary["blind_depth"], 10.0);
+        let note = summary["note"].as_str().unwrap();
+        assert!(note.contains("give M4*5*8 at each hole"), "{note}");
+        // The counterbore is on top of the 7 mm the table gives.
+        let (hole, summary) = jlc_hole("TTH-M3*6.25-HD4.7");
+        assert_eq!(hole["type"], "counterbore");
+        assert_eq!(
+            (&hole["cb_diameter"], &hole["cb_depth"]),
+            (&json!(4.7), &json!(1.0))
+        );
+        assert_eq!(
+            (&hole["diameter"], &hole["depth"]),
+            (&json!(4.0), &json!(8.0))
+        );
+        assert_eq!(summary["hole"]["depth"], 8.0);
+        assert_eq!(summary["hole"]["cb_depth"], 1.0);
+    }
+
+    #[test]
+    fn a_seated_flange_puts_the_insert_below_the_picked_point() {
+        let heights = |size: &str| {
+            let (summary, calls) = on_plate(
+                json!({"supplier": insert::JLC3DP, "size": size}),
+                json!(["Plate"]),
+            );
+            let summary = summary.unwrap();
+            // The reply still gives the point that was picked.
+            assert_eq!(summary["at"], json!([10.0, 10.0, 10.0]));
+            let z = last(&calls, "occurrence.move")["to_matrix"][2][3].as_f64();
+            (z.unwrap(), summary["seat_depth"].as_f64().unwrap())
+        };
+        let (z, seat) = heights("ELH1-M3*5.8*0.56-HD5.56");
+        assert!((z - 9.76).abs() < 1e-9 && (seat - 0.24).abs() < 1e-9);
+        assert_eq!(heights("TTH-M3*6.25-HD4.7"), (10.0, 0.0));
+        assert_eq!(heights("M3*4*5"), (10.0, 0.0));
+    }
+
+    #[test]
+    fn every_jlc3dp_reply_says_which_fields_have_no_effect() {
+        for create in ["Insert only", "Hole and insert"] {
+            // Nothing is picked, so the second also says that no hole was drilled.
+            let (summary, _) = commands(json!({"supplier": insert::JLC3DP, "create": create}));
+            let note = summary["note"].as_str().unwrap();
+            for key in insert::CNC_KITCHEN_ONLY {
+                assert!(note.contains(key), "{note}");
+            }
+            assert_eq!(
+                note.contains("no hole was drilled"),
+                create != "Insert only"
+            );
+        }
+    }
+
+    #[test]
+    fn a_jlc3dp_insert_is_its_core_its_knurls_a_bore_and_a_slot() {
+        let features = |size: &str| -> Vec<(String, String)> {
+            let (_, calls) = commands(json!({"supplier": insert::JLC3DP, "size": size}));
+            calls
+                .iter()
+                .filter(|(command, _)| command.starts_with("solid."))
+                .map(|(command, args)| {
+                    let name = args["name"].as_str().unwrap();
+                    (
+                        command.clone(),
+                        name.split_once(": ").unwrap().1.to_string(),
+                    )
+                })
+                .collect()
+        };
+        let list = |items: &[(&str, &str)]| -> Vec<(String, String)> {
+            items
+                .iter()
+                .map(|(c, n)| (c.to_string(), n.to_string()))
+                .collect()
+        };
+        assert_eq!(
+            features("M3*4*5"),
+            list(&[
+                ("solid.revolve", "Core"),
+                ("solid.sweep", "Knurl 1"),
+                ("solid.sweep", "Knurl 2"),
+                ("solid.hole", "Bore"),
+            ])
+        );
+        assert_eq!(
+            features("TTH-M3*6.25-HD4.7"),
+            list(&[("solid.revolve", "Core"), ("solid.hole", "Bore")])
+        );
+        assert_eq!(
+            features("DPLK-M3"),
+            list(&[
+                ("solid.revolve", "Core"),
+                ("solid.sweep", "Knurl"),
+                ("solid.hole", "Bore"),
+                ("solid.sweep", "Slot"),
+            ])
+        );
+        let (_, calls) = commands(json!({"supplier": insert::JLC3DP, "size": "DPLK-M3"}));
+        assert_eq!(last(&calls, "solid.sweep")["operation"], "cut");
+        assert_eq!(
+            last(&calls, "solid.sweep")["targets"],
+            json!(["Insert JLC M3 x 5.8"])
+        );
+    }
+
+    #[test]
+    fn the_run_line_gives_the_whole_hole_depth() {
+        let line = |v: Value| describe(&insert::parse(&v).unwrap());
+        assert_eq!(line(json!({})), "Hole and insert: M3 insert, 5.7 mm");
+        assert_eq!(
+            line(json!({"supplier": "JLC3DP", "size": "ELH1-M3*5.8*0.56-HD5.56"})),
+            "Hole and insert: JLC3DP ELH1-M3*5.8*0.56-HD5.56, hole 3.8 mm wide and 7.8 mm deep; keep 3 mm of plastic around it"
+        );
+        assert_eq!(
+            line(json!({"supplier": "JLC3DP", "create": "Insert only"})),
+            "Insert only: JLC3DP M3*4*5"
+        );
+    }
+
     #[test]
     fn hole_only_builds_no_insert() {
         let (summary, calls) = on_plate(json!({"create": "Hole only"}), json!(["Plate"]));
@@ -976,10 +1264,10 @@ mod tests {
             json!([{"kind": "menu", "name": "Heat-set insert"}])
         );
         let schema = &entry["input_schema"];
-        assert_eq!(
-            schema["required"],
-            json!(["size", "create", "hole_type", "hole_depth", "hole_adjust"])
-        );
+        // A form with conditional fields enforces `required` on a program's run too, and
+        // a run may leave every field out.
+        assert!(schema.get("required").is_none());
+        assert_eq!(schema["x-solidcraft-field-order"], "declared");
         let props = &schema["properties"];
         assert_eq!(props["size"]["default"], catalog::DEFAULT_SIZE);
         assert_eq!(props["thread_modeled"]["default"], true);
@@ -995,25 +1283,31 @@ mod tests {
                 insert::parse(&json!({ key: choice })).unwrap();
             }
         }
-        // The dialog lists optional fields by key, so the keys are the order.
-        let mut optional: Vec<&str> = props
-            .as_object()
-            .unwrap()
-            .keys()
-            .map(String::as_str)
-            .filter(|key| !schema["required"].as_array().unwrap().contains(&json!(key)))
-            .collect();
-        optional.sort();
+        let jlc3dp = json!({"field": "supplier", "eq": insert::JLC3DP});
+        let cnc_kitchen = json!({"not": jlc3dp});
+        // JLC3DP decides the hole and the sizes, so the dialog hides those fields.
+        for (key, field) in props.as_object().unwrap() {
+            let shown = field.get("x-solidcraft-visible-when");
+            let hidden = insert::CNC_KITCHEN_ONLY.contains(&key.as_str());
+            assert_eq!(shown, hidden.then_some(&cnc_kitchen), "{key}");
+        }
+        assert_eq!(props["supplier"]["default"], insert::CNC_KITCHEN);
+        assert_eq!(props["supplier"]["oneOf"][1]["const"], insert::JLC3DP);
         assert_eq!(
-            optional,
-            [
-                "custom_diameter",
-                "custom_length",
-                "custom_thread",
-                "placement",
-                "thread_modeled"
-            ]
+            props["size"]["x-solidcraft-defaults"],
+            json!([{"when": jlc3dp, "value": jlc::DEFAULT_PART}])
         );
+        // Every size is offered with the one supplier that takes it.
+        for option in props["size"]["oneOf"].as_array().unwrap() {
+            let from_jlc = option["x-solidcraft-when"] == jlc3dp;
+            assert!(from_jlc || option["x-solidcraft-when"] == cnc_kitchen);
+            for (supplier, takes) in [(insert::JLC3DP, from_jlc), (insert::CNC_KITCHEN, !from_jlc)]
+            {
+                let v =
+                    json!({"supplier": supplier, "size": option["const"], "thread_modeled": false});
+                assert_eq!(insert::parse(&v).is_ok(), takes, "{v}");
+            }
+        }
         let expected: std::collections::BTreeSet<_> = [
             "inspect.measure",
             "sketch.inspect",
@@ -1112,10 +1406,20 @@ mod tests {
         let manifest: Value = serde_json::from_str(include_str!("../plugin.json")).unwrap();
         let sizes = &manifest["runtime"]["entries"][0]["input_schema"]["properties"]["size"];
         let mut largest = 0;
-        for size in sizes["enum"].as_array().unwrap() {
+        for option in sizes["oneOf"].as_array().unwrap() {
+            let size = &option["const"];
+            let supplier = match jlc::find(size.as_str().unwrap()) {
+                Some(_) => insert::JLC3DP,
+                None => insert::CNC_KITCHEN,
+            };
             for modeled in [true, false] {
-                let v = loose(json!({"size": size, "thread_modeled": modeled}));
-                let Ok(p) = insert::parse(&v) else { continue };
+                let v =
+                    loose(json!({"supplier": supplier, "size": size, "thread_modeled": modeled}));
+                let Ok(p) = insert::parse(&v) else {
+                    // Only a size with no metric thread refuses a modeled one.
+                    assert!(modeled && supplier == insert::CNC_KITCHEN, "{v}");
+                    continue;
+                };
                 let site = Site::for_thread(p.modeled && p.plain_bore.is_none());
                 let mut rec = Rec {
                     calls: vec![],
@@ -1158,6 +1462,13 @@ mod tests {
             "Insert #4-40 UNC x 5.7"
         );
         assert_eq!(base(json!({"custom_length": 8})), "Insert M3 x 8");
+        // Each JLC3DP type has its own name, and none is a CNC Kitchen insert's.
+        let mut names = std::collections::BTreeSet::new();
+        for insert in &jlc::ALL {
+            let name = base(json!({"supplier": insert::JLC3DP, "size": insert.part}));
+            assert!(name.starts_with("Insert JLC ") && names.insert(name));
+        }
+        assert!(names.contains("Insert JLC M3 x 5") && names.contains("Insert JLC M3 x 6.36"));
     }
 
     #[test]
@@ -1193,8 +1504,6 @@ plugin_kit::guest! {
         noun: "insert",
         parse: crate::insert::parse,
         make: crate::make_insert,
-        describe: |p: &crate::insert::Params| {
-            format!("{}: {} insert, {} mm", insert::CREATE.label(p.create), p.thread, p.length)
-        },
+        describe: crate::describe,
     }],
 }

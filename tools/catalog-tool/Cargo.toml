@@ -8,6 +8,7 @@ description = "Check and generate catalog-owned plugin manifest fields"
 
 [dependencies]
 plugin-kit.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 techsquid-inserts = { path = "../../plugins/techsquid-inserts" }
 techsquid-nuts = { path = "../../plugins/techsquid-nuts" }

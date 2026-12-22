@@ -509,13 +509,14 @@ mod tests {
         let manifest: serde_json::Value =
             serde_json::from_str(include_str!("../plugin.json")).unwrap();
         let size = &manifest["runtime"]["entries"][0]["input_schema"]["properties"]["size"];
-        let listed: Vec<&str> = size["enum"]
+        let listed: Vec<&str> = size["oneOf"]
             .as_array()
             .unwrap()
             .iter()
-            .map(|label| label.as_str().unwrap())
+            .map(|option| option["const"].as_str().unwrap())
             .collect();
-        assert_eq!(listed, labels().collect::<Vec<_>>());
+        let jlc3dp = crate::jlc::ALL.iter().map(|insert| insert.part);
+        assert_eq!(listed, labels().chain(jlc3dp).collect::<Vec<_>>());
         assert_eq!(size["default"], DEFAULT_SIZE);
         for label in labels() {
             assert_eq!(find_size(label).unwrap().size, label);

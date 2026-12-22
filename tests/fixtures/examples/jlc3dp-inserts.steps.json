@@ -1,0 +1,38 @@
+{
+ "description": "The eight inserts JLC3DP installs, Insert only, in the dialog's order from left to right, with their threads modeled. The picture in the insert plugin's reference is rendered from this design. Each step is one command; `caption` is the text a recording shows for it. A plugin step is a `plugin.run` whose `path` is relative to the repository and whose `approval` is the placeholder `@approval`: tests/examples_test.py fills both in, because the approval changes with every build of the plugin. `expect` is what that test measures: the box of every body. The volumes are left out because a modeled thread's volume differs between SolidCraft releases.",
+ "steps": [
+  {"caption": "One point per insert", "command": "sketch.create", "params": {"plane": "XY", "name": "Row"}},
+  {"caption": "", "command": "sketch.point", "params": {"point": [-31.5, 0], "id": "p1"}},
+  {"caption": "", "command": "sketch.point", "params": {"point": [-22.5, 0], "id": "p2"}},
+  {"caption": "", "command": "sketch.point", "params": {"point": [-13.5, 0], "id": "p3"}},
+  {"caption": "", "command": "sketch.point", "params": {"point": [-4.5, 0], "id": "p4"}},
+  {"caption": "", "command": "sketch.point", "params": {"point": [4.5, 0], "id": "p5"}},
+  {"caption": "", "command": "sketch.point", "params": {"point": [13.5, 0], "id": "p6"}},
+  {"caption": "", "command": "sketch.point", "params": {"point": [22.5, 0], "id": "p7"}},
+  {"caption": "", "command": "sketch.point", "params": {"point": [31.5, 0], "id": "p8"}},
+  {"caption": "", "command": "sketch.finish", "params": {}},
+  {"caption": "Each of the inserts JLC3DP installs, on its own", "command": "plugin.run", "params": {"path": "dist/techsquid-inserts", "approval": "@approval", "entry": "make-insert", "params": {"supplier": "JLC3DP", "size": "M3*4*3", "create": "Insert only", "placement": [{"type": "external_sketch_point", "sketch": "Row", "id": "p1"}]}}},
+  {"caption": "", "command": "plugin.run", "params": {"path": "dist/techsquid-inserts", "approval": "@approval", "entry": "make-insert", "params": {"supplier": "JLC3DP", "size": "M3*4*5", "create": "Insert only", "placement": [{"type": "external_sketch_point", "sketch": "Row", "id": "p2"}]}}},
+  {"caption": "", "command": "plugin.run", "params": {"path": "dist/techsquid-inserts", "approval": "@approval", "entry": "make-insert", "params": {"supplier": "JLC3DP", "size": "DPLK-M3", "create": "Insert only", "placement": [{"type": "external_sketch_point", "sketch": "Row", "id": "p3"}]}}},
+  {"caption": "", "command": "plugin.run", "params": {"path": "dist/techsquid-inserts", "approval": "@approval", "entry": "make-insert", "params": {"supplier": "JLC3DP", "size": "TTH-M3*6.25-HD4.7", "create": "Insert only", "placement": [{"type": "external_sketch_point", "sketch": "Row", "id": "p4"}]}}},
+  {"caption": "", "command": "plugin.run", "params": {"path": "dist/techsquid-inserts", "approval": "@approval", "entry": "make-insert", "params": {"supplier": "JLC3DP", "size": "ELH1-M3*5.8*0.56-HD5.56", "create": "Insert only", "placement": [{"type": "external_sketch_point", "sketch": "Row", "id": "p5"}]}}},
+  {"caption": "", "command": "plugin.run", "params": {"path": "dist/techsquid-inserts", "approval": "@approval", "entry": "make-insert", "params": {"supplier": "JLC3DP", "size": "M4*5*4", "create": "Insert only", "placement": [{"type": "external_sketch_point", "sketch": "Row", "id": "p6"}]}}},
+  {"caption": "", "command": "plugin.run", "params": {"path": "dist/techsquid-inserts", "approval": "@approval", "entry": "make-insert", "params": {"supplier": "JLC3DP", "size": "M4*5*8", "create": "Insert only", "placement": [{"type": "external_sketch_point", "sketch": "Row", "id": "p7"}]}}},
+  {"caption": "", "command": "plugin.run", "params": {"path": "dist/techsquid-inserts", "approval": "@approval", "entry": "make-insert", "params": {"supplier": "JLC3DP", "size": "M5*6*5", "create": "Insert only", "placement": [{"type": "external_sketch_point", "sketch": "Row", "id": "p8"}]}}},
+  {"caption": "", "command": "browser.visibility", "params": {"visible": false, "items": ["Row"]}}
+ ],
+ "expect": {
+  "bodies": 8,
+  "bbox": {"min": [-33.5, -3.15, -8], "max": [34.65, 3.15, 0.0]},
+  "placed": [
+   {"label": "Insert JLC M3 x 3", "bbox": {"min": [-33.5, -2.0, -3], "max": [-29.5, 2.0, 0.0]}},
+   {"label": "Insert JLC M3 x 5", "bbox": {"min": [-24.5, -2.0, -5], "max": [-20.5, 2.0, 0.0]}},
+   {"label": "Insert JLC M3 x 5.8", "bbox": {"min": [-15.75, -2.25, -5.8], "max": [-11.25, 2.25, 0.0]}},
+   {"label": "Insert JLC M3 x 6.25", "bbox": {"min": [-6.865, -2.365, -6.25], "max": [-2.135, 2.365, 0.0]}},
+   {"label": "Insert JLC M3 x 6.36", "bbox": {"min": [1.7, -2.8, -6.6], "max": [7.3, 2.8, -0.24]}},
+   {"label": "Insert JLC M4 x 4", "bbox": {"min": [11.0, -2.5, -4], "max": [16.0, 2.5, 0.0]}},
+   {"label": "Insert JLC M4 x 8", "bbox": {"min": [20.0, -2.5, -8], "max": [25.0, 2.5, 0.0]}},
+   {"label": "Insert JLC M5 x 5", "bbox": {"min": [28.35, -3.15, -5], "max": [34.65, 3.15, 0.0]}}
+  ]
+ }
+}

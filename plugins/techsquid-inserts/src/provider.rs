@@ -8,7 +8,7 @@ use serde_json::Value;
 use crate::{catalog::Row, insert};
 
 /// Increment when catalog choices, dimensions, or resolution rules change.
-pub const REVISION: &str = "1";
+pub const REVISION: &str = "2";
 /// Increment when the procedural knurl, thread, or default appearance changes.
 const GEOMETRY_REVISION: &str = "1";
 
@@ -29,6 +29,25 @@ fn documented(row: &Row) -> bool {
 /// Resolve physical identity from the workflow's validated parameters. Hole cutting
 /// and placement are deliberately absent; overrides become a custom product.
 pub fn representation(p: &insert::Params) -> Representation<Specification> {
+    if let Some(insert) = p.jlc {
+        // A JLC3DP type has no overrides, so it is always the supplier's product.
+        return Representation {
+            product: Product {
+                catalog: "jlc3dp".into(),
+                part: insert.id.into(),
+                kind: ProductKind::SupplierProduct,
+                configuration: Specification {
+                    thread: p.thread.clone(),
+                    length_mm: p.length,
+                    diameter_mm: p.diameter,
+                },
+                members: vec![],
+            },
+            revision: GEOMETRY_REVISION.into(),
+            detail: if p.modeled { "modeled" } else { "cosmetic" }.into(),
+            dependencies: vec![],
+        };
+    }
     // Params.size is set only by the existing table lookup in insert::parse.
     let row = crate::catalog::get(p.size).expect("validated insert row");
     let supplied = !p.custom
@@ -71,6 +90,8 @@ pub fn part_number(p: &insert::Params) -> Result<String, String> {
     let product = representation(p).product;
     if product.kind == ProductKind::Custom {
         plugin_kit::component::model_number(&product)
+    } else if p.jlc.is_some() {
+        Ok(format!("{} insert {}", insert::JLC3DP, p.size))
     } else {
         Ok(format!("CNC Kitchen insert {}", p.size))
     }
@@ -321,6 +342,25 @@ mod tests {
         let mut stale = original;
         stale["catalog_selection"]["catalog_revision"] = json!("old");
         assert!(insert::parse(&stale).is_err());
+    }
+
+    #[test]
+    fn a_jlc3dp_type_is_that_supplier_s_product() {
+        let mut parts = std::collections::BTreeSet::new();
+        for insert in &crate::jlc::ALL {
+            let p = insert::parse(&json!({"supplier": "JLC3DP", "size": insert.part})).unwrap();
+            let product = representation(&p).product;
+            assert_eq!(product.kind, ProductKind::SupplierProduct);
+            assert_eq!(
+                (product.catalog.as_str(), product.part.as_str()),
+                ("jlc3dp", insert.id)
+            );
+            assert_eq!(
+                part_number(&p).unwrap(),
+                format!("JLC3DP insert {}", insert.part)
+            );
+            assert!(parts.insert(product.part));
+        }
     }
 
     #[test]

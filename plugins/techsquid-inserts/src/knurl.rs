@@ -211,10 +211,10 @@ fn simplify(points: &[[f64; 2]]) -> Vec<[f64; 2]> {
 }
 
 /// Crest, valley, crest, valley, around the face. Sketch coordinates, millimetres.
-pub fn star(crest: f64, root: f64) -> Vec<[f64; 2]> {
-    (0..TEETH * 2)
+pub fn star(teeth: usize, crest: f64, root: f64) -> Vec<[f64; 2]> {
+    (0..teeth * 2)
         .map(|i| {
-            let angle = i as f64 * std::f64::consts::PI / TEETH as f64;
+            let angle = i as f64 * std::f64::consts::PI / teeth as f64;
             let radius = if i % 2 == 0 { crest } else { root };
             [radius * angle.cos(), radius * angle.sin()]
         })
@@ -314,7 +314,7 @@ mod tests {
 
     #[test]
     fn a_star_has_twelve_points() {
-        let points = star(2.3, 1.955);
+        let points = star(TEETH, 2.3, 1.955);
         assert_eq!(points.len(), 24);
         assert!(close(points[0][0], 2.3));
         assert!(close(points[1][0].hypot(points[1][1]), 1.955));

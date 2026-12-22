@@ -4,6 +4,9 @@
 //! custom field replaces one of those and leaves the others on the row. The face end
 //! sits on a sketch point and the tip runs into the part. Nothing selected puts the
 //! face on the origin.
+//!
+//! Supplier picks the catalog. JLC3DP installs eight inserts in holes it specifies, so
+//! with that supplier the size is the whole choice.
 
 use fasteners::metric;
 pub use plugin_kit::create::Create;
@@ -13,7 +16,7 @@ use plugin_kit::place::{self, PlaceInput};
 use serde_json::Value;
 
 use crate::catalog::{self, Row};
-use crate::knurl;
+use crate::{jlc, knurl};
 
 /// What a run makes. The hole is what most people want, so it is in the default.
 pub const CREATE: Words = Words {
@@ -27,6 +30,36 @@ pub const CREATE: Words = Words {
     make: "drill",
     made: "drilled",
 };
+
+/// Who makes and installs the insert. The first is what a run without the field gets.
+pub const CNC_KITCHEN: &str = "CNC Kitchen";
+pub const JLC3DP: &str = "JLC3DP";
+
+/// The dialog's order. `catalog-tool` writes the manifest's fields in it, because the
+/// host shows a form with conditional fields in the order it declares them.
+pub const FIELD_ORDER: [&str; 11] = [
+    "supplier",
+    "size",
+    "create",
+    "placement",
+    "hole_type",
+    "hole_depth",
+    "hole_adjust",
+    "thread_modeled",
+    "custom_diameter",
+    "custom_length",
+    "custom_thread",
+];
+
+/// The fields a JLC3DP insert has no choice in.
+pub const CNC_KITCHEN_ONLY: [&str; 6] = [
+    "hole_type",
+    "hole_depth",
+    "hole_adjust",
+    "custom_diameter",
+    "custom_length",
+    "custom_thread",
+];
 
 pub const STRAIGHT: &str = "Heat-set (straight)";
 pub const STEPPED: &str = "Glue-in (stepped)";
@@ -44,6 +77,11 @@ pub enum HoleShape {
         l1: f64,
         l2: f64,
     },
+    /// A JLC3DP hole for a flanged insert. The cut's depth includes the counterbore.
+    Counterbored {
+        diameter: f64,
+        step: jlc::Counterbore,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -58,7 +96,9 @@ pub const MAX_ADJUST: f64 = 1.0;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Params {
-    /// The catalog row the dialog chose.
+    /// The JLC3DP type, when that is the supplier.
+    pub jlc: Option<&'static jlc::Insert>,
+    /// The catalog row the dialog chose, or JLC3DP's name for the type.
     pub size: &'static str,
     /// A physical dimension or thread was explicitly overridden.
     pub custom: bool,
@@ -84,6 +124,16 @@ pub struct Params {
 
 pub fn parse(v: &Value) -> Result<Params, FieldError> {
     input::workflow_fields(v, include_str!("../plugin.json"), "make-insert")?;
+    match input::choice(v, "supplier", CNC_KITCHEN)? {
+        CNC_KITCHEN => {}
+        JLC3DP => return parse_jlc(v),
+        other => {
+            return Err(FieldError::new(
+                "supplier",
+                format!("must be {CNC_KITCHEN} or {JLC3DP}, not {other}"),
+            ))
+        }
+    }
     let row = size(v)?;
     let custom_length = input::optional_length(v, "custom_length")?;
     let custom_diameter = input::optional_length(v, "custom_diameter")?;
@@ -125,6 +175,7 @@ pub fn parse(v: &Value) -> Result<Params, FieldError> {
     };
     let listed = custom_diameter.is_none();
     let params = Params {
+        jlc: None,
         create,
         cut,
         size: row.size,
@@ -139,6 +190,62 @@ pub fn parse(v: &Value) -> Result<Params, FieldError> {
         wall: listed.then_some(row.wall),
         press_hole: diameter - (row.diameter - row.hole),
         place,
+    };
+    crate::provider::validate_selection(v, &params)
+        .map_err(|e| FieldError::new(e.field, e.reason))?;
+    Ok(params)
+}
+
+/// A JLC3DP insert: the type decides the insert and its hole.
+fn parse_jlc(v: &Value) -> Result<Params, FieldError> {
+    for key in CNC_KITCHEN_ONLY {
+        if v.get(key).is_some_and(|value| !value.is_null()) {
+            return Err(FieldError::new(
+                key,
+                "JLC3DP installs its own inserts in its own holes, so this can't be changed; leave it out, or set Supplier to CNC Kitchen",
+            ));
+        }
+    }
+    let text = input::choice(v, "size", jlc::DEFAULT_PART)?;
+    let insert = jlc::find(text).ok_or_else(|| {
+        FieldError::new(
+            "size",
+            if catalog::find_size(text).is_some() {
+                format!("{text} is a CNC Kitchen insert, which JLC3DP doesn't install; pick a JLC3DP type such as {}, or set Supplier to CNC Kitchen", jlc::DEFAULT_PART)
+            } else {
+                format!("must be a JLC3DP type from the list, such as {}, not {text}", jlc::DEFAULT_PART)
+            },
+        )
+    })?;
+    let create = CREATE.parse(v)?;
+    let shape = match insert.counterbore {
+        None => HoleShape::Straight {
+            diameter: insert.hole,
+        },
+        Some(step) => HoleShape::Counterbored {
+            diameter: insert.hole,
+            step,
+        },
+    };
+    let params = Params {
+        jlc: Some(insert),
+        size: insert.part,
+        custom: false,
+        thread: insert.thread.to_string(),
+        length: insert.length,
+        diameter: insert.diameter,
+        modeled: input::flag(v, "thread_modeled", true)?,
+        major: insert.major,
+        plain_bore: None,
+        hole: Some(insert.hole),
+        wall: Some(jlc::WALL),
+        press_hole: insert.hole,
+        create,
+        cut: create.cut().then(|| HoleCut {
+            shape,
+            depth: Some(insert.total_depth()),
+        }),
+        place: place::parse_input(v)?,
     };
     crate::provider::validate_selection(v, &params)
         .map_err(|e| FieldError::new(e.field, e.reason))?;
@@ -240,7 +347,11 @@ fn size(v: &Value) -> Result<&'static Row, FieldError> {
     catalog::find_size(text).ok_or_else(|| {
         FieldError::new(
             "size",
-            format!("must be a size from the list, such as M3 x 5.7, not {text}"),
+            if jlc::find(text).is_some() {
+                format!("{text} is a JLC3DP insert; set Supplier to JLC3DP")
+            } else {
+                format!("must be a size from the list, such as M3 x 5.7, not {text}")
+            },
         )
     })
 }
@@ -304,6 +415,70 @@ mod tests {
         assert_eq!(p.size, "M3 × 5.7");
         assert_eq!(p.hole, Some(4.0));
         assert_eq!(p.wall, Some(1.6));
+    }
+
+    fn jlc3dp(mut v: Value) -> Result<Params, FieldError> {
+        v["supplier"] = json!(JLC3DP);
+        parse(&v)
+    }
+
+    #[test]
+    fn a_jlc3dp_type_decides_the_insert_and_its_hole() {
+        for insert in &jlc::ALL {
+            let p = jlc3dp(json!({"size": insert.part})).unwrap();
+            assert_eq!(p.jlc, Some(insert));
+            assert_eq!((p.size, p.thread.as_str()), (insert.part, insert.thread));
+            assert_eq!((p.wall, p.custom, p.modeled), (Some(3.0), false, true));
+            let cut = p.cut.unwrap();
+            assert_eq!(cut.depth, Some(insert.total_depth()));
+            assert_eq!(
+                cut.shape,
+                match insert.counterbore {
+                    None => HoleShape::Straight {
+                        diameter: insert.hole
+                    },
+                    Some(step) => HoleShape::Counterbored {
+                        diameter: insert.hole,
+                        step
+                    },
+                }
+            );
+        }
+        let p = jlc3dp(json!({"create": "Insert only", "thread_modeled": false})).unwrap();
+        assert_eq!((p.size, p.cut, p.modeled), (jlc::DEFAULT_PART, None, false));
+        // No supplier is CNC Kitchen, as it was before the field existed.
+        assert_eq!(
+            parse(&json!({"supplier": CNC_KITCHEN})).unwrap(),
+            parse(&json!({})).unwrap()
+        );
+        assert_eq!(parse(&json!({})).unwrap().jlc, None);
+    }
+
+    #[test]
+    fn a_jlc3dp_insert_refuses_what_jlc3dp_does_not_offer() {
+        for (key, value) in [
+            ("hole_type", json!(STRAIGHT)),
+            ("hole_depth", json!("Through")),
+            ("hole_adjust", json!(0.1)),
+            ("custom_diameter", json!(5)),
+            ("custom_length", json!(6)),
+            ("custom_thread", json!("M3")),
+        ] {
+            let err = jlc3dp(json!({ key: value })).unwrap_err();
+            assert_eq!(err.field, key);
+            assert!(err.reason.contains("set Supplier to CNC Kitchen"));
+        }
+        // A size from the other supplier says which supplier it is.
+        let err = jlc3dp(json!({"size": "M3 × 5.7"})).unwrap_err();
+        assert_eq!(err.field, "size");
+        assert!(err.reason.contains("is a CNC Kitchen insert"), "{err:?}");
+        let err = jlc3dp(json!({"size": "M6*7*5"})).unwrap_err();
+        assert!(err.reason.contains("such as M3*4*5"), "{err:?}");
+        let err = parse(&json!({"size": "M3*4*5"})).unwrap_err();
+        assert_eq!(err.field, "size");
+        assert!(err.reason.contains("set Supplier to JLC3DP"), "{err:?}");
+        let err = parse(&json!({"supplier": "McMaster"})).unwrap_err();
+        assert_eq!(err.field, "supplier");
     }
 
     #[test]

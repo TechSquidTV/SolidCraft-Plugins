@@ -91,6 +91,12 @@ def render_gallery(staging):
             ("insert-detail", INSERT_DETAIL_SIZE, INSERT_DETAIL_CAMERA,
              {"options": ("--body", "Lid:opacity=0.22", "--body", "Base:opacity=0.30")}),
         ],
+        "jlc3dp-enclosure": [
+            ("jlc3dp-enclosure", (1280, 800), ([0, 0, 14], -0.785, 0.615, 170),
+             {"options": ("--body", "Lid:opacity=0.3")}),
+            ("insert-detail", INSERT_DETAIL_SIZE, ([29, 21, 23], -0.61, 0.27, 52),
+             {"options": ("--body", "Lid:opacity=0.22", "--body", "Base:opacity=0.30")}),
+        ],
         plate: [
             (plate, (1440, 900), ([0, 0, 6], 0.34, 0.67, 155), {}),
             ("pockets-before", (1280, 560), POCKET_CAMERA, {"options": POCKET_SECTION, "script": before}),
@@ -120,6 +126,8 @@ def render_catalog(staging):
          (960, 640), ([0, 0, 2.4], -0.5, 0.55, 18), {"quality": "ultra"}),
         ("insert", "pcb-enclosure/reference/standalone-insert.png",
          (1280, 800), ([0, 0, -2.85], 0.5, 0.55, 14), {"quality": "ultra"}),
+        ("jlc3dp-inserts", "jlc3dp-enclosure/reference/jlc3dp-inserts.png",
+         (1600, 480), ([0.6, 0, -3.8], 0.12, 0.22, 37), {"quality": "ultra"}),
         ("rails", "sketch-driven-rails/reference/rail-profiles.png",
          (1280, 800), ([80, 0, 20], 0.3, 0.8, 330), {}),
         ("slot-nuts", "v-slot-gantry/reference/slot-nut-styles.png",

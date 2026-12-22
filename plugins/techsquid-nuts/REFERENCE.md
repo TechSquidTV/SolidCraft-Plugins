@@ -10,7 +10,7 @@ The plain nut sizes below are the ISO 4032 table, preferred and second-choice. I
 
 ## Use
 
-All dimensions are in millimetres. The form opens on a plain M3 nut. **Size** lists the sizes the chosen style comes in: a lock nut offers the ones in the [nylon-insert size table](#nylon-insert-lock-nuts). To change pitch, enter a designation such as `M8x1` in **Custom size**, under **Custom sizes**.
+All dimensions are in millimetres. The form opens on a plain M3 nut. **Size** lists the sizes the chosen style comes in: a lock nut offers the ones in the [nylon-insert size table](#nylon-insert-lock-nuts). For another pitch, set **Size** to **Custom…** and type a designation such as `M8x1` in the **Custom size** box that appears.
 
 Pick a sketch point, or a circle (on it or anywhere inside it), for Placement in the view. Points or circles already selected when the dialog opens fill the field. The bearing face sits on that point and the nut stands on the outer side of the sketch. On a face sketch the normal already points out of the material, so the nut stands off the face. With nothing picked, the nut sits on the origin: the bearing face is on the XY plane and the nut runs along +Z. The reply says which of these happened in `placed`. Pick several points or circles and each one gets a nut, as one undo step; `count` and `points` in the reply list them. A region that is not the inside of a circle is refused against Placement, and so is an edge, face or body.
 
@@ -31,16 +31,16 @@ On the plain nut, the chamfer on each end is 30° from the face, the steep side 
 | Parameter | Default | Meaning |
 |---|---|---|
 | `style` | `Plain hex` | Nut style. Choose `Nylon-insert lock nut` for the DIN 985 pattern |
-| `size` | `M3` | Shown as Size. A listed size. Lock nuts accept the diameters in the nylon-insert table below |
+| `size` | `M3` | Shown as Size. A listed size or `Custom`. Lock nuts accept the diameters in the nylon-insert table below |
+| `typed_size` | empty | Shown as Custom size. A metric designation such as `M8x1`. Needs `"size": "Custom"`. An unlisted diameter is available only for a plain nut with custom width and thickness |
 | `create` | `Nut only` | `Nut only`, `Nut and pocket` or `Pocket only`. A pocket needs picked points on a part; with none, `Nut and pocket` makes the nut alone |
 | `pocket_adjust` | 0.2 | Gap between each flat of the nut and its pocket, mm, 0 to 1 |
-| `custom_size` | empty | Replaces Size with a metric designation such as `M8x1`. An unlisted diameter is available only for a plain nut with custom width and thickness |
 | `custom_thickness` | standard | Nut height, mm |
 | `custom_width` | standard | Width across the flats, mm |
 | `placement` | empty | The sketch points or circles to put a nut on, picked in the view; a circle, or a click inside one, means its centre. Programs pass a list of references, as the dialog does: `{"type": "external_sketch_point", "sketch": 2, "id": "p1"}` for a point, `{"type": "external_sketch_curve", "sketch": 2, "id": "c1"}` for a circle, `{"type": "profile", "sketch": 2, "index": 0}` for the inside of one. `sketch` is the sketch's feature id or its name |
 | `thread_modeled` | true | Cut the internal thread. False leaves a cosmetic thread, which rebuilds faster. The live preview always shows the cosmetic thread |
 
-The form hides `pocket_adjust` when Create is Nut only, and `thread_modeled` when it is Pocket only. SolidCraft drops a hidden field from a program's run too, without an error, and checks the other values against the form: `size` takes only a size its style offers, and any other, such as `M8x1`, goes in `custom_size`. The Custom sizes section opens folded from SolidCraft 0.65.
+The form hides `typed_size` unless Size is Custom, `pocket_adjust` when Create is Nut only, and `thread_modeled` when it is Pocket only. SolidCraft drops a hidden field from a program's run too, without an error, so `typed_size` without `"size": "Custom"` builds the listed or default size. It also checks the other values against the form: `size` takes only a size its style offers, and any other, such as `M8x1`, goes in `typed_size`. The Custom sizes section opens folded from SolidCraft 0.65.
 
 The package calls `select.set` and `selection.get` (seat inspection temporarily selects bodies to resolve their assembly paths, then restores the selection), `inspect.measure` (for the body names, so a new body gets a free one), `sketch.inspect`, `sketch.create`, `sketch.edit`, `sketch.project`, `sketch.constraint.fix`, `sketch.constraint.coincident`, `construct.plane.two_edges`, `browser.visibility`, `sketch.polygon.circumscribed`, `sketch.dimension`, `sketch.constraint.horizontal_vertical`, `sketch.line`, `sketch.finish`, `solid.extrude`, `solid.revolve`, `solid.hole`, `solid.move` (the nut is cut on the origin and moved aside before it is tapped), `solid.cone`, and `component.list`, `component.create`, `component.metadata`, `component.metadata.set`, `component.activate`, `occurrence.copy`, `occurrence.move` and `occurrence.reparent` to place it, plus `model.faces` and `joint.create` to attach a pocketed nut. The hexagon is the same profile a hex-head screw uses. Lock nuts also use `sketch.arc.three_point` for the rolled metal lip and `appearance.assign` for the nylon ring.
 
@@ -167,7 +167,7 @@ rules, inspection limits and migration from legacy metadata.
 
 **Installed tool migration.** Calls to `techsquid-nuts.make-nut` must include `style`. Add `"style": "Plain hex"` to existing calls or choose `"Nylon-insert lock nut"`. The Hex nut dialog opens on Plain hex, and direct `plugin.run` recipes also default to that style.
 
-Breaking change: retired input names are rejected. Use `size` instead of `designation`, `custom_size` instead of `custom_designation`, and `custom_thickness` instead of `custom_height`. `sketch` and `sketch_point` are retired and rejected as unsupported fields. Use `placement`, a list of picked sketch points or curves; typed comma-separated ids are gone.
+Breaking change: retired input names are rejected. Use `size` instead of `designation`, `"size": "Custom"` with `typed_size` instead of `custom_size` or `custom_designation`, and `custom_thickness` instead of `custom_height`. `sketch` and `sketch_point` are retired and rejected as unsupported fields. Use `placement`, a list of picked sketch points or curves; typed comma-separated ids are gone.
 
 ## License
 

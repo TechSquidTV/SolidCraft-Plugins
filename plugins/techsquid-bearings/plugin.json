@@ -45,6 +45,15 @@
         "input_schema": {
           "additionalProperties": true,
           "properties": {
+            "find_by": {
+              "default": "Size",
+              "enum": [
+                "Size",
+                "Dimensions"
+              ],
+              "title": "Find by",
+              "type": "string"
+            },
             "size": {
               "default": "608",
               "oneOf": [
@@ -106,7 +115,63 @@
                 }
               ],
               "title": "Size",
-              "type": "string"
+              "type": "string",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "find_by",
+                  "in": [
+                    "Dimensions"
+                  ]
+                }
+              }
+            },
+            "match_bore": {
+              "description": "Enter at least one dimension. Leave blank to match any value.",
+              "exclusiveMinimum": 0,
+              "maximum": 1000.0,
+              "title": "Bore",
+              "type": "number",
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "find_by",
+                  "in": [
+                    "Size"
+                  ]
+                }
+              }
+            },
+            "match_diameter": {
+              "description": "Enter at least one dimension. Leave blank to match any value.",
+              "exclusiveMinimum": 0,
+              "maximum": 1000.0,
+              "title": "Outside diameter",
+              "type": "number",
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "find_by",
+                  "in": [
+                    "Size"
+                  ]
+                }
+              }
+            },
+            "match_width": {
+              "description": "Enter at least one dimension. Leave blank to match any value.",
+              "exclusiveMinimum": 0,
+              "maximum": 1000.0,
+              "title": "Width",
+              "type": "number",
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "find_by",
+                  "in": [
+                    "Size"
+                  ]
+                }
+              }
             },
             "closure": {
               "default": "Shielded",
@@ -119,9 +184,18 @@
                 },
                 {
                   "const": "Open",
+                  "title": "Open (626 only)",
                   "x-solidcraft-when": {
-                    "eq": "626",
-                    "field": "size"
+                    "any": [
+                      {
+                        "eq": "Dimensions",
+                        "field": "find_by"
+                      },
+                      {
+                        "eq": "626",
+                        "field": "size"
+                      }
+                    ]
                   }
                 }
               ],
@@ -161,13 +235,19 @@
         "input_schema": {
           "additionalProperties": true,
           "properties": {
+            "start_from": {
+              "default": "Listed clutch",
+              "enum": [
+                "Listed clutch",
+                "Dimensions",
+                "From scratch"
+              ],
+              "title": "Start from",
+              "type": "string"
+            },
             "size": {
               "default": "CSK12P",
               "oneOf": [
-                {
-                  "const": "From scratch",
-                  "title": "From scratch — Dust covers by default"
-                },
                 {
                   "const": "CSK8",
                   "title": "CSK8 — Dust covers · 8 × 22 × 9 mm"
@@ -390,7 +470,141 @@
                 }
               ],
               "title": "Starting preset",
-              "type": "string"
+              "type": "string",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "start_from",
+                  "in": [
+                    "Dimensions",
+                    "From scratch"
+                  ]
+                }
+              }
+            },
+            "match_bore": {
+              "description": "Enter at least one dimension. Leave blank to match any value.",
+              "exclusiveMinimum": 0,
+              "maximum": 1000.0,
+              "title": "Bore",
+              "type": "number",
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "start_from",
+                  "in": [
+                    "Listed clutch",
+                    "From scratch"
+                  ]
+                }
+              }
+            },
+            "match_diameter": {
+              "description": "Enter at least one dimension. Leave blank to match any value.",
+              "exclusiveMinimum": 0,
+              "maximum": 1000.0,
+              "title": "Outside diameter",
+              "type": "number",
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "start_from",
+                  "in": [
+                    "Listed clutch",
+                    "From scratch"
+                  ]
+                }
+              }
+            },
+            "match_width": {
+              "description": "Enter at least one dimension. Leave blank to match any value.",
+              "exclusiveMinimum": 0,
+              "maximum": 1000.0,
+              "title": "Width",
+              "type": "number",
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "start_from",
+                  "in": [
+                    "Listed clutch",
+                    "From scratch"
+                  ]
+                }
+              }
+            },
+            "narrow_by_closure": {
+              "default": "Any",
+              "enum": [
+                "Any",
+                "Dust covers",
+                "Lip seals",
+                "Single lip seal"
+              ],
+              "title": "Closure",
+              "type": "string",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "start_from",
+                  "in": [
+                    "Listed clutch",
+                    "From scratch"
+                  ]
+                }
+              }
+            },
+            "narrow_by_inner_keyway": {
+              "default": "Any",
+              "oneOf": [
+                {
+                  "const": "Any"
+                },
+                {
+                  "const": "Enabled",
+                  "title": "Present"
+                },
+                {
+                  "const": "None",
+                  "title": "Absent"
+                }
+              ],
+              "title": "Inner keyway",
+              "type": "string",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "start_from",
+                  "in": [
+                    "Listed clutch",
+                    "From scratch"
+                  ]
+                }
+              }
+            },
+            "narrow_by_outer_keyway": {
+              "default": "Any",
+              "oneOf": [
+                {
+                  "const": "Any"
+                },
+                {
+                  "const": "Enabled",
+                  "title": "Present"
+                },
+                {
+                  "const": "None",
+                  "title": "Absent"
+                }
+              ],
+              "title": "Outer keyway",
+              "type": "string",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "start_from",
+                  "in": [
+                    "Listed clutch",
+                    "From scratch"
+                  ]
+                }
+              }
             },
             "closure": {
               "default": "Preset",
@@ -411,7 +625,24 @@
                 }
               ],
               "title": "Closure",
-              "type": "string"
+              "type": "string",
+              "x-solidcraft-defaults": [
+                {
+                  "value": "Dust covers",
+                  "when": {
+                    "eq": "From scratch",
+                    "field": "start_from"
+                  }
+                }
+              ],
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "start_from",
+                  "in": [
+                    "Dimensions"
+                  ]
+                }
+              }
             },
             "placement": {
               "description": "Pick sketch points, circles or circle interiors. With none selected, place one at the origin.",
@@ -434,7 +665,15 @@
               "title": "Bore",
               "type": "number",
               "unit": "mm",
-              "x-solidcraft-section": "Dimensions"
+              "x-solidcraft-section": "Dimensions",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "start_from",
+                  "in": [
+                    "Dimensions"
+                  ]
+                }
+              }
             },
             "custom_diameter": {
               "description": "Leave blank to use the preset. From scratch requires all three dimensions.",
@@ -442,7 +681,15 @@
               "maximum": 1000.0,
               "title": "Outside diameter",
               "type": "number",
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "start_from",
+                  "in": [
+                    "Dimensions"
+                  ]
+                }
+              }
             },
             "custom_width": {
               "description": "Leave blank to use the preset. From scratch requires all three dimensions.",
@@ -450,7 +697,15 @@
               "maximum": 1000.0,
               "title": "Width",
               "type": "number",
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "start_from",
+                  "in": [
+                    "Dimensions"
+                  ]
+                }
+              }
             },
             "inner_keyway": {
               "default": "Preset",
@@ -469,8 +724,25 @@
               ],
               "title": "Inner keyway",
               "type": "string",
+              "x-solidcraft-defaults": [
+                {
+                  "value": "None",
+                  "when": {
+                    "eq": "From scratch",
+                    "field": "start_from"
+                  }
+                }
+              ],
               "x-solidcraft-section": "Keyways",
-              "x-solidcraft-section-open": false
+              "x-solidcraft-section-open": false,
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "start_from",
+                  "in": [
+                    "Dimensions"
+                  ]
+                }
+              }
             },
             "inner_keyway_width": {
               "description": "Leave blank to use the preset. A new keyway needs both width and depth.",
@@ -481,6 +753,10 @@
               "x-solidcraft-visible-when": {
                 "not": {
                   "any": [
+                    {
+                      "eq": "Dimensions",
+                      "field": "start_from"
+                    },
                     {
                       "eq": "None",
                       "field": "inner_keyway"
@@ -494,28 +770,35 @@
                           }
                         },
                         {
-                          "field": "size",
-                          "in": [
-                            "From scratch",
-                            "CSK8",
-                            "CSK8-2RS",
-                            "CSK10",
-                            "CSK12",
-                            "CSK12-2RS",
-                            "CSK15",
-                            "CSK15-2RS",
-                            "CSK17",
-                            "CSK17-2RS",
-                            "CSK20",
-                            "CSK20-2RS",
-                            "CSK25",
-                            "CSK25-2RS",
-                            "CSK30",
-                            "CSK30-2RS",
-                            "CSK35",
-                            "CSK35-2RS",
-                            "CSK40",
-                            "CSK40-2RS"
+                          "any": [
+                            {
+                              "eq": "From scratch",
+                              "field": "start_from"
+                            },
+                            {
+                              "field": "size",
+                              "in": [
+                                "CSK8",
+                                "CSK8-2RS",
+                                "CSK10",
+                                "CSK12",
+                                "CSK12-2RS",
+                                "CSK15",
+                                "CSK15-2RS",
+                                "CSK17",
+                                "CSK17-2RS",
+                                "CSK20",
+                                "CSK20-2RS",
+                                "CSK25",
+                                "CSK25-2RS",
+                                "CSK30",
+                                "CSK30-2RS",
+                                "CSK35",
+                                "CSK35-2RS",
+                                "CSK40",
+                                "CSK40-2RS"
+                              ]
+                            }
                           ]
                         }
                       ]
@@ -534,6 +817,10 @@
                 "not": {
                   "any": [
                     {
+                      "eq": "Dimensions",
+                      "field": "start_from"
+                    },
+                    {
                       "eq": "None",
                       "field": "inner_keyway"
                     },
@@ -546,28 +833,35 @@
                           }
                         },
                         {
-                          "field": "size",
-                          "in": [
-                            "From scratch",
-                            "CSK8",
-                            "CSK8-2RS",
-                            "CSK10",
-                            "CSK12",
-                            "CSK12-2RS",
-                            "CSK15",
-                            "CSK15-2RS",
-                            "CSK17",
-                            "CSK17-2RS",
-                            "CSK20",
-                            "CSK20-2RS",
-                            "CSK25",
-                            "CSK25-2RS",
-                            "CSK30",
-                            "CSK30-2RS",
-                            "CSK35",
-                            "CSK35-2RS",
-                            "CSK40",
-                            "CSK40-2RS"
+                          "any": [
+                            {
+                              "eq": "From scratch",
+                              "field": "start_from"
+                            },
+                            {
+                              "field": "size",
+                              "in": [
+                                "CSK8",
+                                "CSK8-2RS",
+                                "CSK10",
+                                "CSK12",
+                                "CSK12-2RS",
+                                "CSK15",
+                                "CSK15-2RS",
+                                "CSK17",
+                                "CSK17-2RS",
+                                "CSK20",
+                                "CSK20-2RS",
+                                "CSK25",
+                                "CSK25-2RS",
+                                "CSK30",
+                                "CSK30-2RS",
+                                "CSK35",
+                                "CSK35-2RS",
+                                "CSK40",
+                                "CSK40-2RS"
+                              ]
+                            }
                           ]
                         }
                       ]
@@ -585,6 +879,10 @@
                 "not": {
                   "any": [
                     {
+                      "eq": "Dimensions",
+                      "field": "start_from"
+                    },
+                    {
                       "eq": "None",
                       "field": "inner_keyway"
                     },
@@ -597,28 +895,35 @@
                           }
                         },
                         {
-                          "field": "size",
-                          "in": [
-                            "From scratch",
-                            "CSK8",
-                            "CSK8-2RS",
-                            "CSK10",
-                            "CSK12",
-                            "CSK12-2RS",
-                            "CSK15",
-                            "CSK15-2RS",
-                            "CSK17",
-                            "CSK17-2RS",
-                            "CSK20",
-                            "CSK20-2RS",
-                            "CSK25",
-                            "CSK25-2RS",
-                            "CSK30",
-                            "CSK30-2RS",
-                            "CSK35",
-                            "CSK35-2RS",
-                            "CSK40",
-                            "CSK40-2RS"
+                          "any": [
+                            {
+                              "eq": "From scratch",
+                              "field": "start_from"
+                            },
+                            {
+                              "field": "size",
+                              "in": [
+                                "CSK8",
+                                "CSK8-2RS",
+                                "CSK10",
+                                "CSK12",
+                                "CSK12-2RS",
+                                "CSK15",
+                                "CSK15-2RS",
+                                "CSK17",
+                                "CSK17-2RS",
+                                "CSK20",
+                                "CSK20-2RS",
+                                "CSK25",
+                                "CSK25-2RS",
+                                "CSK30",
+                                "CSK30-2RS",
+                                "CSK35",
+                                "CSK35-2RS",
+                                "CSK40",
+                                "CSK40-2RS"
+                              ]
+                            }
                           ]
                         }
                       ]
@@ -643,7 +948,24 @@
                 }
               ],
               "title": "Outer keyway",
-              "type": "string"
+              "type": "string",
+              "x-solidcraft-defaults": [
+                {
+                  "value": "None",
+                  "when": {
+                    "eq": "From scratch",
+                    "field": "start_from"
+                  }
+                }
+              ],
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "field": "start_from",
+                  "in": [
+                    "Dimensions"
+                  ]
+                }
+              }
             },
             "outer_keyway_width": {
               "description": "Leave blank to use the preset. A new keyway needs both width and depth.",
@@ -654,6 +976,10 @@
               "x-solidcraft-visible-when": {
                 "not": {
                   "any": [
+                    {
+                      "eq": "Dimensions",
+                      "field": "start_from"
+                    },
                     {
                       "eq": "None",
                       "field": "outer_keyway"
@@ -667,47 +993,54 @@
                           }
                         },
                         {
-                          "field": "size",
-                          "in": [
-                            "From scratch",
-                            "CSK8",
-                            "CSK8P",
-                            "CSK8-2RS",
-                            "CSK8P-2RS",
-                            "CSK10",
-                            "CSK10P",
-                            "CSK12",
-                            "CSK12P",
-                            "CSK12-2RS",
-                            "CSK12P-2RS",
-                            "CSK15",
-                            "CSK15P",
-                            "CSK15-2RS",
-                            "CSK15P-2RS",
-                            "CSK17",
-                            "CSK17P",
-                            "CSK17-2RS",
-                            "CSK17P-2RS",
-                            "CSK20",
-                            "CSK20P",
-                            "CSK20-2RS",
-                            "CSK20P-2RS",
-                            "CSK25",
-                            "CSK25P",
-                            "CSK25-2RS",
-                            "CSK25P-2RS",
-                            "CSK30",
-                            "CSK30P",
-                            "CSK30-2RS",
-                            "CSK30P-2RS",
-                            "CSK35",
-                            "CSK35P",
-                            "CSK35-2RS",
-                            "CSK35P-2RS",
-                            "CSK40",
-                            "CSK40P",
-                            "CSK40-2RS",
-                            "CSK40P-2RS"
+                          "any": [
+                            {
+                              "eq": "From scratch",
+                              "field": "start_from"
+                            },
+                            {
+                              "field": "size",
+                              "in": [
+                                "CSK8",
+                                "CSK8P",
+                                "CSK8-2RS",
+                                "CSK8P-2RS",
+                                "CSK10",
+                                "CSK10P",
+                                "CSK12",
+                                "CSK12P",
+                                "CSK12-2RS",
+                                "CSK12P-2RS",
+                                "CSK15",
+                                "CSK15P",
+                                "CSK15-2RS",
+                                "CSK15P-2RS",
+                                "CSK17",
+                                "CSK17P",
+                                "CSK17-2RS",
+                                "CSK17P-2RS",
+                                "CSK20",
+                                "CSK20P",
+                                "CSK20-2RS",
+                                "CSK20P-2RS",
+                                "CSK25",
+                                "CSK25P",
+                                "CSK25-2RS",
+                                "CSK25P-2RS",
+                                "CSK30",
+                                "CSK30P",
+                                "CSK30-2RS",
+                                "CSK30P-2RS",
+                                "CSK35",
+                                "CSK35P",
+                                "CSK35-2RS",
+                                "CSK35P-2RS",
+                                "CSK40",
+                                "CSK40P",
+                                "CSK40-2RS",
+                                "CSK40P-2RS"
+                              ]
+                            }
                           ]
                         }
                       ]
@@ -726,6 +1059,10 @@
                 "not": {
                   "any": [
                     {
+                      "eq": "Dimensions",
+                      "field": "start_from"
+                    },
+                    {
                       "eq": "None",
                       "field": "outer_keyway"
                     },
@@ -738,47 +1075,54 @@
                           }
                         },
                         {
-                          "field": "size",
-                          "in": [
-                            "From scratch",
-                            "CSK8",
-                            "CSK8P",
-                            "CSK8-2RS",
-                            "CSK8P-2RS",
-                            "CSK10",
-                            "CSK10P",
-                            "CSK12",
-                            "CSK12P",
-                            "CSK12-2RS",
-                            "CSK12P-2RS",
-                            "CSK15",
-                            "CSK15P",
-                            "CSK15-2RS",
-                            "CSK15P-2RS",
-                            "CSK17",
-                            "CSK17P",
-                            "CSK17-2RS",
-                            "CSK17P-2RS",
-                            "CSK20",
-                            "CSK20P",
-                            "CSK20-2RS",
-                            "CSK20P-2RS",
-                            "CSK25",
-                            "CSK25P",
-                            "CSK25-2RS",
-                            "CSK25P-2RS",
-                            "CSK30",
-                            "CSK30P",
-                            "CSK30-2RS",
-                            "CSK30P-2RS",
-                            "CSK35",
-                            "CSK35P",
-                            "CSK35-2RS",
-                            "CSK35P-2RS",
-                            "CSK40",
-                            "CSK40P",
-                            "CSK40-2RS",
-                            "CSK40P-2RS"
+                          "any": [
+                            {
+                              "eq": "From scratch",
+                              "field": "start_from"
+                            },
+                            {
+                              "field": "size",
+                              "in": [
+                                "CSK8",
+                                "CSK8P",
+                                "CSK8-2RS",
+                                "CSK8P-2RS",
+                                "CSK10",
+                                "CSK10P",
+                                "CSK12",
+                                "CSK12P",
+                                "CSK12-2RS",
+                                "CSK12P-2RS",
+                                "CSK15",
+                                "CSK15P",
+                                "CSK15-2RS",
+                                "CSK15P-2RS",
+                                "CSK17",
+                                "CSK17P",
+                                "CSK17-2RS",
+                                "CSK17P-2RS",
+                                "CSK20",
+                                "CSK20P",
+                                "CSK20-2RS",
+                                "CSK20P-2RS",
+                                "CSK25",
+                                "CSK25P",
+                                "CSK25-2RS",
+                                "CSK25P-2RS",
+                                "CSK30",
+                                "CSK30P",
+                                "CSK30-2RS",
+                                "CSK30P-2RS",
+                                "CSK35",
+                                "CSK35P",
+                                "CSK35-2RS",
+                                "CSK35P-2RS",
+                                "CSK40",
+                                "CSK40P",
+                                "CSK40-2RS",
+                                "CSK40P-2RS"
+                              ]
+                            }
                           ]
                         }
                       ]
@@ -796,6 +1140,10 @@
                 "not": {
                   "any": [
                     {
+                      "eq": "Dimensions",
+                      "field": "start_from"
+                    },
+                    {
                       "eq": "None",
                       "field": "outer_keyway"
                     },
@@ -808,47 +1156,54 @@
                           }
                         },
                         {
-                          "field": "size",
-                          "in": [
-                            "From scratch",
-                            "CSK8",
-                            "CSK8P",
-                            "CSK8-2RS",
-                            "CSK8P-2RS",
-                            "CSK10",
-                            "CSK10P",
-                            "CSK12",
-                            "CSK12P",
-                            "CSK12-2RS",
-                            "CSK12P-2RS",
-                            "CSK15",
-                            "CSK15P",
-                            "CSK15-2RS",
-                            "CSK15P-2RS",
-                            "CSK17",
-                            "CSK17P",
-                            "CSK17-2RS",
-                            "CSK17P-2RS",
-                            "CSK20",
-                            "CSK20P",
-                            "CSK20-2RS",
-                            "CSK20P-2RS",
-                            "CSK25",
-                            "CSK25P",
-                            "CSK25-2RS",
-                            "CSK25P-2RS",
-                            "CSK30",
-                            "CSK30P",
-                            "CSK30-2RS",
-                            "CSK30P-2RS",
-                            "CSK35",
-                            "CSK35P",
-                            "CSK35-2RS",
-                            "CSK35P-2RS",
-                            "CSK40",
-                            "CSK40P",
-                            "CSK40-2RS",
-                            "CSK40P-2RS"
+                          "any": [
+                            {
+                              "eq": "From scratch",
+                              "field": "start_from"
+                            },
+                            {
+                              "field": "size",
+                              "in": [
+                                "CSK8",
+                                "CSK8P",
+                                "CSK8-2RS",
+                                "CSK8P-2RS",
+                                "CSK10",
+                                "CSK10P",
+                                "CSK12",
+                                "CSK12P",
+                                "CSK12-2RS",
+                                "CSK12P-2RS",
+                                "CSK15",
+                                "CSK15P",
+                                "CSK15-2RS",
+                                "CSK15P-2RS",
+                                "CSK17",
+                                "CSK17P",
+                                "CSK17-2RS",
+                                "CSK17P-2RS",
+                                "CSK20",
+                                "CSK20P",
+                                "CSK20-2RS",
+                                "CSK20P-2RS",
+                                "CSK25",
+                                "CSK25P",
+                                "CSK25-2RS",
+                                "CSK25P-2RS",
+                                "CSK30",
+                                "CSK30P",
+                                "CSK30-2RS",
+                                "CSK30P-2RS",
+                                "CSK35",
+                                "CSK35P",
+                                "CSK35-2RS",
+                                "CSK35P-2RS",
+                                "CSK40",
+                                "CSK40P",
+                                "CSK40-2RS",
+                                "CSK40P-2RS"
+                              ]
+                            }
                           ]
                         }
                       ]
@@ -868,182 +1223,6 @@
           {
             "kind": "menu",
             "name": "CSK clutch"
-          }
-        ]
-      },
-      {
-        "effect": "edit",
-        "input_schema": {
-          "additionalProperties": true,
-          "properties": {
-            "match_bore": {
-              "description": "Leave blank to match any value.",
-              "exclusiveMinimum": 0,
-              "maximum": 1000.0,
-              "title": "Bore",
-              "type": "number",
-              "unit": "mm"
-            },
-            "match_diameter": {
-              "description": "Leave blank to match any value.",
-              "exclusiveMinimum": 0,
-              "maximum": 1000.0,
-              "title": "Outside diameter",
-              "type": "number",
-              "unit": "mm"
-            },
-            "match_width": {
-              "description": "Leave blank to match any value.",
-              "exclusiveMinimum": 0,
-              "maximum": 1000.0,
-              "title": "Width",
-              "type": "number",
-              "unit": "mm"
-            },
-            "narrow_by_closure": {
-              "default": "Shielded",
-              "oneOf": [
-                {
-                  "const": "Shielded",
-                  "title": "Shielded"
-                },
-                {
-                  "const": "Sealed",
-                  "title": "Sealed"
-                },
-                {
-                  "const": "Open",
-                  "title": "Open (626 only)"
-                }
-              ],
-              "title": "Closure",
-              "type": "string"
-            },
-            "placement": {
-              "description": "Pick sketch points, circles or circle interiors. With none selected, place one at the origin.",
-              "maxItems": 32,
-              "title": "Placement",
-              "type": "array",
-              "x-solidcraft-selection": {
-                "accept": [
-                  "profile",
-                  "sketch_point",
-                  "sketch_curve"
-                ],
-                "version": 1
-              }
-            }
-          },
-          "type": "object",
-          "x-solidcraft-icon": "icons/make-bearing-by-dimensions.svg"
-        },
-        "name": "make-bearing-by-dimensions",
-        "slots": [
-          {
-            "kind": "menu",
-            "name": "Bearing by dimensions"
-          }
-        ]
-      },
-      {
-        "effect": "edit",
-        "input_schema": {
-          "additionalProperties": true,
-          "properties": {
-            "match_bore": {
-              "description": "Leave blank to match any value.",
-              "exclusiveMinimum": 0,
-              "maximum": 1000.0,
-              "title": "Bore",
-              "type": "number",
-              "unit": "mm"
-            },
-            "match_diameter": {
-              "description": "Leave blank to match any value.",
-              "exclusiveMinimum": 0,
-              "maximum": 1000.0,
-              "title": "Outside diameter",
-              "type": "number",
-              "unit": "mm"
-            },
-            "match_width": {
-              "description": "Leave blank to match any value.",
-              "exclusiveMinimum": 0,
-              "maximum": 1000.0,
-              "title": "Width",
-              "type": "number",
-              "unit": "mm"
-            },
-            "narrow_by_closure": {
-              "default": "Any",
-              "enum": [
-                "Any",
-                "Dust covers",
-                "Lip seals",
-                "Single lip seal"
-              ],
-              "title": "Closure",
-              "type": "string"
-            },
-            "narrow_by_inner_keyway": {
-              "default": "Any",
-              "oneOf": [
-                {
-                  "const": "Any"
-                },
-                {
-                  "const": "Enabled",
-                  "title": "Present"
-                },
-                {
-                  "const": "None",
-                  "title": "Absent"
-                }
-              ],
-              "title": "Inner keyway",
-              "type": "string"
-            },
-            "narrow_by_outer_keyway": {
-              "default": "Any",
-              "oneOf": [
-                {
-                  "const": "Any"
-                },
-                {
-                  "const": "Enabled",
-                  "title": "Present"
-                },
-                {
-                  "const": "None",
-                  "title": "Absent"
-                }
-              ],
-              "title": "Outer keyway",
-              "type": "string"
-            },
-            "placement": {
-              "description": "Pick sketch points, circles or circle interiors. With none selected, place one at the origin.",
-              "maxItems": 32,
-              "title": "Placement",
-              "type": "array",
-              "x-solidcraft-selection": {
-                "accept": [
-                  "profile",
-                  "sketch_point",
-                  "sketch_curve"
-                ],
-                "version": 1
-              }
-            }
-          },
-          "type": "object",
-          "x-solidcraft-icon": "icons/make-csk-by-dimensions.svg"
-        },
-        "name": "make-csk-by-dimensions",
-        "slots": [
-          {
-            "kind": "menu",
-            "name": "CSK clutch by dimensions"
           }
         ]
       }

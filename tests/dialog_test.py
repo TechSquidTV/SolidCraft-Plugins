@@ -47,8 +47,20 @@ same("a nut alone has no pocket to adjust", NUTS, "make-nut",
 refused("a lock nut comes in no M2", NUTS, "make-nut", {"style": "Nylon-insert lock nut", "size": "M2"})
 built("a plain nut does", NUTS, "make-nut", {"size": "M2", "thread_modeled": False})
 
+same("a listed nut size has no size to type", NUTS, "make-nut",
+     {"size": "M4", "thread_modeled": False}, {"typed_size": "M8x1"})
+built("Custom takes a fine pitch", NUTS, "make-nut",
+      {"size": "Custom", "typed_size": "M8x1", "thread_modeled": False}, lambda r: r["major"] == 8)
+
 same("a fixed-length rail measures its holes from the start", RAILS, "make-extrusion",
-     {"length": 100, "holes": "30"}, {"holes_from": "End"})
+     {"length": 100, "screw_holes": True, "hole_positions": "30"}, {"holes_from": "End"})
+same("a rail with no screw holes has none to place", RAILS, "make-extrusion",
+     {"length": 100}, {"hole_positions": "30", "hole_face": "+X"})
+built("Screw holes shows where to drill them", RAILS, "make-extrusion",
+      {"length": 100, "screw_holes": True, "hole_positions": "30", "hole_face": "+X"},
+      lambda r: r["holes"] == [{"face": "+X", "at": 30.0}])
+reply, why = make(RAILS, "make-extrusion", {"length": 100, "holes": "30"})
+check("the former holes field is refused", reply is None and "not an input" in why, why)
 same("a rail with plain ends has no thread", RAILS, "make-extrusion",
      {"length": 100}, {"thread_modeled": False})
 refused("a V-slot comes in no 4040", RAILS, "make-extrusion", {"slot": "V-slot", "size": "4040", "length": 60})
@@ -62,6 +74,20 @@ built("a run that names no supplier keeps its custom length", INSERTS, "make-ins
 refused("a size with no glue-in hole does not offer one", INSERTS, "make-insert",
         {"size": "M2 × 3", "hole_type": "Glue-in (stepped)"})
 
+same("a bearing found by size has no dimensions to match", BEARINGS, "make-bearing",
+     {"find_by": "Size"}, {"match_bore": 17})
+same("a bearing found by dimensions has no size", BEARINGS, "make-bearing",
+     {"find_by": "Dimensions", "match_width": 7}, {"size": "625"})
+same("a run that doesn't say how finds a bearing by size", BEARINGS, "make-bearing",
+     {"size": "625"}, {"match_width": 7})
+built("a 626 found by dimensions comes open", BEARINGS, "make-bearing",
+      {"find_by": "Dimensions", "match_bore": 6, "closure": "Open"})
+same("a search ignores the sizes of a clutch from scratch", BEARINGS, "make-csk",
+     {"start_from": "Dimensions", "match_bore": 15, "match_width": 11, "narrow_by_outer_keyway": "Enabled"},
+     {"size": "CSK8", "custom_bore": 9, "closure": "Lip seals", "inner_keyway_width": 3})
+same("a clutch from scratch has no preset", BEARINGS, "make-csk",
+     {"start_from": "From scratch", "custom_bore": 13, "custom_diameter": 34, "custom_width": 12},
+     {"size": "CSK15", "match_bore": 15, "inner_keyway_width": 3})
 built("a 626 comes open", BEARINGS, "make-bearing", {"size": "626", "closure": "Open"})
 refused("a 608 does not", BEARINGS, "make-bearing", {"size": "608", "closure": "Open"})
 same("a preset with no outer keyway has no sizes for one", BEARINGS, "make-csk",

@@ -15,7 +15,7 @@ The radial lineup shows the OpenBuilds bearings and the MISUMI open, shielded an
 | Upper | CSK12P reference, two CSK12P copies with a 1.2 mm inner keyway, CSK15PP, CSK15P-2RS |
 | Lower | CSK8PP, CSK10PP, a fully custom outer-keyed part, CSK15P, CSK15-2RS |
 
-The recipe finds CSK15PP with **CSK clutch by dimensions**, a 15 mm bore, an 11 mm width and **Outer keyway** set to **Present**.
+The recipe finds CSK15PP with **CSK clutch** set to start from **Dimensions**, a 15 mm bore, an 11 mm width and **Outer keyway** set to **Present**.
 
 In **CSK clutch**, select CSK12P as the **Starting preset** and set **Inner keyway depth** to 1.2 mm to reproduce the shared override. The reference uses a 1.8 mm depth. The custom part has a 13 mm bore, 34 mm OD, 12 mm width and a 3 mm wide, 1 mm deep outer keyway.
 

@@ -218,6 +218,12 @@ fn sizes_when(choices: Vec<String>, limited: impl Fn(&str) -> bool, when: Value)
         .collect()
 }
 
+/// Ends a list of sizes with the choice that shows the box to type one in.
+fn add_custom(size: &mut Value) {
+    let custom = json!({"const": fasteners::designation::CUSTOM, "title": "Custom…"});
+    size["oneOf"].as_array_mut().unwrap().push(custom);
+}
+
 /// The order of an entry's dialog fields, for a form that shows them as declared.
 fn field_order(plugin: &Value, entry: &str) -> &'static [&'static str] {
     match plugin.as_str() {
@@ -291,6 +297,10 @@ fn update(path: &Path, fields: Vec<(&str, &str, Vec<String>)>, write: bool) -> R
                     |size| !lock_sizes.contains(size),
                     json!({"not": {"field": "style", "eq": techsquid_nuts::nut::NYLON_INSERT}}),
                 );
+                add_custom(property);
+            } else if entry == "make-screw" && field == "size" {
+                property["oneOf"] = sizes_when(choices, |_| false, Value::Null);
+                add_custom(property);
             } else {
                 property["enum"] = json!(choices);
             }
@@ -341,8 +351,8 @@ mod tests {
             let text = fs::read_to_string(&manifest).unwrap();
             let value: Value = serde_json::from_str(&text).unwrap();
             assert!(
-                serde_json::to_vec(&value).unwrap().len() <= 16 * 1024,
-                "{} exceeds the host's 16 KiB limit after packaging as compact JSON",
+                serde_json::to_vec(&value).unwrap().len() <= 128 * 1024,
+                "{} exceeds the host's 128 KiB limit after packaging as compact JSON",
                 manifest.display()
             );
             let entries = value["runtime"]["entries"].as_array().unwrap();

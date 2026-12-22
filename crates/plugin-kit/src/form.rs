@@ -80,7 +80,22 @@ impl Form {
         values.all(|(key, value)| self.shows(key, run) && self.offers(key, value, run))
     }
 
-    /// A field that is hidden or left out matches no value, not even its own default.
+    /// What SolidCraft takes a field to be in `run`: a field left out is its default. The
+    /// plugin guide says one left out matches nothing, which 0.68 doesn't do.
+    fn value(&self, key: &str, run: &Value) -> Option<Value> {
+        if let Some(value) = run.get(key) {
+            return Some(value.clone());
+        }
+        let field = &self.fields()[key];
+        let rules = field[DEFAULTS].as_array().into_iter().flatten();
+        let mut met = rules.filter(|rule| self.holds(&rule["when"], run));
+        met.next()
+            .map(|rule| &rule["value"])
+            .or(field.get("default"))
+            .cloned()
+    }
+
+    /// A hidden field matches no value.
     fn holds(&self, condition: &Value, run: &Value) -> bool {
         let list = |key: &str| condition[key].as_array();
         if let Some(inner) = condition.get("not") {
@@ -93,10 +108,11 @@ impl Form {
             return all.iter().all(|c| self.holds(c, run));
         }
         let field = condition["field"].as_str().expect("a condition's field");
-        let Some(value) = run.get(field).filter(|_| self.shows(field, run)) else {
+        let shown = self.shows(field, run);
+        let Some(value) = self.value(field, run).filter(|_| shown) else {
             return false;
         };
-        condition.get("eq") == Some(value) || list("in").is_some_and(|l| l.contains(value))
+        condition.get("eq") == Some(&value) || list("in").is_some_and(|l| l.contains(&value))
     }
 
     /// `base` with every choice of `keys`, each also left out as a program may.
@@ -121,29 +137,10 @@ impl Form {
     /// What the dialog sends for `chosen` when every other field is left alone: the
     /// defaults of the fields it shows.
     pub fn opened(&self, chosen: &Value) -> Value {
-        let mut run = chosen.clone();
-        for (key, field) in self.fields() {
-            if run.get(key).is_none() && field.get("default").is_some() {
-                run[key] = field["default"].clone();
-            }
-        }
-        for (key, field) in self.fields() {
-            let rules = field[DEFAULTS].as_array().into_iter().flatten();
-            let mut met = rules.filter(|rule| self.holds(&rule["when"], &run));
-            if let Some(rule) = met.next().filter(|_| chosen.get(key).is_none()) {
-                run[key] = rule["value"].clone();
-            }
-        }
-        let hidden: Vec<&String> = self
-            .fields()
-            .keys()
-            .filter(|k| !self.shows(k, &run))
-            .collect();
-        let mut sent = run.clone();
-        for key in hidden {
-            sent.as_object_mut().expect("a run").remove(key);
-        }
-        sent
+        let keys = self.fields().keys().filter(|key| self.shows(key, chosen));
+        keys.filter_map(|key| Some((key.clone(), self.value(key, chosen)?)))
+            .collect::<Map<_, _>>()
+            .into()
     }
 
     /// Panics when a field hidden from one of `runs` would change what the run makes, or a

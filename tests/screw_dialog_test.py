@@ -39,7 +39,7 @@ same("a set screw has no head to set", {"head": "Set screw", "length": 6}, {"hea
 same("a screw with no drive has no drive size", {"drive": "None"}, {"drive_size": "2.5"})
 same("a screw alone has no hole type", {}, {"hole_type": "Tapped"})
 
-# A field left out of a run is not one of the choices that hide another field.
+# A field left out of a run counts as its default, which hides neither of these.
 for name, params, key, value in [
         ("a run that names no head keeps its custom head", {"head_diameter": 7, "head_height": 4}, "head_diameter", 7),
         ("a run that names no drive keeps its drive size", {"drive_size": "2x1.5"}, "hex", None)]:
@@ -47,6 +47,15 @@ for name, params, key, value in [
     plain, _ = make()
     check(name, reply is not None and reply != plain and (value is None or reply.get(key) == value),
           why or str({k: v for k, v in reply.items() if plain.get(k) != v}))
+
+same("a listed size has no size to type", {"size": "M4"}, {"typed_size": "M8x1"})
+reply, why = make(size="Custom", typed_size="M8x1", length=20)
+check("Custom takes a fine pitch", reply is not None and reply["major"] == 8, why)
+for name, params, reason in [
+        ("Custom asks for a size", {"size": "Custom"}, "type a size"),
+        ("the former custom_size is refused", {"custom_size": "M8x1"}, "not an input")]:
+    reply, why = make(**params)
+    check(name, reply is None and reason in why, why)
 
 # A drive with no standard for the head still builds from a typed size.
 reply, why = make(size="M6", head="Hex head", drive="Hex socket", drive_size="3x1")

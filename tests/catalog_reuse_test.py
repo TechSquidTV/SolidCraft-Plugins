@@ -85,7 +85,7 @@ for plugin, entry, params, custom in CASES:
         alias = {'techsquid-screws': 'M3x0.5', 'techsquid-nuts': 'M6x1'}.get(plugin)
         if alias:
             # The host holds Size to the listed ones, so another spelling is a Custom size.
-            aliased = insert(custom_size=alias, thread_modeled=True, **custom)
+            aliased = insert(size='Custom', typed_size=alias, thread_modeled=True, **custom)
             alias_component = definition(aliased['component']['component'])
             alias_metadata = metadata(alias_component['id'])
             check(f'{label}: custom size spelling and detail preserve product and BOM number',
@@ -105,7 +105,7 @@ for plugin, entry, params, custom in CASES:
                   not first_lock['component']['reused'] and second_lock['component']['reused']
                   and not threaded_lock['component']['reused'] and len(lock_rows) == 1
                   and lock_rows[0]['count'] == 3 and len(lock_rows[0]['components']) == 2)
-            extension = insert(**lock, custom_size='M2.5000001', thread_modeled=False)
+            extension = insert(**lock, size='Custom', typed_size='M2.5000001', thread_modeled=False)
             supplier = metadata(definition(extension['component']['component'])['id'])
             check('lock nuts: the M2.5 extension carries its sourced supplier article',
                   extension['standard'] is None and extension['reference'] == 'Bossard BN 637'
@@ -114,14 +114,14 @@ for plugin, entry, params, custom in CASES:
             check('lock nuts: the nominal M2.5 reuses the supplier definition',
                   extension['thread'] == 'M2.5' and insert(**lock, size='M2.5', thread_modeled=False)['component']['reused'])
             for style, near in [('Plain hex', 'M4.9999999'), (lock['style'], 'M5.0000001x0.8')]:
-                first = insert(style=style, custom_size=near)
+                first = insert(style=style, size='Custom', typed_size=near)
                 exact = insert(style=style, size='M5')
                 check(f'{style}: a near-diameter input builds the M5 thread and reuses its definition',
                       first['thread'] == 'M5' and first['major'] == 5 and exact['component']['reused']
                       and first['component']['component'] == exact['component']['component'])
-            width = insert(**lock, custom_size='M5x0.5', custom_width=9, thread_modeled=False)
-            height = insert(**lock, custom_size='M5x0.5', custom_thickness=8, thread_modeled=False)
-            repeat = insert(**lock, custom_size='M5.0000001x0.5', custom_width=9, thread_modeled=False)
+            width = insert(**lock, size='Custom', typed_size='M5x0.5', custom_width=9, thread_modeled=False)
+            height = insert(**lock, size='Custom', typed_size='M5x0.5', custom_thickness=8, thread_modeled=False)
+            repeat = insert(**lock, size='Custom', typed_size='M5.0000001x0.5', custom_width=9, thread_modeled=False)
             check('lock nuts: the near diameter also reuses the custom fine-pitch nut',
                   repeat['component']['reused'] and repeat['component']['component'] == width['component']['component'])
             path = Path(TMP) / 'nuts.csv'

@@ -1732,15 +1732,21 @@ mod tests {
         // The menu row, the dialog title and the status line all use this name.
         assert_eq!(entry["slots"], json!([{"kind": "menu", "name": "Screw"}]));
         let props = &entry["input_schema"]["properties"];
-        let sizes = props["size"]["enum"].as_array().unwrap();
+        let sizes = plugin_kit::form::Form::of(include_str!("../plugin.json"), "make-screw");
+        let sizes = sizes.choices("size");
         assert!(sizes.contains(&props["size"]["default"]));
-        for size in sizes {
-            let p = screw::parse(&json!({"size": size})).unwrap();
+        assert_eq!(sizes.last().unwrap(), "Custom");
+        for size in &sizes {
+            let p = screw::parse(&match size == "Custom" {
+                true => json!({"size": size, "typed_size": "M8x1"}),
+                false => json!({"size": size}),
+            })
+            .unwrap();
             assert!(p.resolved.major.is_some(), "{size}");
         }
         assert!(props.get("point").is_none());
         assert!(props.get("placement").is_some());
-        assert!(props.get("custom_size").is_some());
+        assert!(props.get("typed_size").is_some());
         // One box sizes whichever drive is chosen.
         assert!(props.get("drive_size").is_some());
         for old in ["torx", "slot", "phillips", "hex"] {
@@ -1777,6 +1783,7 @@ mod tests {
             "thread_modeled" => vec![json!(false)],
             "head_diameter" | "head_height" => vec![json!(9.0), json!(7.0)],
             "thread_length" => vec![json!(5.0), json!(7.0)],
+            "typed_size" => vec![json!("M8x1"), json!("M7")],
             other => panic!("{other} is hidden but has no values here"),
         };
         // A hole alone keeps its unused drive, tip and thread settings, so only the hole
@@ -1803,13 +1810,15 @@ mod tests {
                 "hole_type",
                 "thread_length",
                 "thread_modeled",
-                "tip"
+                "tip",
+                "typed_size"
             ]
         );
         assert_eq!(
             Vec::from_iter(seen.withheld),
             ["hole_type: \"Clearance, head recessed\""]
         );
+        assert!(form.shows("typed_size", &json!({"size": "Custom"})));
     }
 
     #[test]
@@ -2047,7 +2056,7 @@ mod tests {
     #[test]
     fn a_tapped_hole_takes_the_thread_of_the_screw() {
         let (_, calls) = on_plate(
-            json!({"size": "M4", "custom_size": "M8x1", "length": 20, "create": "Hole only",
+            json!({"size": "Custom", "typed_size": "M8x1", "length": 20, "create": "Hole only",
                 "hole_type": screw::TAPPED, "thread_modeled": true}),
             json!(["Plate"]),
         );
@@ -2127,10 +2136,9 @@ mod tests {
     }
 
     #[test]
-    fn a_custom_size_replaces_the_listed_one() {
+    fn custom_takes_any_typed_size() {
         let (summary, calls) = commands(json!({
-            "size": "M4",
-            "custom_size": "M8x1",
+            "size": "Custom", "typed_size": "M8x1",
             "length": 20,
         }));
         assert_eq!(args(&calls, "solid.thread")["designation"], "M8x1");
@@ -2273,7 +2281,7 @@ mod tests {
             "Screw M5 x 20 button"
         );
         assert_eq!(
-            base(json!({"custom_size": "M8x1", "length": 25, "head": "Hex head"})),
+            base(json!({"size": "Custom", "typed_size": "M8x1", "length": 25, "head": "Hex head"})),
             "Screw M8x1 x 25 hex"
         );
         assert_eq!(

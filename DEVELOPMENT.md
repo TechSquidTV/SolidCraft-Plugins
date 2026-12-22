@@ -25,7 +25,7 @@ A draft can also be prepared from a pushed release branch before its tag exists.
 
 Threads themselves are a host command. `solid.thread` cuts or annotates a cylindrical face from a designation such as `M6` or `M8x1`. The screw plugin places the screw and passes that designation through. The insert and nut plugins use `solid.hole` for the bore. Each plugin does the fastener geometry, and the host owns the thread form.
 
-The three fastener plugins share field names (`size`, `custom_size`, `create`, `placement`, `thread_modeled`) and a naming scheme for bodies: the kind of part, then its size, as in `Screw M3 x 12 socket`.
+The three fastener plugins share field names (`size`, `typed_size`, `create`, `placement`, `thread_modeled`) and a naming scheme for bodies: the kind of part, then its size, as in `Screw M3 x 12 socket`.
 
 ## Extrusions
 
@@ -87,7 +87,7 @@ tables from the same data, including the Bearings README and reference table.
 Run `cargo run -p catalog-tool -- --write` after changing them;
 `./build.sh` runs `--check` and refuses drift. Workflow controls remain hand-authored.
 Source manifests stay formatted for review; `build.sh` writes compact UTF-8 JSON
-to each package and enforces the host's 16 KiB limit on those bytes. All fields,
+to each package and enforces the host's 128 KiB limit on those bytes. All fields,
 choices and help text are preserved. The guest reads the same source content;
 `tests/cli_test.py` checks that the packaged JSON equals it and fits the limit.
 

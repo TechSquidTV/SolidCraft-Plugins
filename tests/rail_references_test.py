@@ -25,7 +25,7 @@ def cylinders(reply, radius):
 
 def case(face, slot="T-slot", size="2020", rotated=False, tapped=False):
     label = f"{slot} {size} {face}" + (" rotated copies" if rotated else "") + (" tapped" if tapped else "")
-    params = dict(slot=slot, size=size, length=100, holes="25,75", hole_face=face)
+    params = dict(slot=slot, size=size, length=100, screw_holes=True, hole_positions="25,75", hole_face=face)
     before = []
     if tapped:
         params["end_taps"] = "Start"

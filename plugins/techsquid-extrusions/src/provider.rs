@@ -257,7 +257,7 @@ mod tests {
                     let c: RailConfiguration = serde_json::from_value(value.clone())
                         .map_err(|e| CatalogError::new("configuration", e.to_string()))?;
                     let params = json!({"slot":slot.name,"size":size,"length":c.length,"end_taps":c.end_taps.label(),
-                        "holes":c.holes,"thread_modeled":c.detail.modeled()});
+                        "screw_holes":!c.holes.trim().is_empty(),"hole_positions":c.holes,"thread_modeled":c.detail.modeled()});
                     let p =
                         rail::parse(&params).map_err(|e| CatalogError::new(e.field, e.reason))?;
                     description

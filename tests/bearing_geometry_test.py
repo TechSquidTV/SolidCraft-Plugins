@@ -163,28 +163,29 @@ for size, closure, designation, donor, donor_id in [
 with Headless() as host:
     path = package('techsquid-bearings')
     approval = host.command('plugin.inspect', path=path)['approval']
-    def select(params, entry='make-bearing', allow_error=False):
-        result = host.command('plugin.run', path=path, approval=approval, entry=entry,
+    def select(params, allow_error=False):
+        result = host.command('plugin.run', path=path, approval=approval, entry='make-bearing',
                               params=params, allow_error=allow_error)
         return result.get('result', result)
 
     default = select({})
     check('untouched dialog builds the measured B608ZZ',default['component']['component'] == 'Bearing B608ZZ')
     before = host.command('document.inspect', measure=False)
-    search = 'make-bearing-by-dimensions'
-    for entry, params, reasons in [
-        (search, {'match_bore':17}, ['6003 (17 × 35 × 10 mm)', '6203 (17 × 40 × 12 mm)', 'outside diameter']),
-        (search, {'match_bore':17,'match_diameter':41}, ['no bearing matches']),
-        (search, {}, ['enter at least one']),
-        (search, {'match_diameter':40,'closure':'Sealed'}, ['unsupported field']),
-        ('make-bearing', {'size':'608','closure':'Open'}, ['not an available choice']),
-        ('make-bearing', {'size':'B6203ZZ'}, ['must be one of']),
-        ('make-bearing', {'size':'By dimensions'}, ['must be one of']),
+    search = {'find_by':'Dimensions'}
+    for params, reasons in [
+        ({**search, 'match_bore':17}, ['6003 (17 × 35 × 10 mm)', '6203 (17 × 40 × 12 mm)', 'outside diameter']),
+        ({**search, 'match_bore':17,'match_diameter':41}, ['no bearing matches']),
+        ({**search, 'match_bore':17,'closure':'Open'}, ['Closure', '626']),
+        (search, ['enter at least one']),
+        ({**search, 'match_diameter':40,'narrow_by_closure':'Sealed'}, ['unsupported field']),
+        ({'size':'608','closure':'Open'}, ['not an available choice']),
+        ({'size':'B6203ZZ'}, ['must be one of']),
+        ({'size':'By dimensions'}, ['must be one of']),
     ]:
-        error = select(params, entry, allow_error=True).get('error','')
-        check(f'{entry} {params} explains refusal without editing',all(reason in error for reason in reasons)
+        error = select(params, allow_error=True).get('error','')
+        check(f'{params} explains refusal without editing',all(reason in error for reason in reasons)
               and host.command('document.inspect',measure=False) == before,error)
-    found = select({'match_diameter':40,'narrow_by_closure':'Sealed'}, search)
+    found = select({**search, 'match_diameter':40,'closure':'Sealed'})
     name = found['component']['component']
     saved = str(Path(TMP)/'estimated-bearing.json')
     host.command('file.save_as',path=saved)
@@ -199,8 +200,8 @@ with Headless() as host:
 with Headless(plugins_dir=Path(ROOT)/'dist') as host:
     for field in ('match_bore', 'match_diameter', 'match_width'):
         for invalid in (0, 1001):
-            error = host.tool('techsquid-bearings.make-bearing-by-dimensions',
-                              {field:invalid}, allow_error=True).get('error', '')
+            error = host.tool('techsquid-bearings.make-bearing',
+                              {'find_by':'Dimensions', field:invalid}, allow_error=True).get('error', '')
             check(f'By dimensions rejects {field}={invalid}', bool(error), error)
 
 finish()

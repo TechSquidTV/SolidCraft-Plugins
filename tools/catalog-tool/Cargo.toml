@@ -10,9 +10,11 @@ description = "Check and generate catalog-owned plugin manifest fields"
 plugin-kit.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+techsquid-extrusions = { path = "../../plugins/techsquid-extrusions" }
 techsquid-inserts = { path = "../../plugins/techsquid-inserts" }
 techsquid-nuts = { path = "../../plugins/techsquid-nuts" }
 techsquid-screws = { path = "../../plugins/techsquid-screws" }
+techsquid-v-wheels = { path = "../../plugins/techsquid-v-wheels" }
 fasteners.workspace = true
 bearings.workspace = true
 wheels.workspace = true

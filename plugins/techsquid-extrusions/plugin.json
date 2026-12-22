@@ -4,6 +4,7 @@
   ],
   "description": "MISUMI 5 series T-slot and OpenBuilds V-slot rails, with slot nuts. Place fixed-length components on points, or build independent rails along straight sketch lines.",
   "id": "techsquid-extrusions",
+  "min_host_version": "0.51.0",
   "name": "Extrusions",
   "runtime": {
     "commands": [
@@ -54,54 +55,6 @@
         "effect": "edit",
         "input_schema": {
           "properties": {
-            "end_taps": {
-              "default": "None",
-              "description": "Tap every bore of the chosen end M5, 12 mm deep. Start is the placement point for fixed-length rails, or the source line’s start for sketch-driven rails.",
-              "enum": [
-                "None",
-                "Start",
-                "End",
-                "Both"
-              ],
-              "title": "Tapped ends",
-              "type": "string"
-            },
-            "hole_face": {
-              "default": "+Y",
-              "description": "The face the screws go in from, for the holes that name none: +Y and -Y are the two ends of the section's height, +X and -X of its width. A face with two slots gets a hole in each.",
-              "enum": [
-                "+Y",
-                "-Y",
-                "+X",
-                "-X"
-              ],
-              "title": "Hole face",
-              "type": "string"
-            },
-            "holes": {
-              "description": "Optional M5 screw-hole distances in mm, such as 10, 290. Measured from Start, or in Sketch driven mode from the end chosen in Measure holes from. Each cuts a 9.5 mm access hole and a 5.5 mm clearance hole. A face name applies to following distances: +X 10, 290 -Y 150.",
-              "title": "Screw holes",
-              "type": "string"
-            },
-            "holes_from": {
-              "default": "Start",
-              "description": "Used in Sketch driven mode: measure screw-hole distances from this end of each path line. The offsets follow later length changes.",
-              "enum": [
-                "Start",
-                "End"
-              ],
-              "title": "Measure holes from",
-              "type": "string"
-            },
-            "length": {
-              "default": 500,
-              "description": "Used in Fixed length mode. Sketch driven rails take their lengths from the path lines.",
-              "exclusiveMinimum": 0,
-              "maximum": 6000,
-              "title": "Length",
-              "type": "number",
-              "unit": "mm"
-            },
             "mode": {
               "default": "Fixed length",
               "description": "Fixed length places shared components on points. Sketch driven creates an independent rail on each chosen straight sketch line; edit the path to change the rails.",
@@ -111,6 +64,59 @@
               ],
               "title": "Mode",
               "type": "string"
+            },
+            "slot": {
+              "default": "T-slot",
+              "description": "T-slot is the MISUMI 5 series rail (HFS5, NFS5) with a 6 mm slot. V-slot is the OpenBuilds rail, whose slot faces are chamfered for wheels.",
+              "enum": [
+                "T-slot",
+                "V-slot"
+              ],
+              "title": "Slot",
+              "type": "string"
+            },
+            "size": {
+              "default": "2020",
+              "description": "Width and height in tens of millimetres: 2040 is 20 mm along the sketch X and 40 mm along Y. A V-slot comes as 2020 to 2080.",
+              "oneOf": [
+                {
+                  "const": "2020"
+                },
+                {
+                  "const": "2040"
+                },
+                {
+                  "const": "2060"
+                },
+                {
+                  "const": "2080"
+                },
+                {
+                  "const": "4040",
+                  "x-solidcraft-when": {
+                    "not": {
+                      "eq": "V-slot",
+                      "field": "slot"
+                    }
+                  }
+                }
+              ],
+              "title": "Size",
+              "type": "string"
+            },
+            "length": {
+              "default": 500,
+              "exclusiveMinimum": 0,
+              "maximum": 6000,
+              "title": "Length",
+              "type": "number",
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "eq": "Sketch driven",
+                  "field": "mode"
+                }
+              }
             },
             "placement": {
               "description": "Picked in the view. Fixed length: the sketch points or circles each rail starts on, a circle or its inside meaning its centre; with nothing picked, one rail stands on the origin. Sketch driven: 1 to 16 straight lines in one sketch, each a rail; machining may need smaller batches.",
@@ -126,44 +132,91 @@
                 "version": 1
               }
             },
-            "size": {
-              "default": "2020",
-              "description": "Width and height in tens of millimetres: 2040 is 20 mm along the sketch X and 40 mm along Y. A V-slot comes as 2020 to 2080.",
+            "end_taps": {
+              "default": "None",
+              "description": "Tap every bore of the chosen end M5, 12 mm deep. Start is the placement point for fixed-length rails, or the source line’s start for sketch-driven rails.",
               "enum": [
-                "2020",
-                "2040",
-                "2060",
-                "2080",
-                "4040"
+                "None",
+                "Start",
+                "End",
+                "Both"
               ],
-              "title": "Size",
-              "type": "string"
-            },
-            "slot": {
-              "default": "T-slot",
-              "description": "T-slot is the MISUMI 5 series rail (HFS5, NFS5) with a 6 mm slot. V-slot is the OpenBuilds rail, whose slot faces are chamfered for wheels.",
-              "enum": [
-                "T-slot",
-                "V-slot"
-              ],
-              "title": "Slot",
+              "title": "Tapped ends",
               "type": "string"
             },
             "thread_modeled": {
               "default": true,
-              "description": "Cut actual threads instead of cosmetic threads. Sketch-driven runs allow at most four modeled taps across all rails.",
+              "description": "Cut actual threads instead of cosmetic threads. A run has time for four, so this starts off for both ends of a 2060, 2080 or 4040; sketch-driven rails count together.",
               "title": "Modeled thread",
-              "type": "boolean"
+              "type": "boolean",
+              "x-solidcraft-defaults": [
+                {
+                  "value": false,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "Both",
+                        "field": "end_taps"
+                      },
+                      {
+                        "field": "size",
+                        "in": [
+                          "2060",
+                          "2080",
+                          "4040"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ],
+              "x-solidcraft-visible-when": {
+                "field": "end_taps",
+                "in": [
+                  "Start",
+                  "End",
+                  "Both"
+                ]
+              }
+            },
+            "holes": {
+              "description": "Optional M5 screw-hole distances in mm, such as 10, 290. Measured from Start, or in Sketch driven mode from the end chosen in Measure holes from. Each cuts a 9.5 mm access hole and a 5.5 mm clearance hole. A face name applies to following distances: +X 10, 290 -Y 150.",
+              "title": "Screw holes",
+              "type": "string",
+              "x-solidcraft-section": "Screw holes",
+              "x-solidcraft-section-open": false
+            },
+            "hole_face": {
+              "default": "+Y",
+              "description": "The face the screws go in from, for the holes that name none: +Y and -Y are the two ends of the section's height, +X and -X of its width. A face with two slots gets a hole in each.",
+              "enum": [
+                "+Y",
+                "-Y",
+                "+X",
+                "-X"
+              ],
+              "title": "Hole face",
+              "type": "string"
+            },
+            "holes_from": {
+              "default": "Start",
+              "description": "Measure screw-hole distances from this end of each path line. The offsets follow later length changes.",
+              "enum": [
+                "Start",
+                "End"
+              ],
+              "title": "Measure holes from",
+              "type": "string",
+              "x-solidcraft-visible-when": {
+                "eq": "Sketch driven",
+                "field": "mode"
+              }
             }
           },
-          "required": [
-            "mode",
-            "slot",
-            "size",
-            "length"
-          ],
           "type": "object",
-          "x-solidcraft-icon": "icons/make-extrusion.svg"
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-icon": "icons/make-extrusion.svg",
+          "x-solidcraft-sections": "collapsible"
         },
         "name": "make-extrusion",
         "slots": [

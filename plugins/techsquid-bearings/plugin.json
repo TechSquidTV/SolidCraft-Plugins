@@ -4,6 +4,7 @@
   ],
   "description": "Insert radial bearings and CSK one-way clutches.",
   "id": "techsquid-bearings",
+  "min_host_version": "0.51.0",
   "name": "Bearings",
   "runtime": {
     "commands": [
@@ -44,39 +45,6 @@
         "input_schema": {
           "additionalProperties": true,
           "properties": {
-            "closure": {
-              "default": "Shielded",
-              "oneOf": [
-                {
-                  "const": "Shielded",
-                  "title": "Shielded"
-                },
-                {
-                  "const": "Sealed",
-                  "title": "Sealed"
-                },
-                {
-                  "const": "Open",
-                  "title": "Open (626 only)"
-                }
-              ],
-              "title": "Closure",
-              "type": "string"
-            },
-            "placement": {
-              "description": "Pick sketch points, circles or circle interiors. With none selected, place one at the origin.",
-              "maxItems": 32,
-              "title": "Placement",
-              "type": "array",
-              "x-solidcraft-selection": {
-                "accept": [
-                  "profile",
-                  "sketch_point",
-                  "sketch_curve"
-                ],
-                "version": 1
-              }
-            },
             "size": {
               "default": "608",
               "oneOf": [
@@ -139,148 +107,26 @@
               ],
               "title": "Size",
               "type": "string"
-            }
-          },
-          "required": [
-            "size",
-            "closure"
-          ],
-          "type": "object",
-          "x-solidcraft-icon": "icons/make-bearing.svg"
-        },
-        "name": "make-bearing",
-        "slots": [
-          {
-            "kind": "menu",
-            "name": "Bearing"
-          }
-        ]
-      },
-      {
-        "effect": "edit",
-        "input_schema": {
-          "additionalProperties": true,
-          "properties": {
+            },
             "closure": {
-              "default": "Preset",
-              "description": "Use the starting preset’s closure or choose an override. Overrides keep the current dimensions. From scratch uses dust covers by default.",
+              "default": "Shielded",
               "oneOf": [
                 {
-                  "const": "Preset",
-                  "title": "Use starting preset"
+                  "const": "Shielded"
                 },
                 {
-                  "const": "Dust covers"
+                  "const": "Sealed"
                 },
                 {
-                  "const": "Lip seals"
-                },
-                {
-                  "const": "Single lip seal"
+                  "const": "Open",
+                  "x-solidcraft-when": {
+                    "eq": "626",
+                    "field": "size"
+                  }
                 }
               ],
               "title": "Closure",
               "type": "string"
-            },
-            "custom_bore": {
-              "description": "Leave blank to use the preset. From scratch requires all three dimensions.",
-              "exclusiveMinimum": 0,
-              "maximum": 1000.0,
-              "title": "Bore",
-              "type": "number",
-              "unit": "mm"
-            },
-            "custom_diameter": {
-              "description": "Leave blank to use the preset. From scratch requires all three dimensions.",
-              "exclusiveMinimum": 0,
-              "maximum": 1000.0,
-              "title": "Outside diameter",
-              "type": "number",
-              "unit": "mm"
-            },
-            "custom_width": {
-              "description": "Leave blank to use the preset. From scratch requires all three dimensions.",
-              "exclusiveMinimum": 0,
-              "maximum": 1000.0,
-              "title": "Width",
-              "type": "number",
-              "unit": "mm"
-            },
-            "inner_keyway": {
-              "default": "Preset",
-              "description": "Use the starting preset’s keyway or choose an override. To remove a keyway, choose None and clear its angle, depth and width.",
-              "oneOf": [
-                {
-                  "const": "Preset",
-                  "title": "Use starting preset"
-                },
-                {
-                  "const": "Enabled"
-                },
-                {
-                  "const": "None"
-                }
-              ],
-              "title": "Inner keyway",
-              "type": "string"
-            },
-            "inner_keyway_angle": {
-              "description": "Counterclockwise from local +Y viewed from +Z. A new keyway starts at 0°.",
-              "title": "Inner keyway angle",
-              "type": "number",
-              "unit": "deg"
-            },
-            "inner_keyway_depth": {
-              "description": "Leave blank to use the preset. A new keyway needs both width and depth.",
-              "exclusiveMinimum": 0,
-              "title": "Inner keyway depth",
-              "type": "number",
-              "unit": "mm"
-            },
-            "inner_keyway_width": {
-              "description": "Leave blank to use the preset. A new keyway needs both width and depth.",
-              "exclusiveMinimum": 0,
-              "title": "Inner keyway width",
-              "type": "number",
-              "unit": "mm"
-            },
-            "outer_keyway": {
-              "default": "Preset",
-              "description": "Use the starting preset’s keyway or choose an override. To remove a keyway, choose None and clear its angle, depth and width.",
-              "oneOf": [
-                {
-                  "const": "Preset",
-                  "title": "Use starting preset"
-                },
-                {
-                  "const": "Enabled"
-                },
-                {
-                  "const": "None"
-                }
-              ],
-              "title": "Outer keyway",
-              "type": "string"
-            },
-            "outer_keyway_angle": {
-              "description": "Counterclockwise from local +Y viewed from +Z. A new keyway starts at 180°.",
-              "title": "Outer keyway angle",
-              "type": "number",
-              "unit": "deg"
-            },
-            "outer_keyway_depth": {
-              "description": "Leave blank to use the preset. A new keyway needs both width and depth.",
-              "exclusiveMinimum": 0,
-              "title": "Outer keyway depth",
-              "type": "number",
-              "unit": "mm"
-            },
-            "outer_keyway_width": {
-              "description": "Leave blank to use the preset. A new keyway needs both width and depth.",
-              "exclusiveMinimum": 0,
-              "title": "Outer keyway width",
-              "type": "number",
-              "unit": "mm"
             },
             "placement": {
               "description": "Pick sketch points, circles or circle interiors. With none selected, place one at the origin.",
@@ -295,7 +141,26 @@
                 ],
                 "version": 1
               }
-            },
+            }
+          },
+          "type": "object",
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-icon": "icons/make-bearing.svg",
+          "x-solidcraft-sections": "collapsible"
+        },
+        "name": "make-bearing",
+        "slots": [
+          {
+            "kind": "menu",
+            "name": "Bearing"
+          }
+        ]
+      },
+      {
+        "effect": "edit",
+        "input_schema": {
+          "additionalProperties": true,
+          "properties": {
             "size": {
               "default": "CSK12P",
               "oneOf": [
@@ -526,13 +391,477 @@
               ],
               "title": "Starting preset",
               "type": "string"
+            },
+            "closure": {
+              "default": "Preset",
+              "description": "Use the starting preset’s closure or choose an override. Overrides keep the current dimensions. From scratch uses dust covers by default.",
+              "oneOf": [
+                {
+                  "const": "Preset",
+                  "title": "Use starting preset"
+                },
+                {
+                  "const": "Dust covers"
+                },
+                {
+                  "const": "Lip seals"
+                },
+                {
+                  "const": "Single lip seal"
+                }
+              ],
+              "title": "Closure",
+              "type": "string"
+            },
+            "placement": {
+              "description": "Pick sketch points, circles or circle interiors. With none selected, place one at the origin.",
+              "maxItems": 32,
+              "title": "Placement",
+              "type": "array",
+              "x-solidcraft-selection": {
+                "accept": [
+                  "profile",
+                  "sketch_point",
+                  "sketch_curve"
+                ],
+                "version": 1
+              }
+            },
+            "custom_bore": {
+              "description": "Leave blank to use the preset. From scratch requires all three dimensions.",
+              "exclusiveMinimum": 0,
+              "maximum": 1000.0,
+              "title": "Bore",
+              "type": "number",
+              "unit": "mm",
+              "x-solidcraft-section": "Dimensions"
+            },
+            "custom_diameter": {
+              "description": "Leave blank to use the preset. From scratch requires all three dimensions.",
+              "exclusiveMinimum": 0,
+              "maximum": 1000.0,
+              "title": "Outside diameter",
+              "type": "number",
+              "unit": "mm"
+            },
+            "custom_width": {
+              "description": "Leave blank to use the preset. From scratch requires all three dimensions.",
+              "exclusiveMinimum": 0,
+              "maximum": 1000.0,
+              "title": "Width",
+              "type": "number",
+              "unit": "mm"
+            },
+            "inner_keyway": {
+              "default": "Preset",
+              "description": "Use the starting preset’s keyway or choose an override. None removes it.",
+              "oneOf": [
+                {
+                  "const": "Preset",
+                  "title": "Use starting preset"
+                },
+                {
+                  "const": "Enabled"
+                },
+                {
+                  "const": "None"
+                }
+              ],
+              "title": "Inner keyway",
+              "type": "string",
+              "x-solidcraft-section": "Keyways",
+              "x-solidcraft-section-open": false
+            },
+            "inner_keyway_width": {
+              "description": "Leave blank to use the preset. A new keyway needs both width and depth.",
+              "exclusiveMinimum": 0,
+              "title": "Inner keyway width",
+              "type": "number",
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "any": [
+                    {
+                      "eq": "None",
+                      "field": "inner_keyway"
+                    },
+                    {
+                      "all": [
+                        {
+                          "not": {
+                            "eq": "Enabled",
+                            "field": "inner_keyway"
+                          }
+                        },
+                        {
+                          "field": "size",
+                          "in": [
+                            "From scratch",
+                            "CSK8",
+                            "CSK8-2RS",
+                            "CSK10",
+                            "CSK12",
+                            "CSK12-2RS",
+                            "CSK15",
+                            "CSK15-2RS",
+                            "CSK17",
+                            "CSK17-2RS",
+                            "CSK20",
+                            "CSK20-2RS",
+                            "CSK25",
+                            "CSK25-2RS",
+                            "CSK30",
+                            "CSK30-2RS",
+                            "CSK35",
+                            "CSK35-2RS",
+                            "CSK40",
+                            "CSK40-2RS"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "inner_keyway_depth": {
+              "description": "Leave blank to use the preset. A new keyway needs both width and depth.",
+              "exclusiveMinimum": 0,
+              "title": "Inner keyway depth",
+              "type": "number",
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "any": [
+                    {
+                      "eq": "None",
+                      "field": "inner_keyway"
+                    },
+                    {
+                      "all": [
+                        {
+                          "not": {
+                            "eq": "Enabled",
+                            "field": "inner_keyway"
+                          }
+                        },
+                        {
+                          "field": "size",
+                          "in": [
+                            "From scratch",
+                            "CSK8",
+                            "CSK8-2RS",
+                            "CSK10",
+                            "CSK12",
+                            "CSK12-2RS",
+                            "CSK15",
+                            "CSK15-2RS",
+                            "CSK17",
+                            "CSK17-2RS",
+                            "CSK20",
+                            "CSK20-2RS",
+                            "CSK25",
+                            "CSK25-2RS",
+                            "CSK30",
+                            "CSK30-2RS",
+                            "CSK35",
+                            "CSK35-2RS",
+                            "CSK40",
+                            "CSK40-2RS"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "inner_keyway_angle": {
+              "description": "Counterclockwise from local +Y viewed from +Z. A new keyway starts at 0°.",
+              "title": "Inner keyway angle",
+              "type": "number",
+              "unit": "deg",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "any": [
+                    {
+                      "eq": "None",
+                      "field": "inner_keyway"
+                    },
+                    {
+                      "all": [
+                        {
+                          "not": {
+                            "eq": "Enabled",
+                            "field": "inner_keyway"
+                          }
+                        },
+                        {
+                          "field": "size",
+                          "in": [
+                            "From scratch",
+                            "CSK8",
+                            "CSK8-2RS",
+                            "CSK10",
+                            "CSK12",
+                            "CSK12-2RS",
+                            "CSK15",
+                            "CSK15-2RS",
+                            "CSK17",
+                            "CSK17-2RS",
+                            "CSK20",
+                            "CSK20-2RS",
+                            "CSK25",
+                            "CSK25-2RS",
+                            "CSK30",
+                            "CSK30-2RS",
+                            "CSK35",
+                            "CSK35-2RS",
+                            "CSK40",
+                            "CSK40-2RS"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "outer_keyway": {
+              "default": "Preset",
+              "description": "Use the starting preset’s keyway or choose an override. None removes it.",
+              "oneOf": [
+                {
+                  "const": "Preset",
+                  "title": "Use starting preset"
+                },
+                {
+                  "const": "Enabled"
+                },
+                {
+                  "const": "None"
+                }
+              ],
+              "title": "Outer keyway",
+              "type": "string"
+            },
+            "outer_keyway_width": {
+              "description": "Leave blank to use the preset. A new keyway needs both width and depth.",
+              "exclusiveMinimum": 0,
+              "title": "Outer keyway width",
+              "type": "number",
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "any": [
+                    {
+                      "eq": "None",
+                      "field": "outer_keyway"
+                    },
+                    {
+                      "all": [
+                        {
+                          "not": {
+                            "eq": "Enabled",
+                            "field": "outer_keyway"
+                          }
+                        },
+                        {
+                          "field": "size",
+                          "in": [
+                            "From scratch",
+                            "CSK8",
+                            "CSK8P",
+                            "CSK8-2RS",
+                            "CSK8P-2RS",
+                            "CSK10",
+                            "CSK10P",
+                            "CSK12",
+                            "CSK12P",
+                            "CSK12-2RS",
+                            "CSK12P-2RS",
+                            "CSK15",
+                            "CSK15P",
+                            "CSK15-2RS",
+                            "CSK15P-2RS",
+                            "CSK17",
+                            "CSK17P",
+                            "CSK17-2RS",
+                            "CSK17P-2RS",
+                            "CSK20",
+                            "CSK20P",
+                            "CSK20-2RS",
+                            "CSK20P-2RS",
+                            "CSK25",
+                            "CSK25P",
+                            "CSK25-2RS",
+                            "CSK25P-2RS",
+                            "CSK30",
+                            "CSK30P",
+                            "CSK30-2RS",
+                            "CSK30P-2RS",
+                            "CSK35",
+                            "CSK35P",
+                            "CSK35-2RS",
+                            "CSK35P-2RS",
+                            "CSK40",
+                            "CSK40P",
+                            "CSK40-2RS",
+                            "CSK40P-2RS"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "outer_keyway_depth": {
+              "description": "Leave blank to use the preset. A new keyway needs both width and depth.",
+              "exclusiveMinimum": 0,
+              "title": "Outer keyway depth",
+              "type": "number",
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "any": [
+                    {
+                      "eq": "None",
+                      "field": "outer_keyway"
+                    },
+                    {
+                      "all": [
+                        {
+                          "not": {
+                            "eq": "Enabled",
+                            "field": "outer_keyway"
+                          }
+                        },
+                        {
+                          "field": "size",
+                          "in": [
+                            "From scratch",
+                            "CSK8",
+                            "CSK8P",
+                            "CSK8-2RS",
+                            "CSK8P-2RS",
+                            "CSK10",
+                            "CSK10P",
+                            "CSK12",
+                            "CSK12P",
+                            "CSK12-2RS",
+                            "CSK12P-2RS",
+                            "CSK15",
+                            "CSK15P",
+                            "CSK15-2RS",
+                            "CSK15P-2RS",
+                            "CSK17",
+                            "CSK17P",
+                            "CSK17-2RS",
+                            "CSK17P-2RS",
+                            "CSK20",
+                            "CSK20P",
+                            "CSK20-2RS",
+                            "CSK20P-2RS",
+                            "CSK25",
+                            "CSK25P",
+                            "CSK25-2RS",
+                            "CSK25P-2RS",
+                            "CSK30",
+                            "CSK30P",
+                            "CSK30-2RS",
+                            "CSK30P-2RS",
+                            "CSK35",
+                            "CSK35P",
+                            "CSK35-2RS",
+                            "CSK35P-2RS",
+                            "CSK40",
+                            "CSK40P",
+                            "CSK40-2RS",
+                            "CSK40P-2RS"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "outer_keyway_angle": {
+              "description": "Counterclockwise from local +Y viewed from +Z. A new keyway starts at 180°.",
+              "title": "Outer keyway angle",
+              "type": "number",
+              "unit": "deg",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "any": [
+                    {
+                      "eq": "None",
+                      "field": "outer_keyway"
+                    },
+                    {
+                      "all": [
+                        {
+                          "not": {
+                            "eq": "Enabled",
+                            "field": "outer_keyway"
+                          }
+                        },
+                        {
+                          "field": "size",
+                          "in": [
+                            "From scratch",
+                            "CSK8",
+                            "CSK8P",
+                            "CSK8-2RS",
+                            "CSK8P-2RS",
+                            "CSK10",
+                            "CSK10P",
+                            "CSK12",
+                            "CSK12P",
+                            "CSK12-2RS",
+                            "CSK12P-2RS",
+                            "CSK15",
+                            "CSK15P",
+                            "CSK15-2RS",
+                            "CSK15P-2RS",
+                            "CSK17",
+                            "CSK17P",
+                            "CSK17-2RS",
+                            "CSK17P-2RS",
+                            "CSK20",
+                            "CSK20P",
+                            "CSK20-2RS",
+                            "CSK20P-2RS",
+                            "CSK25",
+                            "CSK25P",
+                            "CSK25-2RS",
+                            "CSK25P-2RS",
+                            "CSK30",
+                            "CSK30P",
+                            "CSK30-2RS",
+                            "CSK30P-2RS",
+                            "CSK35",
+                            "CSK35P",
+                            "CSK35-2RS",
+                            "CSK35P-2RS",
+                            "CSK40",
+                            "CSK40P",
+                            "CSK40-2RS",
+                            "CSK40P-2RS"
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
             }
           },
-          "required": [
-            "size"
-          ],
           "type": "object",
-          "x-solidcraft-icon": "icons/make-csk.svg"
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-icon": "icons/make-csk.svg",
+          "x-solidcraft-sections": "collapsible"
         },
         "name": "make-csk",
         "slots": [
@@ -605,7 +934,6 @@
               }
             }
           },
-          "required": [],
           "type": "object",
           "x-solidcraft-icon": "icons/make-bearing-by-dimensions.svg"
         },
@@ -708,7 +1036,6 @@
               }
             }
           },
-          "required": [],
           "type": "object",
           "x-solidcraft-icon": "icons/make-csk-by-dimensions.svg"
         },

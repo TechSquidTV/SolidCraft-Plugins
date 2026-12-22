@@ -4,6 +4,7 @@
   ],
   "description": "Place plain hex nuts or nylon-insert lock nuts, with optional captive pockets and bolt holes. Pick sketch points or circles, or place a loose nut at the origin.",
   "id": "techsquid-nuts",
+  "min_host_version": "0.51.0",
   "name": "Hex nuts",
   "runtime": {
     "commands": [
@@ -58,72 +59,37 @@
         "effect": "edit",
         "input_schema": {
           "properties": {
-            "create": {
-              "default": "Nut only",
-              "description": "Nut only builds the nut, on the origin when nothing is selected. Nut and pocket also cuts a hexagonal pocket in the part under each selected point, with a clearance hole for the bolt, and sets the nut in it flush. Pocket only cuts without a nut.",
+            "style": {
+              "default": "Plain hex",
+              "description": "Plain ISO 4032 hexagon nut or a thin DIN 985 nylon-insert lock nut. The nylon collar faces away from the seating surface.",
               "enum": [
-                "Nut only",
-                "Nut and pocket",
-                "Pocket only"
+                "Plain hex",
+                "Nylon-insert lock nut"
               ],
-              "title": "Create",
+              "title": "Nut style",
               "type": "string"
-            },
-            "custom_size": {
-              "description": "Optional metric thread, including a fine pitch such as M8x1. A lock nut requires a listed nominal diameter.",
-              "title": "Custom size",
-              "type": "string"
-            },
-            "custom_thickness": {
-              "description": "Optional overall height, including the collar on a lock nut. Leave empty for the selected standard.",
-              "maximum": 1000,
-              "minimum": 0.1,
-              "title": "Custom thickness",
-              "type": "number",
-              "unit": "mm"
-            },
-            "custom_width": {
-              "description": "Optional width across the flats. Leave empty for the selected standard.",
-              "maximum": 1000,
-              "minimum": 0.1,
-              "title": "Custom width",
-              "type": "number",
-              "unit": "mm"
-            },
-            "placement": {
-              "description": "The sketch points or circles to put a nut on, picked in the view. Click a circle or inside it for its centre. Each gets a nut, and its pocket if Create says so. With nothing picked, one nut sits on the origin.",
-              "maxItems": 32,
-              "title": "Placement",
-              "type": "array",
-              "x-solidcraft-selection": {
-                "accept": [
-                  "profile",
-                  "sketch_point",
-                  "sketch_curve"
-                ],
-                "version": 1
-              }
-            },
-            "pocket_adjust": {
-              "default": 0.2,
-              "description": "Used when Create cuts a pocket. Gap between each flat of the nut and the pocket. Printed pockets come out small: raise this until the nut drops in.",
-              "maximum": 1,
-              "minimum": 0,
-              "title": "Pocket adjustment",
-              "type": "number",
-              "unit": "mm"
             },
             "size": {
               "default": "M3",
-              "description": "Choose a coarse metric thread. Sizes marked ‘plain hex only’ require that style. Other sizes also fit nylon-insert lock nuts.",
+              "description": "The metric thread, with the coarse pitch. A nylon-insert lock nut lists only the sizes it comes in. For any other thread, such as a fine pitch, fill in Custom size under Custom sizes.",
               "oneOf": [
                 {
                   "const": "M1.6",
-                  "title": "M1.6 (plain hex only)"
+                  "x-solidcraft-when": {
+                    "not": {
+                      "eq": "Nylon-insert lock nut",
+                      "field": "style"
+                    }
+                  }
                 },
                 {
                   "const": "M2",
-                  "title": "M2 (plain hex only)"
+                  "x-solidcraft-when": {
+                    "not": {
+                      "eq": "Nylon-insert lock nut",
+                      "field": "style"
+                    }
+                  }
                 },
                 {
                   "const": "M2.5"
@@ -133,7 +99,12 @@
                 },
                 {
                   "const": "M3.5",
-                  "title": "M3.5 (plain hex only)"
+                  "x-solidcraft-when": {
+                    "not": {
+                      "eq": "Nylon-insert lock nut",
+                      "field": "style"
+                    }
+                  }
                 },
                 {
                   "const": "M4"
@@ -179,73 +150,188 @@
                 },
                 {
                   "const": "M33",
-                  "title": "M33 (plain hex only)"
+                  "x-solidcraft-when": {
+                    "not": {
+                      "eq": "Nylon-insert lock nut",
+                      "field": "style"
+                    }
+                  }
                 },
                 {
                   "const": "M36",
-                  "title": "M36 (plain hex only)"
+                  "x-solidcraft-when": {
+                    "not": {
+                      "eq": "Nylon-insert lock nut",
+                      "field": "style"
+                    }
+                  }
                 },
                 {
                   "const": "M39",
-                  "title": "M39 (plain hex only)"
+                  "x-solidcraft-when": {
+                    "not": {
+                      "eq": "Nylon-insert lock nut",
+                      "field": "style"
+                    }
+                  }
                 },
                 {
                   "const": "M42",
-                  "title": "M42 (plain hex only)"
+                  "x-solidcraft-when": {
+                    "not": {
+                      "eq": "Nylon-insert lock nut",
+                      "field": "style"
+                    }
+                  }
                 },
                 {
                   "const": "M45",
-                  "title": "M45 (plain hex only)"
+                  "x-solidcraft-when": {
+                    "not": {
+                      "eq": "Nylon-insert lock nut",
+                      "field": "style"
+                    }
+                  }
                 },
                 {
                   "const": "M48",
-                  "title": "M48 (plain hex only)"
+                  "x-solidcraft-when": {
+                    "not": {
+                      "eq": "Nylon-insert lock nut",
+                      "field": "style"
+                    }
+                  }
                 },
                 {
                   "const": "M52",
-                  "title": "M52 (plain hex only)"
+                  "x-solidcraft-when": {
+                    "not": {
+                      "eq": "Nylon-insert lock nut",
+                      "field": "style"
+                    }
+                  }
                 },
                 {
                   "const": "M56",
-                  "title": "M56 (plain hex only)"
+                  "x-solidcraft-when": {
+                    "not": {
+                      "eq": "Nylon-insert lock nut",
+                      "field": "style"
+                    }
+                  }
                 },
                 {
                   "const": "M60",
-                  "title": "M60 (plain hex only)"
+                  "x-solidcraft-when": {
+                    "not": {
+                      "eq": "Nylon-insert lock nut",
+                      "field": "style"
+                    }
+                  }
                 },
                 {
                   "const": "M64",
-                  "title": "M64 (plain hex only)"
+                  "x-solidcraft-when": {
+                    "not": {
+                      "eq": "Nylon-insert lock nut",
+                      "field": "style"
+                    }
+                  }
                 }
               ],
               "title": "Size",
+              "type": "string",
+              "x-solidcraft-defaults": [
+                {
+                  "value": "M3",
+                  "when": {
+                    "eq": "Nylon-insert lock nut",
+                    "field": "style"
+                  }
+                }
+              ]
+            },
+            "create": {
+              "default": "Nut only",
+              "description": "Nut only builds the nut, on the origin when nothing is selected. Nut and pocket also cuts a hexagonal pocket in the part under each selected point, with a clearance hole for the bolt, and sets the nut in it flush. Pocket only cuts without a nut.",
+              "enum": [
+                "Nut only",
+                "Nut and pocket",
+                "Pocket only"
+              ],
+              "title": "Create",
               "type": "string"
             },
-            "style": {
-              "default": "Plain hex",
-              "description": "Plain ISO 4032 hexagon nut or a thin DIN 985 nylon-insert lock nut. The nylon collar faces away from the seating surface.",
-              "enum": [
-                "Plain hex",
-                "Nylon-insert lock nut"
-              ],
-              "title": "Nut style",
-              "type": "string"
+            "pocket_adjust": {
+              "default": 0.2,
+              "description": "Gap between each flat of the nut and the pocket. Printed pockets come out small: raise this until the nut drops in.",
+              "maximum": 1,
+              "minimum": 0,
+              "title": "Pocket adjustment",
+              "type": "number",
+              "unit": "mm",
+              "x-solidcraft-visible-when": {
+                "field": "create",
+                "in": [
+                  "Nut and pocket",
+                  "Pocket only"
+                ]
+              }
+            },
+            "placement": {
+              "description": "The sketch points or circles to put a nut on, picked in the view. Click a circle or inside it for its centre. Each gets a nut, and its pocket if Create says so. With nothing picked, one nut sits on the origin.",
+              "maxItems": 32,
+              "title": "Placement",
+              "type": "array",
+              "x-solidcraft-selection": {
+                "accept": [
+                  "profile",
+                  "sketch_point",
+                  "sketch_curve"
+                ],
+                "version": 1
+              }
             },
             "thread_modeled": {
               "default": true,
               "description": "Cut the internal thread. Off leaves a cosmetic thread, which rebuilds faster.",
               "title": "Modeled thread",
-              "type": "boolean"
+              "type": "boolean",
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "eq": "Pocket only",
+                  "field": "create"
+                }
+              }
+            },
+            "custom_size": {
+              "description": "Optional metric thread, including a fine pitch such as M8x1. A lock nut requires a listed nominal diameter.",
+              "title": "Custom size",
+              "type": "string",
+              "x-solidcraft-section": "Custom sizes",
+              "x-solidcraft-section-open": false
+            },
+            "custom_width": {
+              "description": "Optional width across the flats. Leave empty for the selected standard.",
+              "maximum": 1000,
+              "minimum": 0.1,
+              "title": "Custom width",
+              "type": "number",
+              "unit": "mm"
+            },
+            "custom_thickness": {
+              "description": "Optional overall height, including the collar on a lock nut. Leave empty for the selected standard.",
+              "maximum": 1000,
+              "minimum": 0.1,
+              "title": "Custom thickness",
+              "type": "number",
+              "unit": "mm"
             }
           },
-          "required": [
-            "style",
-            "size",
-            "create",
-            "pocket_adjust"
-          ],
           "type": "object",
-          "x-solidcraft-icon": "icons/make-nut.svg"
+          "x-solidcraft-field-order": "declared",
+          "x-solidcraft-icon": "icons/make-nut.svg",
+          "x-solidcraft-sections": "collapsible"
         },
         "name": "make-nut",
         "slots": [

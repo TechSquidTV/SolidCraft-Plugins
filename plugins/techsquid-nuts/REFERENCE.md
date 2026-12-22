@@ -10,7 +10,7 @@ The plain nut sizes below are the ISO 4032 table, preferred and second-choice. I
 
 ## Use
 
-All dimensions are in millimetres. The form opens on a plain M3 nut. Both styles share the **Size** list. Sizes marked **(plain hex only)** are exclusive to that style. The remaining sizes also appear in the [nylon-insert size table](#nylon-insert-lock-nuts). To change pitch, enter a designation such as `M8x1` in **Custom size**.
+All dimensions are in millimetres. The form opens on a plain M3 nut. **Size** lists the sizes the chosen style comes in: a lock nut offers the ones in the [nylon-insert size table](#nylon-insert-lock-nuts). To change pitch, enter a designation such as `M8x1` in **Custom size**, under **Custom sizes**.
 
 Pick a sketch point, or a circle (on it or anywhere inside it), for Placement in the view. Points or circles already selected when the dialog opens fill the field. The bearing face sits on that point and the nut stands on the outer side of the sketch. On a face sketch the normal already points out of the material, so the nut stands off the face. With nothing picked, the nut sits on the origin: the bearing face is on the XY plane and the nut runs along +Z. The reply says which of these happened in `placed`. Pick several points or circles and each one gets a nut, as one undo step; `count` and `points` in the reply list them. A region that is not the inside of a circle is refused against Placement, and so is an edge, face or body.
 
@@ -31,7 +31,7 @@ On the plain nut, the chamfer on each end is 30° from the face, the steep side 
 | Parameter | Default | Meaning |
 |---|---|---|
 | `style` | `Plain hex` | Nut style. Choose `Nylon-insert lock nut` for the DIN 985 pattern |
-| `size` | `M3` | Shown as Size. Both styles use the same list. Lock nuts accept the diameters in the nylon-insert table below |
+| `size` | `M3` | Shown as Size. A listed size. Lock nuts accept the diameters in the nylon-insert table below |
 | `create` | `Nut only` | `Nut only`, `Nut and pocket` or `Pocket only`. A pocket needs picked points on a part; with none, `Nut and pocket` makes the nut alone |
 | `pocket_adjust` | 0.2 | Gap between each flat of the nut and its pocket, mm, 0 to 1 |
 | `custom_size` | empty | Replaces Size with a metric designation such as `M8x1`. An unlisted diameter is available only for a plain nut with custom width and thickness |
@@ -39,6 +39,8 @@ On the plain nut, the chamfer on each end is 30° from the face, the steep side 
 | `custom_width` | standard | Width across the flats, mm |
 | `placement` | empty | The sketch points or circles to put a nut on, picked in the view; a circle, or a click inside one, means its centre. Programs pass a list of references, as the dialog does: `{"type": "external_sketch_point", "sketch": 2, "id": "p1"}` for a point, `{"type": "external_sketch_curve", "sketch": 2, "id": "c1"}` for a circle, `{"type": "profile", "sketch": 2, "index": 0}` for the inside of one. `sketch` is the sketch's feature id or its name |
 | `thread_modeled` | true | Cut the internal thread. False leaves a cosmetic thread, which rebuilds faster |
+
+The form hides `pocket_adjust` when Create is Nut only, and `thread_modeled` when it is Pocket only. SolidCraft drops a hidden field from a program's run too, without an error, and checks the other values against the form: `size` takes only a size its style offers, and any other, such as `M8x1`, goes in `custom_size`. The Custom sizes section opens folded from SolidCraft 0.65.
 
 The package calls `select.set` and `selection.get` (seat inspection temporarily selects bodies to resolve their assembly paths, then restores the selection), `inspect.measure` (for the body names, so a new body gets a free one), `sketch.inspect`, `sketch.create`, `sketch.edit`, `sketch.project`, `sketch.constraint.fix`, `sketch.constraint.coincident`, `construct.plane.two_edges`, `browser.visibility`, `sketch.polygon.circumscribed`, `sketch.dimension`, `sketch.constraint.horizontal_vertical`, `sketch.line`, `sketch.finish`, `solid.extrude`, `solid.revolve`, `solid.hole`, `solid.move` (the nut is cut on the origin and moved aside before it is tapped), `solid.cone`, and `component.list`, `component.create`, `component.metadata`, `component.metadata.set`, `component.activate`, `occurrence.copy`, `occurrence.move` and `occurrence.reparent` to place it, plus `model.faces` and `joint.create` to attach a pocketed nut. The hexagon is the same profile a hex-head screw uses. Lock nuts also use `sketch.arc.three_point` for the rolled metal lip and `appearance.assign` for the nylon ring.
 

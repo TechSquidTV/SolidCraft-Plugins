@@ -12,7 +12,7 @@ compatibility: Host tests need python3, ./build.sh output and an unsigned, local
 |---|---|
 | Anything | `cargo test --workspace --locked` and `./build.sh` |
 | What a plugin builds | the plugin's host suites, `tests/geometry_test.py` and `tests/examples_test.py` |
-| A plugin's entries | `tests/cli_test.py` and `tests/plugin_entries_test.py` |
+| A plugin's entries | `tests/cli_test.py`, `tests/plugin_entries_test.py` and, for what its form hides, `tests/dialog_test.py` |
 | `plugin-kit`, `parts` or reuse | every `tests/*_test.py` |
 | Agent docs | `python3 tests/skills_test.py` |
 

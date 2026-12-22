@@ -649,4 +649,51 @@ mod tests {
         assert_eq!(err.field, "custom_diameter");
         assert!(err.reason.contains("pick the Size"), "{}", err.reason);
     }
+
+    #[test]
+    fn the_dialog_offers_and_hides_what_the_insert_allows() {
+        let form = plugin_kit::form::Form::of(include_str!("../plugin.json"), "make-insert");
+        let runs = form.runs(json!({}), &["supplier", "size", "create", "hole_type"]);
+        let values = |key: &str| match key {
+            "hole_type" => vec![json!(STEPPED)],
+            "hole_depth" => vec![json!("Through")],
+            "hole_adjust" => vec![json!(0.1), json!(-0.1)],
+            "thread_modeled" => vec![json!(false), json!(true)],
+            "custom_diameter" | "custom_length" => vec![json!(9.0), json!(7.0)],
+            "custom_thread" => vec![json!("M3"), json!("M4")],
+            other => panic!("{other} is hidden but has no values here"),
+        };
+        // A hole alone has no thread, so only the hole counts.
+        let made = |v: &Value| {
+            parse(v).map(|p| match p.create.part() {
+                true => format!("{p:?}"),
+                false => format!("{:?}", p.cut),
+            })
+        };
+        let seen = form.check(&runs, values, made);
+        assert_eq!(
+            Vec::from_iter(seen.hidden),
+            [
+                "custom_diameter",
+                "custom_length",
+                "custom_thread",
+                "hole_adjust",
+                "hole_depth",
+                "hole_type",
+                "thread_modeled"
+            ]
+        );
+        let stepped = format!("hole_type: {}", json!(STEPPED));
+        assert!(seen.withheld.contains(&stepped), "{:?}", seen.withheld);
+        // Modeled thread starts off for the threads the host can't cut, and only there.
+        for run in runs.iter().filter(|run| form.allows(run)) {
+            // The dialog follows the supplier with a size of its own.
+            let mut opened = form.opened(run);
+            parse(&opened).unwrap_or_else(|e| panic!("{run}: {e:?}"));
+            if opened["thread_modeled"] == false {
+                opened["thread_modeled"] = json!(true);
+                assert_eq!(parse(&opened).unwrap_err().field, "thread_modeled");
+            }
+        }
+    }
 }

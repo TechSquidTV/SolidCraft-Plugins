@@ -190,7 +190,7 @@ with Headless() as host:
           reopened['component']['reused'] and definition(reopened)['id'] == component['id']
           and host.command('component.metadata', component=component['id'])['metadata'] == record)
     before = host.command('document.inspect', measure=False)
-    for params in [{'inner_keyway_width': 12}, {'inner_keyway_depth': 20}, {'outer_keyway_depth': 1},
+    for params in [{'inner_keyway_width': 12}, {'inner_keyway_depth': 20}, {'outer_keyway': 'Enabled', 'outer_keyway_depth': 1},
                    {'custom_bore':32}, {'custom_width':0}, {'closure':'invalid'},
                    {'size':'CSK12PP','inner_keyway_depth':7,'outer_keyway_depth':2.5}, {'outer_keyway':'Enabled'}, {'size':'From scratch'},
                    {'part_number': 'CL-12'}, {'purchase_supplier': 'Seller'}]:

@@ -74,6 +74,12 @@ impl Form {
         condition.is_none_or(|c| self.holds(c, run))
     }
 
+    /// Whether the dialog can hold these values: every field shown, every choice offered.
+    pub fn allows(&self, run: &Value) -> bool {
+        let mut values = run.as_object().expect("a run").iter();
+        values.all(|(key, value)| self.shows(key, run) && self.offers(key, value, run))
+    }
+
     /// A field that is hidden or left out matches no value, not even its own default.
     fn holds(&self, condition: &Value, run: &Value) -> bool {
         let list = |key: &str| condition[key].as_array();
@@ -208,6 +214,9 @@ mod tests {
         assert!(!form.shows("depth", &json!({})));
         assert!(form.offers("size", &json!("L"), &json!({})));
         assert!(!form.offers("size", &json!("L"), &json!({"kind": "cut"})));
+        assert!(form.allows(&json!({"kind": "cut", "size": "S", "depth": 3})));
+        assert!(!form.allows(&json!({"kind": "cut", "size": "L"})));
+        assert!(!form.allows(&json!({"depth": 3})));
     }
 
     #[test]

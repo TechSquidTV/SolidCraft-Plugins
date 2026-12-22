@@ -85,8 +85,9 @@ fn run() -> Result<(), String> {
         &root.join("plugins/techsquid-inserts/plugin.json"),
         write,
         |manifest| {
-            let size = &mut manifest["runtime"]["entries"][0]["input_schema"]["properties"]["size"];
-            size["oneOf"] = json!(insert_sizes());
+            let fields = &mut manifest["runtime"]["entries"][0]["input_schema"]["properties"];
+            fields["size"]["oneOf"] = json!(insert_sizes());
+            insert_choices(fields);
             Ok(())
         },
     )?;
@@ -186,9 +187,44 @@ fn insert_sizes() -> Vec<Value> {
         .collect()
 }
 
-/// The order of a plugin's dialog fields, for a form that shows them as declared.
-fn field_order(plugin: &Value) -> &'static [&'static str] {
+/// CNC Kitchen lists a glue-in hole for some sizes and a metric thread for most. Each
+/// rule names the sizes that miss out, because the default size has both.
+fn insert_choices(fields: &mut Value) {
+    use techsquid_inserts::{catalog, insert};
+    let sizes = |keep: &dyn Fn(&str) -> bool| catalog::labels().filter(|s| keep(s)).collect();
+    let no_step: Vec<&str> = sizes(&|size| catalog::stepped(size).is_none());
+    let inch: Vec<&str> =
+        sizes(&|size| insert::parse(&json!({"size": size, "thread_modeled": true})).is_err());
+    fields["hole_type"]["oneOf"] = json!([
+        {"const": insert::STRAIGHT},
+        {"const": insert::STEPPED,
+            "x-solidcraft-when": {"not": {"field": "size", "in": no_step}}},
+    ]);
+    fields["thread_modeled"]["x-solidcraft-defaults"] =
+        json!([{"when": {"field": "size", "in": inch}, "value": false}]);
+}
+
+/// A dropdown's sizes, the ones `limited` says offered only while `when` holds.
+fn sizes_when(choices: Vec<String>, limited: impl Fn(&str) -> bool, when: Value) -> Value {
+    choices
+        .into_iter()
+        .map(|size| {
+            if limited(&size) {
+                json!({"const": size, "x-solidcraft-when": when})
+            } else {
+                json!({"const": size})
+            }
+        })
+        .collect()
+}
+
+/// The order of an entry's dialog fields, for a form that shows them as declared.
+fn field_order(plugin: &Value, entry: &str) -> &'static [&'static str] {
     match plugin.as_str() {
+        Some("techsquid-bearings") => bearings_manifest::field_order(entry),
+        Some("techsquid-extrusions") => &techsquid_extrusions::rail::FIELD_ORDER,
+        Some("techsquid-nuts") => &techsquid_nuts::nut::FIELD_ORDER,
+        Some("techsquid-v-wheels") => &techsquid_v_wheels::FIELD_ORDER,
         Some("techsquid-inserts") => &techsquid_inserts::insert::FIELD_ORDER,
         Some("techsquid-screws") => &techsquid_screws::screw::FIELD_ORDER,
         _ => &[],
@@ -237,25 +273,24 @@ fn update(path: &Path, fields: Vec<(&str, &str, Vec<String>)>, write: bool) -> R
             let property = workflow["input_schema"]["properties"]
                 .get_mut(field)
                 .ok_or_else(|| format!("{entry} has no {field} field"))?;
-            if entry == "make-nut" && field == "size" {
-                property
-                    .as_object_mut()
-                    .ok_or("missing nut size property")?
-                    .remove("enum");
+            if entry == "make-extrusion" && field == "size" {
+                let two_rows = |size: &str| {
+                    extrusions::profile::Grid::of(size).is_some_and(|grid| grid.nx > 1)
+                };
+                property["oneOf"] = sizes_when(
+                    choices,
+                    two_rows,
+                    json!({"not": {"field": "slot", "eq": "V-slot"}}),
+                );
+            } else if entry == "make-nut" && field == "size" {
                 let lock_sizes: std::collections::BTreeSet<_> = fasteners::lock_nut::sizes()
                     .map(|row| format!("M{}", fasteners::metric::number(row.nominal)))
                     .collect();
-                let options: Vec<_> = choices
-                    .into_iter()
-                    .map(|size| {
-                        if lock_sizes.contains(&size) {
-                            json!({"const": size})
-                        } else {
-                            json!({"const": size, "title": format!("{size} (plain hex only)")})
-                        }
-                    })
-                    .collect();
-                property["oneOf"] = json!(options);
+                property["oneOf"] = sizes_when(
+                    choices,
+                    |size| !lock_sizes.contains(size),
+                    json!({"not": {"field": "style", "eq": techsquid_nuts::nut::NYLON_INSERT}}),
+                );
             } else {
                 property["enum"] = json!(choices);
             }
@@ -279,7 +314,7 @@ fn update_manifest(
     commands.extend(plugin_kit::component::commands().map(str::to_string));
     manifest["runtime"]["commands"] = json!(commands);
     // The text, not the value: the order of the fields is part of the dialog.
-    let updated = ordered::pretty(&manifest, field_order(&manifest["id"]))?;
+    let updated = ordered::pretty(&manifest, &|entry| field_order(&manifest["id"], entry))?;
     if updated != original {
         if !write {
             return Err(

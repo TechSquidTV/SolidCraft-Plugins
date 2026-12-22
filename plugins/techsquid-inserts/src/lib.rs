@@ -1272,24 +1272,27 @@ mod tests {
         assert_eq!(props["size"]["default"], catalog::DEFAULT_SIZE);
         assert_eq!(props["thread_modeled"]["default"], true);
         assert_eq!(props["create"]["default"], "Hole and insert");
-        assert_eq!(
-            props["hole_type"]["enum"],
-            json!([insert::STRAIGHT, insert::STEPPED])
-        );
+        let form = plugin_kit::form::Form::of(include_str!("../plugin.json"), "make-insert");
+        let hole_types = [insert::STRAIGHT, insert::STEPPED].map(|name| json!(name));
+        assert_eq!(form.choices("hole_type"), hole_types);
         assert_eq!(props["hole_adjust"]["maximum"], insert::MAX_ADJUST);
         // Every choice the dialog offers is one the plugin takes.
         for key in ["create", "hole_type", "hole_depth"] {
-            for choice in props[key]["enum"].as_array().unwrap() {
+            for choice in form.choices(key) {
                 insert::parse(&json!({ key: choice })).unwrap();
             }
         }
         let jlc3dp = json!({"field": "supplier", "eq": insert::JLC3DP});
         let cnc_kitchen = json!({"not": jlc3dp});
         // JLC3DP decides the hole and the sizes, so the dialog hides those fields.
-        for (key, field) in props.as_object().unwrap() {
-            let shown = field.get("x-solidcraft-visible-when");
+        for key in props.as_object().unwrap().keys() {
             let hidden = insert::CNC_KITCHEN_ONLY.contains(&key.as_str());
-            assert_eq!(shown, hidden.then_some(&cnc_kitchen), "{key}");
+            assert_eq!(
+                form.shows(key, &json!({"supplier": insert::JLC3DP})),
+                !hidden,
+                "{key}"
+            );
+            assert!(form.shows(key, &json!({})), "{key}");
         }
         assert_eq!(props["supplier"]["default"], insert::CNC_KITCHEN);
         assert_eq!(props["supplier"]["oneOf"][1]["const"], insert::JLC3DP);

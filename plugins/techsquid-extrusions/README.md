@@ -27,7 +27,7 @@ creation. Run again for another profile or another batch.
 All listed T-slot and V-slot sizes are supported.
 
 Edit the source sketch to move, tilt or resize each rail independently. **Length**
-is ignored in this mode. The section and machining share planes derived from the
+is hidden in this mode. The section and machining share planes derived from the
 path, so taps and cross-holes follow without referring to generated rail faces.
 **Measure holes from** chooses Start or End for all screw-hole offsets in that run.
 Start and End follow the line's drawing direction.

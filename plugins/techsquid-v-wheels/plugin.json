@@ -4,6 +4,7 @@
   ],
   "description": "OpenBuilds V-wheels. Pick sketch points or circles: each gets a wheel, with its bearings and shim if you want them. With nothing picked, one wheel sits on the origin.",
   "id": "techsquid-v-wheels",
+  "min_host_version": "0.51.0",
   "name": "V-wheels",
   "runtime": {
     "commands": [
@@ -41,6 +42,19 @@
         "input_schema": {
           "additionalProperties": true,
           "properties": {
+            "size": {
+              "default": "Solid V Wheel",
+              "description": "The OpenBuilds wheel to place.",
+              "enum": [
+                "Solid V Wheel",
+                "Xtreme Solid V Wheel",
+                "Delrin V Wheel",
+                "Delrin Mini V Wheel",
+                "Xtreme Mini V Wheel"
+              ],
+              "title": "Part",
+              "type": "string"
+            },
             "assembled": {
               "default": true,
               "description": "On adds the two bearings and the shim between them, as one component with the wheel. Off builds the bare wheel.",
@@ -60,22 +74,10 @@
                 ],
                 "version": 1
               }
-            },
-            "size": {
-              "default": "Solid V Wheel",
-              "description": "The OpenBuilds wheel to place.",
-              "enum": [
-                "Solid V Wheel",
-                "Xtreme Solid V Wheel",
-                "Delrin V Wheel",
-                "Delrin Mini V Wheel",
-                "Xtreme Mini V Wheel"
-              ],
-              "title": "Part",
-              "type": "string"
             }
           },
           "type": "object",
+          "x-solidcraft-field-order": "declared",
           "x-solidcraft-icon": "icons/make-v-wheel.svg"
         },
         "name": "make-v-wheel",

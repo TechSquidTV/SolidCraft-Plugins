@@ -1,5 +1,7 @@
 # Bearings reference
 
+After version 0.3 this plugin needs SolidCraft 0.51 or newer, and an older SolidCraft refuses to install it.
+
 | Dialog | Entry | Use |
 |---|---|---|
 | Bearing | `make-bearing` | Pick a radial size and closure |
@@ -10,7 +12,8 @@
 ## Radial preset selection
 
 **Bearing** takes `size` (default `"608"`) and `closure` (default `"Shielded"`).
-The closure choices are `Shielded`, `Sealed` and `Open`. Only 626 supports Open.
+The closure choices are `Shielded`, `Sealed` and `Open`. Only 626 supports Open, and
+the form offers it only for that size.
 The **Size** list shows the designation followed by bore, outside diameter and width.
 The dialog takes optional [Placement](#placement-and-reuse) picks.
 
@@ -51,8 +54,11 @@ of a sealed variant, choose its designation, such as CSK12P-2RS, as the starting
 | `placement` | Empty | [Placement](#placement-and-reuse) picks |
 
 To add a slot to an unkeyed preset, choose Enabled and provide width and depth.
-To remove a slot, choose None and clear its dimension overrides. A disabled slot
-rejects width, depth and angle overrides.
+To remove a slot, choose None.
+
+The form shows a slot's width, depth and angle while the clutch has that slot, from
+the preset or added with Enabled. SolidCraft drops them from a program's run
+otherwise, without an error. The Keyways section opens folded from SolidCraft 0.65.
 
 Keyways pass through the full width. Inner slots default to +Y (0°), outer slots
 to -Y (180°), matching the supplied 15PP/40PP references. Angles are independent

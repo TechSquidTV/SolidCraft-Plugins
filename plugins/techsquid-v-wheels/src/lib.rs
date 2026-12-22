@@ -8,6 +8,10 @@ use serde_json::{json, Value};
 use wheels::Wheel;
 
 pub const PLUGIN: &str = "techsquid-v-wheels";
+
+/// The dialog's order, which `catalog-tool` writes the manifest's fields in.
+pub const FIELD_ORDER: [&str; 3] = ["size", "assembled", "placement"];
+
 pub struct Params {
     pub wheel: Wheel,
     pub assembled: bool,

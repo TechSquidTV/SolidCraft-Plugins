@@ -335,18 +335,8 @@ macro_rules! guest {
                                 _ => p,
                             };
                             let made = $make(&mut host, &p).map_err(failure)?;
-                            if made["placed"]
-                                .as_str()
-                                .is_some_and(|at| at.contains("origin"))
-                            {
-                                log::log(
-                                    log::Level::Warn,
-                                    concat!(
-                                        "no point was picked, so the ",
-                                        $noun,
-                                        " is on the origin"
-                                    ),
-                                );
+                            if let Some(warning) = $crate::create::origin_warning(&made, $noun) {
+                                log::log(log::Level::Warn, &warning);
                             }
                             return Ok(made.to_string());
                         }

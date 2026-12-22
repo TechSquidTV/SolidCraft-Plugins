@@ -22,12 +22,15 @@
       "joint.list",
       "material.list",
       "model.body_features",
+      "model.faces",
       "occurrence.copy",
       "occurrence.move",
       "occurrence.reparent",
       "parameters.list",
       "parameters.users",
       "plugin.preview",
+      "select.set",
+      "selection.get",
       "sketch.create",
       "sketch.finish",
       "sketch.inspect",
@@ -532,7 +535,7 @@
             },
             "thread_modeled": {
               "default": true,
-              "description": "Cut the internal thread. Off leaves a cosmetic thread, which rebuilds faster. Unified and pipe sizes need this off, and start with it off.",
+              "description": "Cut the internal thread. Off leaves a cosmetic thread, which rebuilds faster. #2-56 needs this off, and starts with it off: SolidCraft has no tap of that size.",
               "title": "Modeled thread",
               "type": "boolean",
               "x-solidcraft-defaults": [
@@ -541,20 +544,7 @@
                   "when": {
                     "field": "size",
                     "in": [
-                      "#2-56 × 3.2",
-                      "#4-40 × 5.7",
-                      "#4-40 × 3.6 short",
-                      "#6-32 × 7.1",
-                      "#6-32 × 3.8 short",
-                      "#8-32 × 8.2",
-                      "#8-32 × 4.7 short",
-                      "#10-24 × 9.5",
-                      "#10-32 × 9.5",
-                      "1/4-20 × 12.7",
-                      "1/4-20 × 6.4 short",
-                      "5/16-18 × 12.7",
-                      "3/8-16 × 12.7",
-                      "G1/8 × 12.7"
+                      "#2-56 × 3.2"
                     ]
                   }
                 }

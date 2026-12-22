@@ -152,6 +152,37 @@ pub fn unique<T>(mut items: impl Iterator<Item = T>) -> Option<T> {
     items.next().is_none().then_some(first)
 }
 
+impl Faces {
+    /// The wall of the hole at `place` that starts nearest under it, of those `is_wall`
+    /// takes. A hole through a hollow part has a wall in each side of it, and the
+    /// fastener sits on the first. Two as near as each other are ambiguous.
+    pub fn nearest_wall(
+        &self,
+        place: &Placement,
+        is_wall: impl Fn(&Cylinder) -> bool,
+    ) -> Option<&Face> {
+        let under = |face: &Face| {
+            let to = std::array::from_fn(|i| place.point[i] - face.centroid[i]);
+            dot(to, place.normal).abs()
+        };
+        let mut walls: Vec<_> = self
+            .faces
+            .iter()
+            .filter(|face| {
+                let wall = face.cylinder.as_ref();
+                wall.is_some_and(|c| c.on_axis(place) && is_wall(c))
+            })
+            .map(|face| (under(face), face))
+            .collect();
+        walls.sort_by(|a, b| a.0.total_cmp(&b.0));
+        match walls[..] {
+            [] => None,
+            [(first, _), (second, _), ..] if near(first, second) => None,
+            [(_, face), ..] => Some(face),
+        }
+    }
+}
+
 impl Cylinder {
     pub fn on_axis(&self, place: &Placement) -> bool {
         let delta = std::array::from_fn(|i| self.origin[i] - place.point[i]);

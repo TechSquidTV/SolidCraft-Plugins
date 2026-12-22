@@ -345,8 +345,56 @@ def test(with_nuts=False, modeled=False, reuse=False, large_moves=False):
                tilt=60, shift=(100, 50, 20))
 
 
+def nuts_on(label, solids, points, params, height, wanted):
+    """Runs the nuts plugin on `points` of a sketch at `height`. `wanted` is the reply's count,
+    or the words of a refusal."""
+    code, text, info = inspect("techsquid-nuts")
+    if code or not info:
+        raise SystemExit(f"Build the packages first: {text}")
+    steps = solids + [cmd("sketch.create", plane="XY", offset=height, name="Layout")]
+    steps += [cmd("sketch.point", point=at, id=f"p{i}") for i, at in enumerate(points)]
+    steps += [cmd("sketch.finish"),
+              cmd("plugin.run", path=package("techsquid-nuts"), approval=info["approval"], entry="make-nut",
+                  params={"size": "M6", "thread_modeled": False, **params,
+                          "placement": picks("Layout", ",".join(f"p{i}" for i in range(len(points))))}),
+              cmd("inspect.measure", summary=True)]
+    code, text, result = run(steps)
+    if killed(code):
+        skip(label, "host killed while loading plugin")
+    elif isinstance(wanted, str):
+        check(label, code != 0 and wanted in text, text[-500:])
+    else:
+        check(label, code == 0 and result[-2].get("result", result[-2])["count"] == wanted, text[-500:])
+
+
+def test_pocket_limits():
+    """A run cuts the pockets the reference says it can, and refuses more before cutting any."""
+    plate = [cmd("solid.box", length=300, width=300, height=20, body_name="Plate")]
+    grid = [[25 + 45 * (i % 6), 25 + 45 * (i // 6)] for i in range(36)]
+    pocket, both = {"create": "Pocket only"}, {"create": "Nut and pocket"}
+    nuts_on("limits: 25 pockets in one run", plate, grid[:25], pocket, 20, 25)
+    nuts_on("limits: 26 pockets are refused", plate, grid[:26], pocket, 20, "fewer")
+    nuts_on("limits: 10 nuts in pockets in one run", plate, grid[:10], both, 20, 10)
+    nuts_on("limits: 32 nuts in pockets are refused", plate, grid[:32], both, 20, "fewer")
+
+
+def test_thin_and_hollow_parts():
+    def box(wall):
+        inner = 60 - 2 * wall
+        return [cmd("solid.box", length=60, width=60, height=40, body_name="Box"),
+                cmd("solid.box", length=inner, width=inner, height=40 - 2 * wall, corner=[wall] * 3,
+                    operation="cut", targets=["Box"])]
+    both, middle = {"create": "Nut and pocket"}, [[30, 30]]
+    nuts_on("hollow part: the nut sits in the near wall", box(8), middle, both, 40, 1)
+    nuts_on("hollow part: a wall thinner than the pocket", box(5), middle, both, 40, "leaves no floor")
+    plate = [cmd("solid.box", length=60, width=60, height=4, body_name="Plate")]
+    nuts_on("thin plate: thinner than the pocket", plate, middle, both, 4, "leaves no floor")
+
+
 if __name__ == "__main__":
     test_pocket_names()
+    test_pocket_limits()
+    test_thin_and_hollow_parts()
     for nested in [False, True]:
         test_face_attached_copies(nested, False)
         baseline = test_face_attached_copies(nested, True)

@@ -96,6 +96,15 @@ pub fn coarse_pitch(nominal: f64) -> Option<f64> {
         .map(|(_, pitch)| *pitch)
 }
 
+/// The size's one spelling: `M8` with the coarse pitch, `M8x1` with any other.
+pub fn designation(size: MetricSize) -> String {
+    let major = number(size.major);
+    match coarse_pitch(size.major) {
+        Some(pitch) if same_mm(pitch, size.pitch) => format!("M{major}"),
+        _ => format!("M{major}x{}", number(size.pitch)),
+    }
+}
+
 /// A size as it is written: `3`, `3.5`, `0.35`, at most four decimals and no trailing zeros.
 pub fn number(n: f64) -> String {
     let text = format!("{n:.4}");

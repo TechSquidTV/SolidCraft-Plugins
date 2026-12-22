@@ -143,12 +143,15 @@ pub fn parse(v: &Value) -> Result<Params, FieldError> {
     input::check_length("custom_diameter", diameter)?;
     let custom_thread = input::optional_text(v, "custom_thread", BAD_THREAD)?;
     let bore = bore(custom_thread, row)?;
-    let modeled = input::flag(v, "thread_modeled", bore.metric)?;
+    let modeled = input::flag(v, "thread_modeled", bore.plain_bore.is_none())?;
     let place = place::parse_input(v)?;
-    if modeled && !bore.metric {
+    if modeled && bore.plain_bore.is_some() {
         return Err(FieldError::new(
             "thread_modeled",
-            "this host models metric threads only; turn Modeled thread off for this size",
+            format!(
+                "SolidCraft has no {} tap, so this insert gets a plain bore; turn Modeled thread off for this size",
+                bore.thread
+            ),
         ));
     }
     let smallest = knurl::min_crest_diameter(bore.major);
@@ -360,7 +363,6 @@ struct Bore {
     thread: String,
     major: f64,
     plain_bore: Option<f64>,
-    metric: bool,
 }
 
 impl Bore {
@@ -369,28 +371,27 @@ impl Bore {
             thread: row.thread.to_string(),
             major: row.major,
             plain_bore: row.plain_bore,
-            metric: catalog::metric(row.thread),
         }
     }
 }
 
-const BAD_THREAD: &str = "use a size such as M3 or M8x1";
+const BAD_THREAD: &str = "use a size such as M3, M8x1 or 1/4-20";
 
 /// The row's thread, or `custom_thread` when it is filled.
 fn bore(text: Option<&str>, row: &Row) -> Result<Bore, FieldError> {
     let Some(text) = text else {
         return Ok(Bore::of(row));
     };
-    let text = text.to_string();
-    if let Some(found) = catalog::find_thread(&text) {
+    if let Some(found) = catalog::find_thread(text) {
         return Ok(Bore::of(found));
     }
-    match metric::parse_metric(&text) {
+    let packed: String = text.split_whitespace().collect();
+    match metric::parse_metric(&packed) {
+        // One spelling for one thread, so `m8X1` and `M8 x 1` are the same product.
         Ok(Some(size)) => Ok(Bore {
-            thread: text,
+            thread: metric::designation(size),
             major: size.major,
             plain_bore: None,
-            metric: true,
         }),
         Ok(None) => Err(FieldError::new("custom_thread", BAD_THREAD)),
         Err(err) => Err(FieldError::new("custom_thread", err.reason)),
@@ -584,24 +585,41 @@ mod tests {
 
     #[test]
     fn an_unknown_thread_is_refused() {
-        let err = parse(&json!({"custom_thread": "nope"})).unwrap_err();
-        assert_eq!(err.field, "custom_thread");
+        for text in ["nope", "5", "#10"] {
+            let err = parse(&json!({"custom_thread": text})).unwrap_err();
+            assert_eq!(err.field, "custom_thread");
+            assert!(err.reason.contains("1/4-20"), "{}", err.reason);
+        }
     }
 
     #[test]
-    fn unsupported_modeled_threads_are_rejected_without_a_geometry_fallback() {
-        for size in ["1/4-20 × 12.7", "#4-40 × 5.7", "G1/8 × 12.7"] {
-            assert_eq!(
-                parse(&json!({"size": size, "thread_modeled": true}))
-                    .unwrap_err()
-                    .field,
-                "thread_modeled"
-            );
-            assert!(
-                !parse(&json!({"size": size, "thread_modeled": false}))
-                    .unwrap()
-                    .modeled
-            );
+    fn a_metric_thread_has_one_spelling_however_it_is_typed() {
+        let thread = |text: &str| {
+            parse(&json!({"size": "M10 × 12.7", "custom_thread": text}))
+                .unwrap()
+                .thread
+        };
+        for text in ["M8x1", "m8X1.0", "M8 x 1", "M8×1"] {
+            assert_eq!(thread(text), "M8x1");
+        }
+        assert_eq!(thread("M8x1.25"), "M8");
+        assert_eq!(thread("M8"), "M8");
+    }
+
+    #[test]
+    fn every_thread_is_modeled_by_default_but_the_one_solidcraft_has_no_tap_for() {
+        for size in catalog::labels() {
+            let run = |modeled: Value| parse(&json!({"size": size, "thread_modeled": modeled}));
+            assert!(!run(json!(false)).unwrap().modeled);
+            if size == "#2-56 × 3.2" {
+                let err = run(json!(true)).unwrap_err();
+                assert_eq!(err.field, "thread_modeled");
+                assert!(err.reason.contains("#2-56 UNC"), "{}", err.reason);
+                assert!(!run(Value::Null).unwrap().modeled);
+            } else {
+                assert!(run(json!(true)).unwrap().modeled);
+                assert!(run(Value::Null).unwrap().modeled, "{size}");
+            }
         }
         assert!(parse(&json!({"size": "1/4-20 × 12.7", "modeled": true})).is_err());
         let p = parse(&json!({"size": "M3 × 5.7", "thread_modeled": true})).unwrap();
@@ -685,7 +703,7 @@ mod tests {
         );
         let stepped = format!("hole_type: {}", json!(STEPPED));
         assert!(seen.withheld.contains(&stepped), "{:?}", seen.withheld);
-        // Modeled thread starts off for the threads the host can't cut, and only there.
+        // Modeled thread starts off for the thread the host can't cut, and only there.
         for run in runs.iter().filter(|run| form.allows(run)) {
             // The dialog follows the supplier with a size of its own.
             let mut opened = form.opened(run);

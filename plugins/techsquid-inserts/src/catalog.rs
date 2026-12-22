@@ -11,8 +11,8 @@
 //! The dialog lists these rows as Size. Each one names a thread, its major diameter,
 //! and the plastic hole that row is meant for. `diameter` is D1, `hole` is the plastic
 //! hole D2, and `wall` is the minimum wall beside that hole. A blind hole is at least
-//! the insert length plus 1 mm. `#2-56` is drilled as a plain bore because SolidCraft's
-//! tap catalogue starts at `#4-40`.
+//! the insert length plus 1 mm. `#2-56` is drilled as a plain bore because the
+//! tap catalogue of SolidCraft 0.51, the oldest these plugins run on, starts at `#4-40`.
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Row {
@@ -29,7 +29,7 @@ pub struct Row {
     pub wall: f64,
     /// Basic major diameter of the thread, for the outside-diameter check.
     pub major: f64,
-    /// A bore with no thread name. SolidCraft has no `#2-56` tap.
+    /// A bore with no thread name, for `#2-56`: SolidCraft 0.51 has no tap for it.
     pub plain_bore: Option<f64>,
 }
 
@@ -376,27 +376,27 @@ pub fn find_size(label: &str) -> Option<&'static Row> {
         .find(|row| compact(row.size).replace('×', "x") == want)
 }
 
-/// The row for a screw size such as `M3` or `#4-40`.
+/// The row for a screw size such as `M3`, `#4-40` or `1/4`. A size can leave out the rest
+/// of the row's name only at a break in it, and only when one thread has that start: `5`
+/// is not `5/16-18`, and `#10` could be `#10-24` or `#10-32`.
 pub fn find_thread(name: &str) -> Option<&'static Row> {
     let want = compact(name);
     if want.is_empty() {
         return None;
     }
-    ROWS.iter()
-        .find(|row| compact(row.thread) == want)
-        .or_else(|| {
-            ROWS.iter().find(|row| {
-                let full = compact(row.thread);
-                let Some(rest) = full.strip_prefix(&want) else {
-                    return false;
-                };
-                match rest.chars().next() {
-                    Some(c) if c.is_ascii_digit() || c == '.' => false,
-                    Some(_) => true,
-                    None => false,
-                }
-            })
-        })
+    if let Some(row) = ROWS.iter().find(|row| compact(row.thread) == want) {
+        return Some(row);
+    }
+    let mut starts = ROWS.iter().filter(|row| {
+        compact(row.thread)
+            .strip_prefix(&want)
+            .and_then(|rest| rest.chars().next())
+            .is_some_and(|next| next == '-' || next.is_ascii_alphabetic())
+    });
+    let first = starts.next()?;
+    starts
+        .all(|row| row.thread == first.thread)
+        .then_some(first)
 }
 
 fn compact(text: &str) -> String {
@@ -412,10 +412,6 @@ pub fn labels() -> impl Iterator<Item = &'static str> {
 
 pub fn rows() -> impl Iterator<Item = &'static Row> {
     ROWS.iter()
-}
-
-pub fn metric(thread: &str) -> bool {
-    thread.starts_with(['M', 'm'])
 }
 
 #[cfg(test)]
@@ -542,6 +538,11 @@ mod tests {
         assert_eq!(find_thread("#4-40").unwrap().thread, "#4-40 UNC");
         assert_eq!(find_thread("G 1/8").unwrap().thread, "G 1/8");
         assert!(find_thread("M2").unwrap().thread != "M2.5");
-        assert!(find_thread("nope").is_none());
+        assert_eq!(find_thread("1/4").unwrap().thread, "1/4-20 UNC");
+        assert_eq!(find_thread("#8").unwrap().thread, "#8-32 UNC");
+        // Not the start of a size, or the start of two.
+        for text in ["nope", "5", "3", "1", "#", "M", "G", "#1", "#10"] {
+            assert!(find_thread(text).is_none(), "{text}");
+        }
     }
 }

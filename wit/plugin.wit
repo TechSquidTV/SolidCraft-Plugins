@@ -44,6 +44,17 @@ interface entry {
     use types.{json, plugin-error};
     execute: func(entry: string, params: json) -> result<json, plugin-error>;
 }
+// Capability `dialog@0.1`, optional: field changes while a dialog is open.
+// Copied from SolidCraft 0.51's 0.2 package; the host takes it beside this 0.1 world.
+interface dialog-provider {
+    use types.{json, plugin-error};
+    // `values` is an object of the dialog's fields. The reply maps field keys to
+    // {visible, enabled, choices, default, value, hint} and the host checks all of it.
+    update-fields: func(entry: string, values: json) -> result<json, plugin-error>;
+}
+world dialog-hook {
+    export dialog-provider;
+}
 world command-plugin {
     import commands;
     import log;

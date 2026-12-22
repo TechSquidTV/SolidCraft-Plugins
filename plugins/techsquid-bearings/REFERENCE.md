@@ -2,70 +2,49 @@
 
 This plugin needs SolidCraft 0.51 or newer, and an older SolidCraft refuses to install it.
 
-| Dialog | Entry | Use |
-|---|---|---|
-| Bearing | `make-bearing` | Pick a radial bearing by size, or find one by its dimensions |
-| CSK clutch | `make-csk` | Insert or edit a CSK preset, find one by its dimensions, or start from scratch |
+One dialog, **Bearing** (`make-bearing`), makes every part. Its choices name exactly one
+listed ball bearing or CSK clutch, or a clutch of your own size.
 
-Each form shows only the fields of the way you choose. **SolidCraft drops the other
-fields from a program's run without an error**, and a program that leaves out `find_by`
-or `start_from` gets its default. So a run with `match_bore` alone inserts the default
-608 and not a match.
-
-## Bearing
+## Fields
 
 | Field | Default | Meaning |
 |---|---|---|
-| `find_by` | `Size` | `Size` or `Dimensions` |
-| `size` | `608` | With Size. The list shows the designation, bore, outside diameter and width. |
-| `match_bore`, `match_diameter`, `match_width` | Empty | With Dimensions. See [Match by dimensions](#match-by-dimensions). |
-| `closure` | `Shielded` | `Shielded`, `Sealed` or `Open`. Only 626 comes open, so with Size the form offers Open only for it. |
+| `type` | `Ball bearing` | `Ball bearing` or `One-way clutch` |
+| `bore` | `8` | The bore in mm, as text: `5`, `6`, `8`, `10`, `12`, `15`, `17` or `20` for a ball bearing; `8`, `10`, `12`, `15`, `17`, `20`, `25`, `30`, `35`, `40` or `Custom` for a clutch |
+| `diameter` | Smallest for the bore | The outside diameter in mm, as text. Not used with `Custom`. |
+| `custom_bore`, `custom_diameter`, `custom_width` | 12, 32, 10 | With `Custom`. Any positive sizes in mm, up to 1000. A program should send all three. |
+| `keyways` | `None` | Clutches only. `None`, `Inner` or `Inner and outer`; `Outer` with `Custom`. |
+| `closure` | `Shielded` | `Shielded` or `Sealed`. `Open` for the 6 mm ball bearing, `Sealed one side` for some 8 mm clutches and `Custom`. |
+| `inner_keyway_width`, `inner_keyway_depth` | Listed size; 4, 1.2 with `Custom` | With an inner keyway. Positive millimetres. |
+| `outer_keyway_width`, `outer_keyway_depth` | Listed size; 2, 0.6 with `Custom` | With an outer keyway. Positive millimetres. |
+| `inner_keyway_angle`, `outer_keyway_angle` | 0° / 180° | Clocking in degrees. Values wrap at 360°. |
 | `placement` | Empty | [Placement](#placement-and-reuse) picks |
+| `result`, `result_width` | | The greyed **Part** and **Width** rows. The dialog fills them in; a program leaves them out, and any value sent is ignored. |
 
-## Match by dimensions
+The form offers only choices that exist together, and a choice that stops being available
+goes back to one that is. **SolidCraft drops a field the form hides from a program's run
+without an error**: `custom_bore` does nothing unless `type` is `One-way clutch` and `bore`
+is `Custom`. A choice that doesn't exist for the bore is refused.
 
-| Field | Default | Meaning |
-|---|---|---|
-| `match_bore`, `match_diameter`, `match_width` | Empty | Nominal bore, outside diameter and width as numbers in mm |
-| `narrow_by_closure` | `Any` | CSK only. `Any`, `Dust covers`, `Lip seals` or `Single lip seal`. A radial search uses `closure`. |
-| `narrow_by_inner_keyway`, `narrow_by_outer_keyway` | `Any` | CSK only. **Present** sends `Enabled`; **Absent** sends `None`. |
+## Part and Width rows
 
-Set `find_by` or `start_from` to `Dimensions` and enter at least one dimension. Leave the others blank to match any value. Each
-entered value must be greater than 0, at most 1000 mm, and match the catalog exactly.
-A 17 mm bore and 40 mm outside diameter select radial size 6203. A 15 mm bore and
-11 mm width with **Outer keyway** set to **Present** select CSK15PP. Preview and Run
-report missing or ambiguous matches. A unique match uses the same component
-definition as direct preset selection.
+**Part** shows the designation, such as `CSK12P-2RS`, and **Width** its width. A clutch with
+a changed keyway or your own sizes shows `Custom clutch`; with your own sizes, **Width** is a
+box to fill in instead. While the sizes make no part, **Part** shows `Not possible` and Preview gives
+the reason.
 
-## CSK clutch
+## Keyways and custom clutches
 
-**Starting preset** shows the designation, inherited closure and dimensions.
-Keep the defaults to insert that preset, or edit it. Set **Start from** to
-**Dimensions** to [find a preset](#match-by-dimensions) as listed, or to **From scratch**
-for an unlisted clutch. To modify a preset found by dimensions, set **Start from** back
-to **Listed clutch** and select its designation.
+Each slot starts at the listed clutch's size; its width, depth and angle are in a folded
+section. The size of a listed clutch comes from the list: to change its bore, outside
+diameter or width, set **Bore** to **Custom…**, which starts from the CSK12PP
+size of 12 × 32 × 10 mm. A custom clutch has no designation.
 
-A closure override keeps the current dimensions. To get the catalog dimensions
-of a sealed variant, choose its designation, such as CSK12P-2RS, as the starting preset.
-
-| Field | Default | Meaning |
-|---|---|---|
-| `start_from` | `Listed clutch` | `Listed clutch`, `Dimensions` or `From scratch`. With Dimensions, only `placement` below is used. |
-| `size` | `CSK12P` | With Listed clutch. A listed CSK designation. |
-| `closure` | `Preset` | **Use starting preset** sends `Preset`. Other choices are `Dust covers`, `Lip seals`, and `Single lip seal`. From scratch starts with dust covers. Width is edited separately. |
-| `custom_bore`, `custom_diameter`, `custom_width` | Preset value | Bore, outside diameter and width in mm. From scratch requires all three. |
-| `inner_keyway`, `outer_keyway` | `Preset` | **Use starting preset** sends `Preset`. Other choices are `Enabled` and `None`. From scratch starts without slots. |
-| `inner_keyway_width`, `inner_keyway_depth` | Existing value | Positive millimetres. Both are required when adding an inner slot. |
-| `outer_keyway_width`, `outer_keyway_depth` | Existing value | Positive millimetres. Both are required when adding an outer slot. |
-| `inner_keyway_angle`, `outer_keyway_angle` | 0° / 180° | Clocking in degrees. Values wrap at 360°. Requires an enabled keyway. |
-| `placement` | Empty | [Placement](#placement-and-reuse) picks |
-
-To add a slot to an unkeyed preset, choose Enabled and provide width and depth.
-To remove a slot, choose None.
-
-The form shows a slot's width, depth and angle while the clutch has that slot, from
-the preset or added with Enabled. SolidCraft drops them from a program's run
-otherwise, without an error. The Keyways section opens folded from SolidCraft 0.65.
+**A size left out of a custom clutch takes the CSK12PP value, without an error**, whatever
+the other sizes are: SolidCraft fills it in before the plugin sees the run. The same
+goes for a box left empty in the dialog, and a custom keyway starts at 4 × 1.2 mm inside or
+2 × 0.6 mm outside for every bore. Set the bore, outside diameter and width, and the width
+and depth of each keyway.
 
 Keyways pass through the full width. Inner slots default to +Y (0°), outer slots
 to -Y (180°), matching the supplied 15PP/40PP references. Angles are independent
@@ -78,7 +57,7 @@ runs before host edits.
 
 Presets cover documented combinations, not every product sold under CSK names.
 The 10 mm sealed family and 8/12 mm PP-2RS combinations lack a fully verified
-baseline here. Use **CSK clutch** and the part drawing to define one.
+baseline here. Set **Bore** to **Custom…** and use the part drawing to define one.
 Each CSK has two separate chamfered steel rings and two annular cover/seal faces.
 Keyways cut only their respective ring. The supplied CAD has flush closure faces;
 no recess is invented. Colours distinguish covers from rubber seals but do not
@@ -140,7 +119,7 @@ may require a smaller batch.
 Programs pass a list of references, as the dialog does: `{"type": "external_sketch_point", "sketch": 2, "id": "p1"}` for a point, `{"type": "external_sketch_curve", "sketch": 2, "id": "c1"}` for a circle, `{"type": "profile", "sketch": 2, "index": 0}` for the inside of one. `sketch` is the sketch's feature id or its name. A region that is not the inside of a circle is refused against Placement, and so is an edge, face or body.
 
 CSK components are named `CSK clutch <designation>` with `custom` appended when
-any dimensions, closure style or keyway configuration differ from the reference. Their bodies are named `Inner ring`, `Outer ring`, and `Cover` or `Seal`
+a keyway differs from the reference. A clutch of your own size is named `CSK clutch Custom`. Their bodies are named `Inner ring`, `Outer ring`, and `Cover` or `Seal`
 with a front/back suffix. These four bodies remain one BOM component. Radial components use `Bearing <designation>`. Both workflows
 place occurrences under the `Bearings` folder. Renamed definitions remain reusable;
 edited geometry or metadata is preserved and a new insertion builds a clean
@@ -254,32 +233,27 @@ profiles; the [OpenBuilds ledger](../../docs/sources/openbuilds.md) includes the
 
 ### Older field names
 
-- `make-bearing-by-dimensions` is now `make-bearing` with `"find_by":"Dimensions"`, and
-  its `narrow_by_closure` is `closure`.
-- `make-csk-by-dimensions` is now `make-csk` with `"start_from":"Dimensions"`. Its other
-  fields keep their names.
-- `make-csk` with `"size":"From scratch"` is now `"start_from":"From scratch"`, with no `size`.
-- In the CSK search, use `narrow_by_closure` in place of `match_closure`, and `narrow_by_inner_keyway` and
-  `narrow_by_outer_keyway` in place of `match_inner_keyway` and `match_outer_keyway`.
-- Replace the former `make-custom-csk` entry with `make-csk` and its `preset` key
-  with `size`. Use `"start_from":"From scratch"` for the former `Custom` choice.
+After 0.4.0, one entry makes every bearing. These keys are refused, with no alias:
 
-See the [dialog migration](https://github.com/TechSquidTV/SolidCraft-Plugins/blob/main/release-notes/v0.3.0.md#bearings-dialog-migration)
-for the numeric CSK search inputs. Its entry IDs are those of version 0.3.
+| 0.4.0 | Now |
+|---|---|
+| `make-csk` | `make-bearing` with `"type":"One-way clutch"` |
+| `make-bearing` with `size` | `bore` and `diameter`. `{"size":"6203"}` becomes `{"bore":"17","diameter":"40"}`. |
+| `make-csk` with `size` | `bore`, `keyways` and `closure`. `{"size":"CSK15PP-2RS"}` becomes `{"type":"One-way clutch","bore":"15","keyways":"Inner and outer","closure":"Sealed"}`. |
+| `find_by`, `start_from`, `match_bore`, `match_diameter`, `match_width`, `narrow_by_closure`, `narrow_by_inner_keyway`, `narrow_by_outer_keyway` | `bore`, `diameter`, `keyways` and `closure`. There is no search by width. |
+| `"start_from":"From scratch"` | `"bore":"Custom"` |
+| `inner_keyway`, `outer_keyway` | `keyways` |
+| `closure` in `make-csk`: `Dust covers`, `Lip seals`, `Single lip seal` | `Shielded`, `Sealed`, `Sealed one side` |
 
-**Breaking change for radial scripts.** Replace product-valued `size` with a base size
-and closure. For example, `{"size":"B6203ZZ"}` becomes
-`{"size":"6203","closure":"Shielded"}`. Old values are rejected. To reproduce the old
-empty-input default, pass `{"size":"625","closure":"Sealed"}`. The new default is
-608 Shielded, and a run can omit both fields. Refresh catalog selections pinned before revision 11.
+`custom_bore`, `custom_diameter` and `custom_width` now apply only to a custom clutch, so a
+listed clutch with a changed bore, outside diameter, width or closure becomes a custom one
+with no designation. A slot added to an unkeyed clutch does too, unless a listed clutch has it.
+Refresh catalog selections pinned before revision 12.
 
-CSK insertion now uses `make-csk`. `make-bearing` accepts radial bearings only;
-there is no old-route alias. Previous supplier-identified CSK definitions are not reused as the new
-source-neutral specifications. Their existing geometry is preserved. Rust callers use
-`bearing.dimensions()` for the mounting envelope and `bearing.section()` for ring details.
+For scripts older than 0.4.0, see its
+[release notes](https://github.com/TechSquidTV/SolidCraft-Plugins/blob/main/release-notes/v0.4.0.md)
+and the [0.3 dialog migration](https://github.com/TechSquidTV/SolidCraft-Plugins/blob/main/release-notes/v0.3.0.md#bearings-dialog-migration)
+first; both use the entry IDs of their own version.
 
-Earlier PR revisions accepted `part_number` and `purchase_*` fields in `make-csk`.
-These inputs are now rejected without aliases. Old saved definitions remain intact
-but are not adopted as current definitions.
-
-Replace retired `sketch` and `sketch_point` inputs with `placement`, a list of picked sketch points or curves.
+Saved parts keep their geometry. Rust callers use `bearing.dimensions()` for the mounting
+envelope and `bearing.section()` for ring details.

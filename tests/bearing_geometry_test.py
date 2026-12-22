@@ -32,11 +32,10 @@ for sku, bore, od, width, ri, ro, recess, closure in [
     with Headless() as host:
         path = package('techsquid-bearings')
         approval = host.command('plugin.inspect', path=path)['approval']
-        size = sku[1:].removesuffix('ZZ').removesuffix('DDU')
         style = {None:'Open','Shield':'Shielded','Seal':'Sealed'}[closure]
         def insert():
             result = host.command('plugin.run', path=path, approval=approval,
-                                  entry='make-bearing', params={'size':size, 'closure':style})
+                                  entry='make-bearing', params={'bore':str(bore), 'diameter':str(od), 'closure':style})
             return result.get('result', result)
         first = insert()
         component = next(c for c in host.command('component.list')['components']
@@ -117,18 +116,19 @@ for sku, bore, od, width, ri, ro, recess, closure in [
 
 # Each new variant copies the matching measured section. Compare native solids and
 # surfaces against that donor and independently check the catalog/BOM identity.
-for size, closure, designation, donor, donor_id in [
-    ('105', 'Sealed', '105 sealed', '105ZZ', 'openbuilds-105zz'),
-    ('625', 'Shielded', 'B625ZZ', '625 2RS', 'openbuilds-625-2rs'),
-    *[(str(n), 'Sealed', f'B{n}DDU', f'B{n}ZZ', f'misumi-b{n}zz')
-      for n in (608, 6000, 6001, 6002, 6003, 6004, 6200, 6201, 6202, 6203, 6204)],
+for bore, od, closure, designation, donor, donor_id in [
+    (5, 10, 'Sealed', '105 sealed', '105ZZ', 'openbuilds-105zz'),
+    (5, 16, 'Shielded', 'B625ZZ', '625 2RS', 'openbuilds-625-2rs'),
+    *[(bore, od, 'Sealed', f'B{n}DDU', f'B{n}ZZ', f'misumi-b{n}zz') for n, bore, od in (
+        (608, 8, 22), (6000, 10, 26), (6001, 12, 28), (6002, 15, 32), (6003, 17, 35), (6004, 20, 42),
+        (6200, 10, 30), (6201, 12, 32), (6202, 15, 35), (6203, 17, 40), (6204, 20, 47))],
 ]:
     with Headless() as host:
         path = package('techsquid-bearings')
         approval = host.command('plugin.inspect', path=path)['approval']
         def insert(style):
             result = host.command('plugin.run', path=path, approval=approval, entry='make-bearing',
-                                  params={'size':size, 'closure':style})
+                                  params={'bore':str(bore), 'diameter':str(od), 'closure':style})
             return result.get('result', result)
         insert('Sealed' if closure == 'Shielded' else 'Shielded')
         result = insert(closure)
@@ -155,10 +155,10 @@ for size, closure, designation, donor, donor_id in [
         check(name+' reuses its own definition',insert(closure)['component']['reused'] and not result['component']['reused'])
         rows = host.command('assembly.bom')['rows']
         row = next(r for r in rows if r['count'] == 2)
-        expected_number = None if size == '105' else 'MISUMI '+designation
+        expected_number = None if od == 10 else 'MISUMI '+designation
         check(name+' has its own BOM row and correct purchase assignment',
               len(rows) == 2 and (row.get('part_number') or None) == expected_number
-              and meta['bom_type'] == ('normal' if size == '105' else 'purchased'))
+              and meta['bom_type'] == ('normal' if od == 10 else 'purchased'))
 
 with Headless() as host:
     path = package('techsquid-bearings')
@@ -171,37 +171,36 @@ with Headless() as host:
     default = select({})
     check('untouched dialog builds the measured B608ZZ',default['component']['component'] == 'Bearing B608ZZ')
     before = host.command('document.inspect', measure=False)
-    search = {'find_by':'Dimensions'}
-    for params, reasons in [
-        ({**search, 'match_bore':17}, ['6003 (17 × 35 × 10 mm)', '6203 (17 × 40 × 12 mm)', 'outside diameter']),
-        ({**search, 'match_bore':17,'match_diameter':41}, ['no bearing matches']),
-        ({**search, 'match_bore':17,'closure':'Open'}, ['Closure', '626']),
-        (search, ['enter at least one']),
-        ({**search, 'match_diameter':40,'narrow_by_closure':'Sealed'}, ['unsupported field']),
-        ({'size':'608','closure':'Open'}, ['not an available choice']),
-        ({'size':'B6203ZZ'}, ['must be one of']),
-        ({'size':'By dimensions'}, ['must be one of']),
+    for params, reason in [
+        ({'bore':'17', 'diameter':'47'}, 'not an available choice'),
+        ({'bore':'17', 'closure':'Open'}, 'not an available choice'),
+        ({'bore':'7'}, 'not an available choice'),
+        ({'size':'6203'}, 'unsupported field'),
+        ({'find_by':'Dimensions', 'match_bore':17}, 'unsupported field'),
     ]:
         error = select(params, allow_error=True).get('error','')
-        check(f'{params} explains refusal without editing',all(reason in error for reason in reasons)
+        check(f'{params} explains refusal without editing', reason in error
               and host.command('document.inspect',measure=False) == before,error)
-    found = select({**search, 'match_diameter':40,'closure':'Sealed'})
-    name = found['component']['component']
+    chosen = {'bore':'17', 'diameter':'40', 'closure':'Sealed'}
+    name = select(chosen)['component']['component']
     saved = str(Path(TMP)/'estimated-bearing.json')
     host.command('file.save_as',path=saved)
     host.command('doc.open',path=saved)
-    again = select({'size':'6203','closure':'Sealed'})
+    again = select(chosen)
     evidence = host.command('component.metadata',component=name)['metadata']['org.techsquid.bearing.exterior']
-    check('dimension match reopens and reuses by size with its exterior evidence',
+    check('an estimated bearing reopens and reuses with its exterior evidence',
           name == 'Bearing B6203DDU' and again['component']['reused']
           and evidence['provenance']['sources'] == ['misumi-b6203zz'])
 
-# Installed tools apply the same numeric field bounds that the dialog uses.
+# Installed tools apply the same bounds and choices that the dialog uses.
 with Headless(plugins_dir=Path(ROOT)/'dist') as host:
-    for field in ('match_bore', 'match_diameter', 'match_width'):
+    def tool(params):
+        return host.tool('techsquid-bearings.make-bearing', params, allow_error=True).get('error', '')
+    for field in ('custom_bore', 'custom_diameter', 'custom_width'):
         for invalid in (0, 1001):
-            error = host.tool('techsquid-bearings.make-bearing',
-                              {'find_by':'Dimensions', field:invalid}, allow_error=True).get('error', '')
-            check(f'By dimensions rejects {field}={invalid}', bool(error), error)
+            error = tool({'type':'One-way clutch', 'bore':'Custom', field:invalid})
+            check(f'typed sizes reject {field}={invalid}', bool(error), error)
+    error = tool({'bore':'25'})
+    check('a ball bearing has no 25 mm bore', bool(error), error)
 
 finish()

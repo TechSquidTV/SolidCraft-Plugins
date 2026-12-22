@@ -74,31 +74,42 @@ built("a run that names no supplier keeps its custom length", INSERTS, "make-ins
 refused("a size with no glue-in hole does not offer one", INSERTS, "make-insert",
         {"size": "M2 × 3", "hole_type": "Glue-in (stepped)"})
 
-same("a bearing found by size has no dimensions to match", BEARINGS, "make-bearing",
-     {"find_by": "Size"}, {"match_bore": 17})
-same("a bearing found by dimensions has no size", BEARINGS, "make-bearing",
-     {"find_by": "Dimensions", "match_width": 7}, {"size": "625"})
-same("a run that doesn't say how finds a bearing by size", BEARINGS, "make-bearing",
-     {"size": "625"}, {"match_width": 7})
-built("a 626 found by dimensions comes open", BEARINGS, "make-bearing",
-      {"find_by": "Dimensions", "match_bore": 6, "closure": "Open"})
-same("a search ignores the sizes of a clutch from scratch", BEARINGS, "make-csk",
-     {"start_from": "Dimensions", "match_bore": 15, "match_width": 11, "narrow_by_outer_keyway": "Enabled"},
-     {"size": "CSK8", "custom_bore": 9, "closure": "Lip seals", "inner_keyway_width": 3})
-same("a clutch from scratch has no preset", BEARINGS, "make-csk",
-     {"start_from": "From scratch", "custom_bore": 13, "custom_diameter": 34, "custom_width": 12},
-     {"size": "CSK15", "match_bore": 15, "inner_keyway_width": 3})
-built("a 626 comes open", BEARINGS, "make-bearing", {"size": "626", "closure": "Open"})
-refused("a 608 does not", BEARINGS, "make-bearing", {"size": "608", "closure": "Open"})
-same("a preset with no outer keyway has no sizes for one", BEARINGS, "make-csk",
-     {"size": "CSK12P"}, {"outer_keyway_depth": 1, "outer_keyway_width": 2, "outer_keyway_angle": 90})
-KEYED = {"size": "CSK12PP"}
-plain, _ = make(BEARINGS, "make-csk", KEYED)
-built("None removes a keyway whose sizes were filled", BEARINGS, "make-csk",
-      {**KEYED, "inner_keyway": "None", "inner_keyway_width": 4, "inner_keyway_depth": 1.5},
-      lambda r: r["specification"]["inner_keyway"] is None and plain["specification"]["inner_keyway"])
-built("a preset's keyway can be resized", BEARINGS, "make-csk", {**KEYED, "inner_keyway_width": 3},
+CLUTCH = {"type": "One-way clutch"}
+
+
+same("a ball bearing has no keyways and no typed sizes", BEARINGS, "make-bearing",
+     {"bore": "12"}, {"keyways": "Inner", "inner_keyway_width": 3, "custom_bore": 9})
+same("a listed bore ignores the typed sizes", BEARINGS, "make-bearing",
+     {**CLUTCH, "bore": "12"}, {"custom_bore": 9, "custom_diameter": 40, "custom_width": 20})
+same("a typed bore has no outside diameter to choose", BEARINGS, "make-bearing",
+     {**CLUTCH, "bore": "Custom"}, {"diameter": "80"})
+same("a clutch with one keyway has no sizes for the other", BEARINGS, "make-bearing",
+     {**CLUTCH, "bore": "12", "keyways": "Inner"},
+     {"outer_keyway_depth": 1, "outer_keyway_width": 2, "outer_keyway_angle": 90})
+same("the Part row is an answer, not a choice", BEARINGS, "make-bearing",
+     {"bore": "10"}, {"result": "B6200ZZ", "result_width": "9 mm"})
+same("a bore starts at its smallest outside diameter", BEARINGS, "make-bearing",
+     {"bore": "10"}, {"diameter": "26"})
+built("the 6 mm bore comes open", BEARINGS, "make-bearing", {"bore": "6", "closure": "Open"})
+refused("the 8 mm bore does not", BEARINGS, "make-bearing", {"bore": "8", "closure": "Open"})
+refused("a ball bearing has no 25 mm bore", BEARINGS, "make-bearing", {"bore": "25"})
+refused("a clutch has no 6 mm bore", BEARINGS, "make-bearing", {**CLUTCH, "bore": "6"})
+refused("a bore refuses another's outside diameter", BEARINGS, "make-bearing", {"bore": "17", "diameter": "47"})
+refused("a 10 mm clutch does not come sealed", BEARINGS, "make-bearing",
+        {**CLUTCH, "bore": "10", "closure": "Sealed"})
+refused("a listed clutch has no outer keyway alone", BEARINGS, "make-bearing",
+        {**CLUTCH, "bore": "12", "keyways": "Outer"})
+built("a typed bore does", BEARINGS, "make-bearing", {**CLUTCH, "bore": "Custom", "keyways": "Outer"},
+      lambda r: r["specification"]["outer_keyway"] and not r["specification"]["inner_keyway"])
+for keyways, depth in (("Inner", 1.8), ("Inner and outer", 1.2)):
+    built(f"a 12 mm clutch with keyways {keyways} starts at the listed depth", BEARINGS, "make-bearing",
+          {**CLUTCH, "bore": "12", "keyways": keyways},
+          lambda r: r["specification"]["inner_keyway"]["depth"] == depth)
+built("a listed keyway can be resized", BEARINGS, "make-bearing",
+      {**CLUTCH, "bore": "12", "keyways": "Inner", "inner_keyway_width": 3},
       lambda r: r["specification"]["inner_keyway"]["width"] == 3)
-built("a run that names no preset keeps its keyway width", BEARINGS, "make-csk", {"inner_keyway_width": 3},
-      lambda r: r["specification"]["inner_keyway"]["width"] == 3)
+for entry, params in (("make-bearing", {"size": "608"}), ("make-bearing", {"find_by": "Dimensions", "match_bore": 8}),
+                      ("make-csk", {"size": "CSK12P"})):
+    reply, why = make(BEARINGS, entry, params)
+    check(f"the former {entry} {params} is refused", reply is None and bool(why), why)
 finish()

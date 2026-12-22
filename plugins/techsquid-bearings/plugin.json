@@ -1,8 +1,9 @@
 {
   "capabilities": [
-    "commands@0.1"
+    "commands@0.1",
+    "dialog@0.1"
   ],
-  "description": "Insert radial bearings and CSK one-way clutches.",
+  "description": "Insert ball bearings and CSK one-way clutches.",
   "id": "techsquid-bearings",
   "min_host_version": "0.51.0",
   "name": "Bearings",
@@ -41,136 +42,861 @@
     ],
     "entries": [
       {
+        "dialog_hook": true,
         "effect": "edit",
         "input_schema": {
           "additionalProperties": true,
           "properties": {
-            "find_by": {
-              "default": "Size",
+            "type": {
+              "default": "Ball bearing",
               "enum": [
-                "Size",
-                "Dimensions"
+                "Ball bearing",
+                "One-way clutch"
               ],
-              "title": "Find by",
+              "title": "Type",
               "type": "string"
             },
-            "size": {
-              "default": "608",
+            "bore": {
+              "default": "8",
               "oneOf": [
                 {
-                  "const": "105",
-                  "title": "105 — 5 × 10 × 4 mm"
+                  "const": "5",
+                  "title": "5 mm",
+                  "x-solidcraft-when": {
+                    "eq": "Ball bearing",
+                    "field": "type"
+                  }
                 },
                 {
-                  "const": "608",
-                  "title": "608 — 8 × 22 × 7 mm"
+                  "const": "6",
+                  "title": "6 mm",
+                  "x-solidcraft-when": {
+                    "eq": "Ball bearing",
+                    "field": "type"
+                  }
                 },
                 {
-                  "const": "625",
-                  "title": "625 — 5 × 16 × 5 mm"
+                  "const": "8",
+                  "title": "8 mm"
                 },
                 {
-                  "const": "626",
-                  "title": "626 — 6 × 19 × 6 mm"
+                  "const": "10",
+                  "title": "10 mm"
                 },
                 {
-                  "const": "6000",
-                  "title": "6000 — 10 × 26 × 8 mm"
+                  "const": "12",
+                  "title": "12 mm"
                 },
                 {
-                  "const": "6001",
-                  "title": "6001 — 12 × 28 × 8 mm"
+                  "const": "15",
+                  "title": "15 mm"
                 },
                 {
-                  "const": "6002",
-                  "title": "6002 — 15 × 32 × 9 mm"
+                  "const": "17",
+                  "title": "17 mm"
                 },
                 {
-                  "const": "6003",
-                  "title": "6003 — 17 × 35 × 10 mm"
+                  "const": "20",
+                  "title": "20 mm"
                 },
                 {
-                  "const": "6004",
-                  "title": "6004 — 20 × 42 × 12 mm"
+                  "const": "25",
+                  "title": "25 mm",
+                  "x-solidcraft-when": {
+                    "eq": "One-way clutch",
+                    "field": "type"
+                  }
                 },
                 {
-                  "const": "6200",
-                  "title": "6200 — 10 × 30 × 9 mm"
+                  "const": "30",
+                  "title": "30 mm",
+                  "x-solidcraft-when": {
+                    "eq": "One-way clutch",
+                    "field": "type"
+                  }
                 },
                 {
-                  "const": "6201",
-                  "title": "6201 — 12 × 32 × 10 mm"
+                  "const": "35",
+                  "title": "35 mm",
+                  "x-solidcraft-when": {
+                    "eq": "One-way clutch",
+                    "field": "type"
+                  }
                 },
                 {
-                  "const": "6202",
-                  "title": "6202 — 15 × 35 × 11 mm"
+                  "const": "40",
+                  "title": "40 mm",
+                  "x-solidcraft-when": {
+                    "eq": "One-way clutch",
+                    "field": "type"
+                  }
                 },
                 {
-                  "const": "6203",
-                  "title": "6203 — 17 × 40 × 12 mm"
-                },
-                {
-                  "const": "6204",
-                  "title": "6204 — 20 × 47 × 14 mm"
+                  "const": "Custom",
+                  "title": "Custom…",
+                  "x-solidcraft-when": {
+                    "eq": "One-way clutch",
+                    "field": "type"
+                  }
                 }
               ],
-              "title": "Size",
-              "type": "string",
-              "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "find_by",
-                  "in": [
-                    "Dimensions"
-                  ]
-                }
-              }
+              "title": "Bore",
+              "type": "string"
             },
-            "match_bore": {
-              "description": "Enter at least one dimension. Leave blank to match any value.",
+            "custom_bore": {
+              "default": 12.0,
               "exclusiveMinimum": 0,
               "maximum": 1000.0,
-              "title": "Bore",
+              "title": "Bore size",
               "type": "number",
               "unit": "mm",
               "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "find_by",
-                  "in": [
-                    "Size"
-                  ]
-                }
+                "eq": "Custom",
+                "field": "bore"
               }
             },
-            "match_diameter": {
-              "description": "Enter at least one dimension. Leave blank to match any value.",
+            "custom_diameter": {
+              "default": 32.0,
               "exclusiveMinimum": 0,
               "maximum": 1000.0,
               "title": "Outside diameter",
               "type": "number",
               "unit": "mm",
               "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "find_by",
-                  "in": [
-                    "Size"
-                  ]
-                }
+                "eq": "Custom",
+                "field": "bore"
               }
             },
-            "match_width": {
-              "description": "Enter at least one dimension. Leave blank to match any value.",
+            "custom_width": {
+              "default": 10.0,
               "exclusiveMinimum": 0,
               "maximum": 1000.0,
               "title": "Width",
               "type": "number",
               "unit": "mm",
               "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "find_by",
-                  "in": [
-                    "Size"
-                  ]
+                "eq": "Custom",
+                "field": "bore"
+              }
+            },
+            "diameter": {
+              "default": "22",
+              "oneOf": [
+                {
+                  "const": "10",
+                  "title": "10 mm",
+                  "x-solidcraft-when": {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "eq": "Ball bearing",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "5"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "const": "16",
+                  "title": "16 mm",
+                  "x-solidcraft-when": {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "eq": "Ball bearing",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "5"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "const": "19",
+                  "title": "19 mm",
+                  "x-solidcraft-when": {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "eq": "Ball bearing",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "6"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "const": "22",
+                  "title": "22 mm",
+                  "x-solidcraft-when": {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "eq": "Ball bearing",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "8"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "all": [
+                          {
+                            "eq": "One-way clutch",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "8"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "const": "26",
+                  "title": "26 mm",
+                  "x-solidcraft-when": {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "eq": "Ball bearing",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "10"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "const": "28",
+                  "title": "28 mm",
+                  "x-solidcraft-when": {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "eq": "Ball bearing",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "12"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "const": "30",
+                  "title": "30 mm",
+                  "x-solidcraft-when": {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "eq": "Ball bearing",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "10"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "all": [
+                          {
+                            "eq": "One-way clutch",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "10"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "const": "32",
+                  "title": "32 mm",
+                  "x-solidcraft-when": {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "eq": "Ball bearing",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "12",
+                              "15"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "all": [
+                          {
+                            "eq": "One-way clutch",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "12"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "const": "35",
+                  "title": "35 mm",
+                  "x-solidcraft-when": {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "eq": "Ball bearing",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "15",
+                              "17"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "all": [
+                          {
+                            "eq": "One-way clutch",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "15"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "const": "40",
+                  "title": "40 mm",
+                  "x-solidcraft-when": {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "eq": "Ball bearing",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "17"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "all": [
+                          {
+                            "eq": "One-way clutch",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "17"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "const": "42",
+                  "title": "42 mm",
+                  "x-solidcraft-when": {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "eq": "Ball bearing",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "20"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "const": "47",
+                  "title": "47 mm",
+                  "x-solidcraft-when": {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "eq": "Ball bearing",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "20"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "all": [
+                          {
+                            "eq": "One-way clutch",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "20"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "const": "52",
+                  "title": "52 mm",
+                  "x-solidcraft-when": {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "eq": "One-way clutch",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "25"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "const": "62",
+                  "title": "62 mm",
+                  "x-solidcraft-when": {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "eq": "One-way clutch",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "30"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "const": "72",
+                  "title": "72 mm",
+                  "x-solidcraft-when": {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "eq": "One-way clutch",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "35"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "const": "80",
+                  "title": "80 mm",
+                  "x-solidcraft-when": {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "eq": "One-way clutch",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "40"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
                 }
+              ],
+              "title": "Outside diameter",
+              "type": "string",
+              "x-solidcraft-defaults": [
+                {
+                  "value": "10",
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "Ball bearing",
+                        "field": "type"
+                      },
+                      {
+                        "eq": "5",
+                        "field": "bore"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": "19",
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "Ball bearing",
+                        "field": "type"
+                      },
+                      {
+                        "eq": "6",
+                        "field": "bore"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": "26",
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "Ball bearing",
+                        "field": "type"
+                      },
+                      {
+                        "eq": "10",
+                        "field": "bore"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": "28",
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "Ball bearing",
+                        "field": "type"
+                      },
+                      {
+                        "eq": "12",
+                        "field": "bore"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": "32",
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "Ball bearing",
+                        "field": "type"
+                      },
+                      {
+                        "eq": "15",
+                        "field": "bore"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": "35",
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "Ball bearing",
+                        "field": "type"
+                      },
+                      {
+                        "eq": "17",
+                        "field": "bore"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": "42",
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "Ball bearing",
+                        "field": "type"
+                      },
+                      {
+                        "eq": "20",
+                        "field": "bore"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": "30",
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "One-way clutch",
+                        "field": "type"
+                      },
+                      {
+                        "eq": "10",
+                        "field": "bore"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": "32",
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "One-way clutch",
+                        "field": "type"
+                      },
+                      {
+                        "eq": "12",
+                        "field": "bore"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": "35",
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "One-way clutch",
+                        "field": "type"
+                      },
+                      {
+                        "eq": "15",
+                        "field": "bore"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": "40",
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "One-way clutch",
+                        "field": "type"
+                      },
+                      {
+                        "eq": "17",
+                        "field": "bore"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": "47",
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "One-way clutch",
+                        "field": "type"
+                      },
+                      {
+                        "eq": "20",
+                        "field": "bore"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": "52",
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "One-way clutch",
+                        "field": "type"
+                      },
+                      {
+                        "eq": "25",
+                        "field": "bore"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": "62",
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "One-way clutch",
+                        "field": "type"
+                      },
+                      {
+                        "eq": "30",
+                        "field": "bore"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": "72",
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "One-way clutch",
+                        "field": "type"
+                      },
+                      {
+                        "eq": "35",
+                        "field": "bore"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": "80",
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "One-way clutch",
+                        "field": "type"
+                      },
+                      {
+                        "eq": "40",
+                        "field": "bore"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "eq": "Custom",
+                  "field": "bore"
+                }
+              }
+            },
+            "keyways": {
+              "default": "None",
+              "oneOf": [
+                {
+                  "const": "None"
+                },
+                {
+                  "const": "Inner"
+                },
+                {
+                  "const": "Outer",
+                  "x-solidcraft-when": {
+                    "eq": "Custom",
+                    "field": "bore"
+                  }
+                },
+                {
+                  "const": "Inner and outer"
+                }
+              ],
+              "title": "Keyways",
+              "type": "string",
+              "x-solidcraft-visible-when": {
+                "eq": "One-way clutch",
+                "field": "type"
               }
             },
             "closure": {
@@ -180,20 +906,175 @@
                   "const": "Shielded"
                 },
                 {
-                  "const": "Sealed"
-                },
-                {
-                  "const": "Open",
-                  "title": "Open (626 only)",
+                  "const": "Sealed",
                   "x-solidcraft-when": {
                     "any": [
                       {
-                        "eq": "Dimensions",
-                        "field": "find_by"
+                        "all": [
+                          {
+                            "eq": "Ball bearing",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "5",
+                              "6",
+                              "8",
+                              "10",
+                              "12",
+                              "15",
+                              "17",
+                              "20"
+                            ]
+                          }
+                        ]
                       },
                       {
-                        "eq": "626",
-                        "field": "size"
+                        "eq": "Custom",
+                        "field": "bore"
+                      },
+                      {
+                        "all": [
+                          {
+                            "eq": "One-way clutch",
+                            "field": "type"
+                          },
+                          {
+                            "eq": "None",
+                            "field": "keyways"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "12",
+                              "15",
+                              "17",
+                              "20",
+                              "25",
+                              "30",
+                              "35",
+                              "40"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "all": [
+                          {
+                            "eq": "One-way clutch",
+                            "field": "type"
+                          },
+                          {
+                            "eq": "Inner",
+                            "field": "keyways"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "12",
+                              "15",
+                              "17",
+                              "20",
+                              "25",
+                              "30",
+                              "35",
+                              "40"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "all": [
+                          {
+                            "eq": "One-way clutch",
+                            "field": "type"
+                          },
+                          {
+                            "eq": "Inner and outer",
+                            "field": "keyways"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "15",
+                              "17",
+                              "20",
+                              "25",
+                              "30",
+                              "35",
+                              "40"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "const": "Open",
+                  "x-solidcraft-when": {
+                    "any": [
+                      {
+                        "all": [
+                          {
+                            "eq": "Ball bearing",
+                            "field": "type"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "6"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "const": "Sealed one side",
+                  "x-solidcraft-when": {
+                    "any": [
+                      {
+                        "eq": "Custom",
+                        "field": "bore"
+                      },
+                      {
+                        "all": [
+                          {
+                            "eq": "One-way clutch",
+                            "field": "type"
+                          },
+                          {
+                            "eq": "None",
+                            "field": "keyways"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "8"
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "all": [
+                          {
+                            "eq": "One-way clutch",
+                            "field": "type"
+                          },
+                          {
+                            "eq": "Inner",
+                            "field": "keyways"
+                          },
+                          {
+                            "field": "bore",
+                            "in": [
+                              "8"
+                            ]
+                          }
+                        ]
                       }
                     ]
                   }
@@ -215,6 +1096,865 @@
                 ],
                 "version": 1
               }
+            },
+            "inner_keyway_width": {
+              "default": 4.0,
+              "exclusiveMinimum": 0,
+              "title": "Width",
+              "type": "number",
+              "unit": "mm",
+              "x-solidcraft-defaults": [
+                {
+                  "value": 3.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "8",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 3.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "8",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 3.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "10",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 3.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "10",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 5.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "15",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 5.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "15",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 5.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "17",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 5.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "17",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 6.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "20",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 6.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "20",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 8.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "25",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 8.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "25",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 8.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "30",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 8.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "30",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 10.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "35",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 10.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "35",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 12.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "40",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 12.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "40",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "x-solidcraft-section": "Inner keyway",
+              "x-solidcraft-section-open": false,
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "eq": "One-way clutch",
+                    "field": "type"
+                  },
+                  {
+                    "field": "keyways",
+                    "in": [
+                      "Inner",
+                      "Inner and outer"
+                    ]
+                  }
+                ]
+              }
+            },
+            "inner_keyway_depth": {
+              "default": 1.2,
+              "exclusiveMinimum": 0,
+              "title": "Depth",
+              "type": "number",
+              "unit": "mm",
+              "x-solidcraft-defaults": [
+                {
+                  "value": 0.5,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "8",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 0.5,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "8",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 0.6,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "10",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 0.6,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "10",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 1.8,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "12",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 1.6,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "20",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 1.6,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "20",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 2.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "25",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 2.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "25",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 2.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "30",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 2.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "30",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 2.4,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "35",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 2.4,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "35",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 3.3,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "40",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 3.3,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "40",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "eq": "One-way clutch",
+                    "field": "type"
+                  },
+                  {
+                    "field": "keyways",
+                    "in": [
+                      "Inner",
+                      "Inner and outer"
+                    ]
+                  }
+                ]
+              }
+            },
+            "inner_keyway_angle": {
+              "default": 0.0,
+              "description": "Counterclockwise from +Y, seen from +Z.",
+              "title": "Angle",
+              "type": "number",
+              "unit": "deg",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "eq": "One-way clutch",
+                    "field": "type"
+                  },
+                  {
+                    "field": "keyways",
+                    "in": [
+                      "Inner",
+                      "Inner and outer"
+                    ]
+                  }
+                ]
+              }
+            },
+            "outer_keyway_width": {
+              "default": 2.0,
+              "exclusiveMinimum": 0,
+              "title": "Width",
+              "type": "number",
+              "unit": "mm",
+              "x-solidcraft-defaults": [
+                {
+                  "value": 3.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "20",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 6.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "25",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 6.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "30",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 8.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "35",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 10.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "40",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "x-solidcraft-section": "Outer keyway",
+              "x-solidcraft-section-open": false,
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "eq": "One-way clutch",
+                    "field": "type"
+                  },
+                  {
+                    "field": "keyways",
+                    "in": [
+                      "Outer",
+                      "Inner and outer"
+                    ]
+                  }
+                ]
+              }
+            },
+            "outer_keyway_depth": {
+              "default": 0.6,
+              "exclusiveMinimum": 0,
+              "title": "Depth",
+              "type": "number",
+              "unit": "mm",
+              "x-solidcraft-defaults": [
+                {
+                  "value": 0.5,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "8",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 0.5,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "10",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 1.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "17",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 1.5,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "20",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 2.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "25",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 2.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "30",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 2.5,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "35",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": 3.0,
+                  "when": {
+                    "all": [
+                      {
+                        "eq": "40",
+                        "field": "bore"
+                      },
+                      {
+                        "eq": "Inner and outer",
+                        "field": "keyways"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "eq": "One-way clutch",
+                    "field": "type"
+                  },
+                  {
+                    "field": "keyways",
+                    "in": [
+                      "Outer",
+                      "Inner and outer"
+                    ]
+                  }
+                ]
+              }
+            },
+            "outer_keyway_angle": {
+              "default": 180.0,
+              "description": "Counterclockwise from +Y, seen from +Z.",
+              "title": "Angle",
+              "type": "number",
+              "unit": "deg",
+              "x-solidcraft-visible-when": {
+                "all": [
+                  {
+                    "eq": "One-way clutch",
+                    "field": "type"
+                  },
+                  {
+                    "field": "keyways",
+                    "in": [
+                      "Outer",
+                      "Inner and outer"
+                    ]
+                  }
+                ]
+              }
+            },
+            "result": {
+              "default": "B608ZZ",
+              "description": "The part these choices make. It fills itself in, and a program leaves it out.",
+              "title": "Part",
+              "type": "string",
+              "x-solidcraft-enabled-when": {
+                "any": []
+              },
+              "x-solidcraft-section": ""
+            },
+            "result_width": {
+              "default": "7 mm",
+              "description": "The part's width. It fills itself in, and a program leaves it out.",
+              "title": "Width",
+              "type": "string",
+              "x-solidcraft-enabled-when": {
+                "any": []
+              },
+              "x-solidcraft-visible-when": {
+                "not": {
+                  "eq": "Custom",
+                  "field": "bore"
+                }
+              }
             }
           },
           "type": "object",
@@ -227,1002 +1967,6 @@
           {
             "kind": "menu",
             "name": "Bearing"
-          }
-        ]
-      },
-      {
-        "effect": "edit",
-        "input_schema": {
-          "additionalProperties": true,
-          "properties": {
-            "start_from": {
-              "default": "Listed clutch",
-              "enum": [
-                "Listed clutch",
-                "Dimensions",
-                "From scratch"
-              ],
-              "title": "Start from",
-              "type": "string"
-            },
-            "size": {
-              "default": "CSK12P",
-              "oneOf": [
-                {
-                  "const": "CSK8",
-                  "title": "CSK8 — Dust covers · 8 × 22 × 9 mm"
-                },
-                {
-                  "const": "CSK8P",
-                  "title": "CSK8P — Dust covers · 8 × 22 × 9 mm"
-                },
-                {
-                  "const": "CSK8PP",
-                  "title": "CSK8PP — Dust covers · 8 × 22 × 9 mm"
-                },
-                {
-                  "const": "CSK8-2RS",
-                  "title": "CSK8-2RS — Single lip seal · 8 × 22 × 9 mm"
-                },
-                {
-                  "const": "CSK8P-2RS",
-                  "title": "CSK8P-2RS — Single lip seal · 8 × 22 × 9 mm"
-                },
-                {
-                  "const": "CSK10",
-                  "title": "CSK10 — Dust covers · 10 × 30 × 9 mm"
-                },
-                {
-                  "const": "CSK10P",
-                  "title": "CSK10P — Dust covers · 10 × 30 × 9 mm"
-                },
-                {
-                  "const": "CSK10PP",
-                  "title": "CSK10PP — Dust covers · 10 × 30 × 9 mm"
-                },
-                {
-                  "const": "CSK12",
-                  "title": "CSK12 — Dust covers · 12 × 32 × 10 mm"
-                },
-                {
-                  "const": "CSK12P",
-                  "title": "CSK12P — Dust covers · 12 × 32 × 10 mm"
-                },
-                {
-                  "const": "CSK12PP",
-                  "title": "CSK12PP — Dust covers · 12 × 32 × 10 mm"
-                },
-                {
-                  "const": "CSK12-2RS",
-                  "title": "CSK12-2RS — Lip seals · 12 × 32 × 14 mm"
-                },
-                {
-                  "const": "CSK12P-2RS",
-                  "title": "CSK12P-2RS — Lip seals · 12 × 32 × 14 mm"
-                },
-                {
-                  "const": "CSK15",
-                  "title": "CSK15 — Dust covers · 15 × 35 × 11 mm"
-                },
-                {
-                  "const": "CSK15P",
-                  "title": "CSK15P — Dust covers · 15 × 35 × 11 mm"
-                },
-                {
-                  "const": "CSK15PP",
-                  "title": "CSK15PP — Dust covers · 15 × 35 × 11 mm"
-                },
-                {
-                  "const": "CSK15-2RS",
-                  "title": "CSK15-2RS — Lip seals · 15 × 35 × 16 mm"
-                },
-                {
-                  "const": "CSK15P-2RS",
-                  "title": "CSK15P-2RS — Lip seals · 15 × 35 × 16 mm"
-                },
-                {
-                  "const": "CSK15PP-2RS",
-                  "title": "CSK15PP-2RS — Lip seals · 15 × 35 × 16 mm"
-                },
-                {
-                  "const": "CSK17",
-                  "title": "CSK17 — Dust covers · 17 × 40 × 12 mm"
-                },
-                {
-                  "const": "CSK17P",
-                  "title": "CSK17P — Dust covers · 17 × 40 × 12 mm"
-                },
-                {
-                  "const": "CSK17PP",
-                  "title": "CSK17PP — Dust covers · 17 × 40 × 12 mm"
-                },
-                {
-                  "const": "CSK17-2RS",
-                  "title": "CSK17-2RS — Lip seals · 17 × 40 × 17 mm"
-                },
-                {
-                  "const": "CSK17P-2RS",
-                  "title": "CSK17P-2RS — Lip seals · 17 × 40 × 17 mm"
-                },
-                {
-                  "const": "CSK17PP-2RS",
-                  "title": "CSK17PP-2RS — Lip seals · 17 × 40 × 17 mm"
-                },
-                {
-                  "const": "CSK20",
-                  "title": "CSK20 — Dust covers · 20 × 47 × 14 mm"
-                },
-                {
-                  "const": "CSK20P",
-                  "title": "CSK20P — Dust covers · 20 × 47 × 14 mm"
-                },
-                {
-                  "const": "CSK20PP",
-                  "title": "CSK20PP — Dust covers · 20 × 47 × 14 mm"
-                },
-                {
-                  "const": "CSK20-2RS",
-                  "title": "CSK20-2RS — Lip seals · 20 × 47 × 19 mm"
-                },
-                {
-                  "const": "CSK20P-2RS",
-                  "title": "CSK20P-2RS — Lip seals · 20 × 47 × 19 mm"
-                },
-                {
-                  "const": "CSK20PP-2RS",
-                  "title": "CSK20PP-2RS — Lip seals · 20 × 47 × 19 mm"
-                },
-                {
-                  "const": "CSK25",
-                  "title": "CSK25 — Dust covers · 25 × 52 × 15 mm"
-                },
-                {
-                  "const": "CSK25P",
-                  "title": "CSK25P — Dust covers · 25 × 52 × 15 mm"
-                },
-                {
-                  "const": "CSK25PP",
-                  "title": "CSK25PP — Dust covers · 25 × 52 × 15 mm"
-                },
-                {
-                  "const": "CSK25-2RS",
-                  "title": "CSK25-2RS — Lip seals · 25 × 52 × 20 mm"
-                },
-                {
-                  "const": "CSK25P-2RS",
-                  "title": "CSK25P-2RS — Lip seals · 25 × 52 × 20 mm"
-                },
-                {
-                  "const": "CSK25PP-2RS",
-                  "title": "CSK25PP-2RS — Lip seals · 25 × 52 × 20 mm"
-                },
-                {
-                  "const": "CSK30",
-                  "title": "CSK30 — Dust covers · 30 × 62 × 16 mm"
-                },
-                {
-                  "const": "CSK30P",
-                  "title": "CSK30P — Dust covers · 30 × 62 × 16 mm"
-                },
-                {
-                  "const": "CSK30PP",
-                  "title": "CSK30PP — Dust covers · 30 × 62 × 16 mm"
-                },
-                {
-                  "const": "CSK30-2RS",
-                  "title": "CSK30-2RS — Lip seals · 30 × 62 × 21 mm"
-                },
-                {
-                  "const": "CSK30P-2RS",
-                  "title": "CSK30P-2RS — Lip seals · 30 × 62 × 21 mm"
-                },
-                {
-                  "const": "CSK30PP-2RS",
-                  "title": "CSK30PP-2RS — Lip seals · 30 × 62 × 21 mm"
-                },
-                {
-                  "const": "CSK35",
-                  "title": "CSK35 — Dust covers · 35 × 72 × 17 mm"
-                },
-                {
-                  "const": "CSK35P",
-                  "title": "CSK35P — Dust covers · 35 × 72 × 17 mm"
-                },
-                {
-                  "const": "CSK35PP",
-                  "title": "CSK35PP — Dust covers · 35 × 72 × 17 mm"
-                },
-                {
-                  "const": "CSK35-2RS",
-                  "title": "CSK35-2RS — Lip seals · 35 × 72 × 22 mm"
-                },
-                {
-                  "const": "CSK35P-2RS",
-                  "title": "CSK35P-2RS — Lip seals · 35 × 72 × 22 mm"
-                },
-                {
-                  "const": "CSK35PP-2RS",
-                  "title": "CSK35PP-2RS — Lip seals · 35 × 72 × 22 mm"
-                },
-                {
-                  "const": "CSK40",
-                  "title": "CSK40 — Dust covers · 40 × 80 × 22 mm"
-                },
-                {
-                  "const": "CSK40P",
-                  "title": "CSK40P — Dust covers · 40 × 80 × 22 mm"
-                },
-                {
-                  "const": "CSK40PP",
-                  "title": "CSK40PP — Dust covers · 40 × 80 × 22 mm"
-                },
-                {
-                  "const": "CSK40-2RS",
-                  "title": "CSK40-2RS — Lip seals · 40 × 80 × 27 mm"
-                },
-                {
-                  "const": "CSK40P-2RS",
-                  "title": "CSK40P-2RS — Lip seals · 40 × 80 × 27 mm"
-                },
-                {
-                  "const": "CSK40PP-2RS",
-                  "title": "CSK40PP-2RS — Lip seals · 40 × 80 × 27 mm"
-                }
-              ],
-              "title": "Starting preset",
-              "type": "string",
-              "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "start_from",
-                  "in": [
-                    "Dimensions",
-                    "From scratch"
-                  ]
-                }
-              }
-            },
-            "match_bore": {
-              "description": "Enter at least one dimension. Leave blank to match any value.",
-              "exclusiveMinimum": 0,
-              "maximum": 1000.0,
-              "title": "Bore",
-              "type": "number",
-              "unit": "mm",
-              "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "start_from",
-                  "in": [
-                    "Listed clutch",
-                    "From scratch"
-                  ]
-                }
-              }
-            },
-            "match_diameter": {
-              "description": "Enter at least one dimension. Leave blank to match any value.",
-              "exclusiveMinimum": 0,
-              "maximum": 1000.0,
-              "title": "Outside diameter",
-              "type": "number",
-              "unit": "mm",
-              "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "start_from",
-                  "in": [
-                    "Listed clutch",
-                    "From scratch"
-                  ]
-                }
-              }
-            },
-            "match_width": {
-              "description": "Enter at least one dimension. Leave blank to match any value.",
-              "exclusiveMinimum": 0,
-              "maximum": 1000.0,
-              "title": "Width",
-              "type": "number",
-              "unit": "mm",
-              "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "start_from",
-                  "in": [
-                    "Listed clutch",
-                    "From scratch"
-                  ]
-                }
-              }
-            },
-            "narrow_by_closure": {
-              "default": "Any",
-              "enum": [
-                "Any",
-                "Dust covers",
-                "Lip seals",
-                "Single lip seal"
-              ],
-              "title": "Closure",
-              "type": "string",
-              "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "start_from",
-                  "in": [
-                    "Listed clutch",
-                    "From scratch"
-                  ]
-                }
-              }
-            },
-            "narrow_by_inner_keyway": {
-              "default": "Any",
-              "oneOf": [
-                {
-                  "const": "Any"
-                },
-                {
-                  "const": "Enabled",
-                  "title": "Present"
-                },
-                {
-                  "const": "None",
-                  "title": "Absent"
-                }
-              ],
-              "title": "Inner keyway",
-              "type": "string",
-              "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "start_from",
-                  "in": [
-                    "Listed clutch",
-                    "From scratch"
-                  ]
-                }
-              }
-            },
-            "narrow_by_outer_keyway": {
-              "default": "Any",
-              "oneOf": [
-                {
-                  "const": "Any"
-                },
-                {
-                  "const": "Enabled",
-                  "title": "Present"
-                },
-                {
-                  "const": "None",
-                  "title": "Absent"
-                }
-              ],
-              "title": "Outer keyway",
-              "type": "string",
-              "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "start_from",
-                  "in": [
-                    "Listed clutch",
-                    "From scratch"
-                  ]
-                }
-              }
-            },
-            "closure": {
-              "default": "Preset",
-              "description": "Use the starting preset’s closure or choose an override. Overrides keep the current dimensions. From scratch uses dust covers by default.",
-              "oneOf": [
-                {
-                  "const": "Preset",
-                  "title": "Use starting preset"
-                },
-                {
-                  "const": "Dust covers"
-                },
-                {
-                  "const": "Lip seals"
-                },
-                {
-                  "const": "Single lip seal"
-                }
-              ],
-              "title": "Closure",
-              "type": "string",
-              "x-solidcraft-defaults": [
-                {
-                  "value": "Dust covers",
-                  "when": {
-                    "eq": "From scratch",
-                    "field": "start_from"
-                  }
-                }
-              ],
-              "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "start_from",
-                  "in": [
-                    "Dimensions"
-                  ]
-                }
-              }
-            },
-            "placement": {
-              "description": "Pick sketch points, circles or circle interiors. With none selected, place one at the origin.",
-              "maxItems": 32,
-              "title": "Placement",
-              "type": "array",
-              "x-solidcraft-selection": {
-                "accept": [
-                  "profile",
-                  "sketch_point",
-                  "sketch_curve"
-                ],
-                "version": 1
-              }
-            },
-            "custom_bore": {
-              "description": "Leave blank to use the preset. From scratch requires all three dimensions.",
-              "exclusiveMinimum": 0,
-              "maximum": 1000.0,
-              "title": "Bore",
-              "type": "number",
-              "unit": "mm",
-              "x-solidcraft-section": "Dimensions",
-              "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "start_from",
-                  "in": [
-                    "Dimensions"
-                  ]
-                }
-              }
-            },
-            "custom_diameter": {
-              "description": "Leave blank to use the preset. From scratch requires all three dimensions.",
-              "exclusiveMinimum": 0,
-              "maximum": 1000.0,
-              "title": "Outside diameter",
-              "type": "number",
-              "unit": "mm",
-              "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "start_from",
-                  "in": [
-                    "Dimensions"
-                  ]
-                }
-              }
-            },
-            "custom_width": {
-              "description": "Leave blank to use the preset. From scratch requires all three dimensions.",
-              "exclusiveMinimum": 0,
-              "maximum": 1000.0,
-              "title": "Width",
-              "type": "number",
-              "unit": "mm",
-              "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "start_from",
-                  "in": [
-                    "Dimensions"
-                  ]
-                }
-              }
-            },
-            "inner_keyway": {
-              "default": "Preset",
-              "description": "Use the starting preset’s keyway or choose an override. None removes it.",
-              "oneOf": [
-                {
-                  "const": "Preset",
-                  "title": "Use starting preset"
-                },
-                {
-                  "const": "Enabled"
-                },
-                {
-                  "const": "None"
-                }
-              ],
-              "title": "Inner keyway",
-              "type": "string",
-              "x-solidcraft-defaults": [
-                {
-                  "value": "None",
-                  "when": {
-                    "eq": "From scratch",
-                    "field": "start_from"
-                  }
-                }
-              ],
-              "x-solidcraft-section": "Keyways",
-              "x-solidcraft-section-open": false,
-              "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "start_from",
-                  "in": [
-                    "Dimensions"
-                  ]
-                }
-              }
-            },
-            "inner_keyway_width": {
-              "description": "Leave blank to use the preset. A new keyway needs both width and depth.",
-              "exclusiveMinimum": 0,
-              "title": "Inner keyway width",
-              "type": "number",
-              "unit": "mm",
-              "x-solidcraft-visible-when": {
-                "not": {
-                  "any": [
-                    {
-                      "eq": "Dimensions",
-                      "field": "start_from"
-                    },
-                    {
-                      "eq": "None",
-                      "field": "inner_keyway"
-                    },
-                    {
-                      "all": [
-                        {
-                          "not": {
-                            "eq": "Enabled",
-                            "field": "inner_keyway"
-                          }
-                        },
-                        {
-                          "any": [
-                            {
-                              "eq": "From scratch",
-                              "field": "start_from"
-                            },
-                            {
-                              "field": "size",
-                              "in": [
-                                "CSK8",
-                                "CSK8-2RS",
-                                "CSK10",
-                                "CSK12",
-                                "CSK12-2RS",
-                                "CSK15",
-                                "CSK15-2RS",
-                                "CSK17",
-                                "CSK17-2RS",
-                                "CSK20",
-                                "CSK20-2RS",
-                                "CSK25",
-                                "CSK25-2RS",
-                                "CSK30",
-                                "CSK30-2RS",
-                                "CSK35",
-                                "CSK35-2RS",
-                                "CSK40",
-                                "CSK40-2RS"
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              }
-            },
-            "inner_keyway_depth": {
-              "description": "Leave blank to use the preset. A new keyway needs both width and depth.",
-              "exclusiveMinimum": 0,
-              "title": "Inner keyway depth",
-              "type": "number",
-              "unit": "mm",
-              "x-solidcraft-visible-when": {
-                "not": {
-                  "any": [
-                    {
-                      "eq": "Dimensions",
-                      "field": "start_from"
-                    },
-                    {
-                      "eq": "None",
-                      "field": "inner_keyway"
-                    },
-                    {
-                      "all": [
-                        {
-                          "not": {
-                            "eq": "Enabled",
-                            "field": "inner_keyway"
-                          }
-                        },
-                        {
-                          "any": [
-                            {
-                              "eq": "From scratch",
-                              "field": "start_from"
-                            },
-                            {
-                              "field": "size",
-                              "in": [
-                                "CSK8",
-                                "CSK8-2RS",
-                                "CSK10",
-                                "CSK12",
-                                "CSK12-2RS",
-                                "CSK15",
-                                "CSK15-2RS",
-                                "CSK17",
-                                "CSK17-2RS",
-                                "CSK20",
-                                "CSK20-2RS",
-                                "CSK25",
-                                "CSK25-2RS",
-                                "CSK30",
-                                "CSK30-2RS",
-                                "CSK35",
-                                "CSK35-2RS",
-                                "CSK40",
-                                "CSK40-2RS"
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              }
-            },
-            "inner_keyway_angle": {
-              "description": "Counterclockwise from local +Y viewed from +Z. A new keyway starts at 0°.",
-              "title": "Inner keyway angle",
-              "type": "number",
-              "unit": "deg",
-              "x-solidcraft-visible-when": {
-                "not": {
-                  "any": [
-                    {
-                      "eq": "Dimensions",
-                      "field": "start_from"
-                    },
-                    {
-                      "eq": "None",
-                      "field": "inner_keyway"
-                    },
-                    {
-                      "all": [
-                        {
-                          "not": {
-                            "eq": "Enabled",
-                            "field": "inner_keyway"
-                          }
-                        },
-                        {
-                          "any": [
-                            {
-                              "eq": "From scratch",
-                              "field": "start_from"
-                            },
-                            {
-                              "field": "size",
-                              "in": [
-                                "CSK8",
-                                "CSK8-2RS",
-                                "CSK10",
-                                "CSK12",
-                                "CSK12-2RS",
-                                "CSK15",
-                                "CSK15-2RS",
-                                "CSK17",
-                                "CSK17-2RS",
-                                "CSK20",
-                                "CSK20-2RS",
-                                "CSK25",
-                                "CSK25-2RS",
-                                "CSK30",
-                                "CSK30-2RS",
-                                "CSK35",
-                                "CSK35-2RS",
-                                "CSK40",
-                                "CSK40-2RS"
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              }
-            },
-            "outer_keyway": {
-              "default": "Preset",
-              "description": "Use the starting preset’s keyway or choose an override. None removes it.",
-              "oneOf": [
-                {
-                  "const": "Preset",
-                  "title": "Use starting preset"
-                },
-                {
-                  "const": "Enabled"
-                },
-                {
-                  "const": "None"
-                }
-              ],
-              "title": "Outer keyway",
-              "type": "string",
-              "x-solidcraft-defaults": [
-                {
-                  "value": "None",
-                  "when": {
-                    "eq": "From scratch",
-                    "field": "start_from"
-                  }
-                }
-              ],
-              "x-solidcraft-visible-when": {
-                "not": {
-                  "field": "start_from",
-                  "in": [
-                    "Dimensions"
-                  ]
-                }
-              }
-            },
-            "outer_keyway_width": {
-              "description": "Leave blank to use the preset. A new keyway needs both width and depth.",
-              "exclusiveMinimum": 0,
-              "title": "Outer keyway width",
-              "type": "number",
-              "unit": "mm",
-              "x-solidcraft-visible-when": {
-                "not": {
-                  "any": [
-                    {
-                      "eq": "Dimensions",
-                      "field": "start_from"
-                    },
-                    {
-                      "eq": "None",
-                      "field": "outer_keyway"
-                    },
-                    {
-                      "all": [
-                        {
-                          "not": {
-                            "eq": "Enabled",
-                            "field": "outer_keyway"
-                          }
-                        },
-                        {
-                          "any": [
-                            {
-                              "eq": "From scratch",
-                              "field": "start_from"
-                            },
-                            {
-                              "field": "size",
-                              "in": [
-                                "CSK8",
-                                "CSK8P",
-                                "CSK8-2RS",
-                                "CSK8P-2RS",
-                                "CSK10",
-                                "CSK10P",
-                                "CSK12",
-                                "CSK12P",
-                                "CSK12-2RS",
-                                "CSK12P-2RS",
-                                "CSK15",
-                                "CSK15P",
-                                "CSK15-2RS",
-                                "CSK15P-2RS",
-                                "CSK17",
-                                "CSK17P",
-                                "CSK17-2RS",
-                                "CSK17P-2RS",
-                                "CSK20",
-                                "CSK20P",
-                                "CSK20-2RS",
-                                "CSK20P-2RS",
-                                "CSK25",
-                                "CSK25P",
-                                "CSK25-2RS",
-                                "CSK25P-2RS",
-                                "CSK30",
-                                "CSK30P",
-                                "CSK30-2RS",
-                                "CSK30P-2RS",
-                                "CSK35",
-                                "CSK35P",
-                                "CSK35-2RS",
-                                "CSK35P-2RS",
-                                "CSK40",
-                                "CSK40P",
-                                "CSK40-2RS",
-                                "CSK40P-2RS"
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              }
-            },
-            "outer_keyway_depth": {
-              "description": "Leave blank to use the preset. A new keyway needs both width and depth.",
-              "exclusiveMinimum": 0,
-              "title": "Outer keyway depth",
-              "type": "number",
-              "unit": "mm",
-              "x-solidcraft-visible-when": {
-                "not": {
-                  "any": [
-                    {
-                      "eq": "Dimensions",
-                      "field": "start_from"
-                    },
-                    {
-                      "eq": "None",
-                      "field": "outer_keyway"
-                    },
-                    {
-                      "all": [
-                        {
-                          "not": {
-                            "eq": "Enabled",
-                            "field": "outer_keyway"
-                          }
-                        },
-                        {
-                          "any": [
-                            {
-                              "eq": "From scratch",
-                              "field": "start_from"
-                            },
-                            {
-                              "field": "size",
-                              "in": [
-                                "CSK8",
-                                "CSK8P",
-                                "CSK8-2RS",
-                                "CSK8P-2RS",
-                                "CSK10",
-                                "CSK10P",
-                                "CSK12",
-                                "CSK12P",
-                                "CSK12-2RS",
-                                "CSK12P-2RS",
-                                "CSK15",
-                                "CSK15P",
-                                "CSK15-2RS",
-                                "CSK15P-2RS",
-                                "CSK17",
-                                "CSK17P",
-                                "CSK17-2RS",
-                                "CSK17P-2RS",
-                                "CSK20",
-                                "CSK20P",
-                                "CSK20-2RS",
-                                "CSK20P-2RS",
-                                "CSK25",
-                                "CSK25P",
-                                "CSK25-2RS",
-                                "CSK25P-2RS",
-                                "CSK30",
-                                "CSK30P",
-                                "CSK30-2RS",
-                                "CSK30P-2RS",
-                                "CSK35",
-                                "CSK35P",
-                                "CSK35-2RS",
-                                "CSK35P-2RS",
-                                "CSK40",
-                                "CSK40P",
-                                "CSK40-2RS",
-                                "CSK40P-2RS"
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              }
-            },
-            "outer_keyway_angle": {
-              "description": "Counterclockwise from local +Y viewed from +Z. A new keyway starts at 180°.",
-              "title": "Outer keyway angle",
-              "type": "number",
-              "unit": "deg",
-              "x-solidcraft-visible-when": {
-                "not": {
-                  "any": [
-                    {
-                      "eq": "Dimensions",
-                      "field": "start_from"
-                    },
-                    {
-                      "eq": "None",
-                      "field": "outer_keyway"
-                    },
-                    {
-                      "all": [
-                        {
-                          "not": {
-                            "eq": "Enabled",
-                            "field": "outer_keyway"
-                          }
-                        },
-                        {
-                          "any": [
-                            {
-                              "eq": "From scratch",
-                              "field": "start_from"
-                            },
-                            {
-                              "field": "size",
-                              "in": [
-                                "CSK8",
-                                "CSK8P",
-                                "CSK8-2RS",
-                                "CSK8P-2RS",
-                                "CSK10",
-                                "CSK10P",
-                                "CSK12",
-                                "CSK12P",
-                                "CSK12-2RS",
-                                "CSK12P-2RS",
-                                "CSK15",
-                                "CSK15P",
-                                "CSK15-2RS",
-                                "CSK15P-2RS",
-                                "CSK17",
-                                "CSK17P",
-                                "CSK17-2RS",
-                                "CSK17P-2RS",
-                                "CSK20",
-                                "CSK20P",
-                                "CSK20-2RS",
-                                "CSK20P-2RS",
-                                "CSK25",
-                                "CSK25P",
-                                "CSK25-2RS",
-                                "CSK25P-2RS",
-                                "CSK30",
-                                "CSK30P",
-                                "CSK30-2RS",
-                                "CSK30P-2RS",
-                                "CSK35",
-                                "CSK35P",
-                                "CSK35-2RS",
-                                "CSK35P-2RS",
-                                "CSK40",
-                                "CSK40P",
-                                "CSK40-2RS",
-                                "CSK40P-2RS"
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "type": "object",
-          "x-solidcraft-field-order": "declared",
-          "x-solidcraft-icon": "icons/make-csk.svg",
-          "x-solidcraft-sections": "collapsible"
-        },
-        "name": "make-csk",
-        "slots": [
-          {
-            "kind": "menu",
-            "name": "CSK clutch"
           }
         ]
       }

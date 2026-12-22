@@ -288,43 +288,51 @@ impl Geometry {
             ));
         }
         for (part, key) in [
-            (Part::InnerKeyway, self.inner_keyway),
+            (Part::InnerKeyway as fn(Slot) -> Part, self.inner_keyway),
             (Part::OuterKeyway, self.outer_keyway),
         ] {
             let Some(key) = key else { continue };
             if !key.angle_degrees.is_finite() || !(0.0..360.0).contains(&key.angle_degrees) {
                 return Err(Invalid::new(
-                    part,
+                    part(Slot::Angle),
                     "keyway angles must be finite and normalized to [0, 360) degrees",
                 ));
             }
-            if !key.width.is_finite()
-                || !key.depth.is_finite()
-                || key.width <= 0.0
-                || key.depth <= 0.0
-            {
-                return Err(Invalid::new(
-                    part,
-                    "keyway dimensions must be finite and positive",
-                ));
+            for (slot, value) in [(Slot::Width, key.width), (Slot::Depth, key.depth)] {
+                if !value.is_finite() || value <= 0.0 {
+                    return Err(Invalid::new(
+                        part(slot),
+                        "keyway dimensions must be finite and positive",
+                    ));
+                }
             }
         }
         if let Some(key) = self.inner_keyway {
-            if key.width >= d.bore
-                || (d.bore / 2.0 + key.depth).hypot(key.width / 2.0) >= d.diameter / 2.0
-            {
+            if key.width >= d.bore {
                 return Err(Invalid::new(
-                    Part::InnerKeyway,
-                    "inner keyway must stay inside the outside diameter and narrower than the bore",
+                    Part::InnerKeyway(Slot::Width),
+                    "inner keyway must be narrower than the bore",
+                ));
+            }
+            if (d.bore / 2.0 + key.depth).hypot(key.width / 2.0) >= d.diameter / 2.0 {
+                return Err(Invalid::new(
+                    Part::InnerKeyway(Slot::Depth),
+                    "inner keyway must stay inside the outside diameter",
                 ));
             }
         }
         if let Some(key) = self.outer_keyway {
             let floor = d.diameter / 2.0 - key.depth;
-            if floor <= d.bore / 2.0 || floor.hypot(key.width / 2.0) >= d.diameter / 2.0 {
+            if floor <= d.bore / 2.0 {
                 return Err(Invalid::new(
-                    Part::OuterKeyway,
-                    "outer keyway must leave material around the bore and intersect the outside diameter",
+                    Part::OuterKeyway(Slot::Depth),
+                    "outer keyway must leave material around the bore",
+                ));
+            }
+            if floor.hypot(key.width / 2.0) >= d.diameter / 2.0 {
+                return Err(Invalid::new(
+                    Part::OuterKeyway(Slot::Width),
+                    "outer keyway is too wide for its depth",
                 ));
             }
             if self
@@ -332,16 +340,16 @@ impl Geometry {
                 .is_some_and(|inner| d.bore / 2.0 + inner.depth >= floor)
             {
                 return Err(Invalid::new(
-                    Part::OuterKeyway,
+                    Part::OuterKeyway(Slot::Depth),
                     "inner and outer keyways must not meet",
                 ));
             }
         }
         // Only keyways leave the rings too little room; without one it is the envelope.
         let crowded = if self.outer_keyway.is_some() {
-            Part::OuterKeyway
+            Part::OuterKeyway(Slot::Depth)
         } else if self.inner_keyway.is_some() {
-            Part::InnerKeyway
+            Part::InnerKeyway(Slot::Depth)
         } else {
             Part::Diameter
         };
@@ -423,8 +431,16 @@ pub enum Part {
     Bore,
     Diameter,
     Width,
-    InnerKeyway,
-    OuterKeyway,
+    InnerKeyway(Slot),
+    OuterKeyway(Slot),
+}
+
+/// The size of a keyway that is wrong.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Slot {
+    Width,
+    Depth,
+    Angle,
 }
 
 /// Why a geometry cannot be built, and the part of it to change.

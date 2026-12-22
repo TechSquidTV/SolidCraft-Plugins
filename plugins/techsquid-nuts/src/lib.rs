@@ -769,6 +769,47 @@ mod tests {
             .iter()
             .any(|option| option["const"] == nut::DEFAULT_DESIGNATION));
         assert_eq!(props["thread_modeled"]["default"], true);
+        let expected: std::collections::BTreeSet<_> = [
+            "appearance.assign",
+            "sketch.arc.three_point",
+            "select.set",
+            "selection.get",
+            "inspect.measure",
+            "sketch.inspect",
+            "sketch.create",
+            "sketch.edit",
+            "sketch.project",
+            "sketch.constraint.fix",
+            "sketch.constraint.coincident",
+            "construct.plane.two_edges",
+            "browser.visibility",
+            "sketch.polygon.circumscribed",
+            "sketch.dimension",
+            "sketch.constraint.horizontal_vertical",
+            "sketch.line",
+            "sketch.finish",
+            "solid.extrude",
+            "solid.revolve",
+            "solid.hole",
+            "solid.move",
+            "solid.cone",
+            "component.list",
+            "component.create",
+            "component.metadata",
+            "component.metadata.set",
+            "component.activate",
+            "occurrence.copy",
+            "occurrence.move",
+            "occurrence.reparent",
+            "timeline.group",
+            "model.faces",
+            "joint.create",
+            "sketch.circle.center",
+        ]
+        .into_iter()
+        .chain(fasten::commands())
+        .collect();
+        assert_eq!(manifest["runtime"]["commands"], json!(expected));
     }
 
     /// A design that already holds bodies. It records the body name each new body asks for.

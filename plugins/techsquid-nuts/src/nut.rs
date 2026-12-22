@@ -439,6 +439,10 @@ mod tests {
         );
         // The sizes DIN 985 doesn't list.
         assert_eq!(seen.withheld.len(), 13, "{:?}", seen.withheld);
+        for size in form.choices("size") {
+            let p = parse(&json!({"size": size})).unwrap();
+            assert!(p.countersink.is_some(), "{size} is not in the table");
+        }
         for run in runs.iter().filter(|run| form.allows(run)) {
             parse(&form.opened(run)).unwrap_or_else(|e| panic!("{run}: {e:?}"));
         }

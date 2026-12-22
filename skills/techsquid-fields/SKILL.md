@@ -40,6 +40,9 @@ A renamed or retired key is refused, never aliased or given a fallback. List the
 - **An entry without `slots` shows its id.** The menu said `make-bearing` until the entry got `"slots": [{"kind": "menu", "name": "Bearing"}]`.
 - **A field key in an error must be a field the dialog has.** `parts:` errors showed nowhere; they now use `placement:`.
 - **A blank dropdown is its default**, through `input::choice`. Don't treat `""` as an error.
+- **A condition on a field the run left out is false.** SolidCraft drops a hidden field from a program's run without an error, so `visible-when` "Head is Socket or Button" silently lost `head_diameter` for a program that relied on the default head. Name the choices that hide the field, inside `not`.
+- **Withhold a choice only if nothing can make it build.** Hex socket on a hex head is refused on its own and builds with a Drive size. The unit test `the_dialog_hides_only_what_the_screw_cannot_use` checks both rules for screws.
+- **Conditions turn on the host's input checks.** Drop the schema's `required` list, or a program that leaves out a field with a default is refused. A program is also held to each `enum` and limit, as `size` in Screws is since its dialog has conditions.
 - **Line and point ids repeat between sketches.** A pick carries its sketch's feature id; compare sketches by that, not by an id within one.
 - **A new entry needs a case in `tests/cli_test.py`.** The Bearings case failed on `main` when `make-csk` was added beside `make-bearing`.
 - **`catalog-tool --write` refuses a field the manifest lacks.** Add the field to `plugin.json` first.

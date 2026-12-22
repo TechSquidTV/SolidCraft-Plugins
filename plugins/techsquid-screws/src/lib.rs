@@ -1737,11 +1737,10 @@ mod tests {
             let p = screw::parse(&json!({"size": size})).unwrap();
             assert!(p.resolved.major.is_some(), "{size}");
         }
-        // The dialog lists optional fields by key, so a sketch comes before its point.
         assert!(props.get("point").is_none());
         assert!(props.get("placement").is_some());
         assert!(props.get("custom_size").is_some());
-        // One box sizes whichever drive is chosen, and it sorts next to Custom size.
+        // One box sizes whichever drive is chosen.
         assert!(props.get("drive_size").is_some());
         for old in ["torx", "slot", "phillips", "hex"] {
             assert!(props.get(old).is_none(), "{old}");
@@ -1756,6 +1755,140 @@ mod tests {
             let p = screw::parse(&json!({"drive": drive}));
             assert!(p.is_ok(), "{drive}: {p:?}");
         }
+    }
+
+    /// A dialog condition as the host reads it: a field the run leaves out matches nothing.
+    fn holds(condition: &Value, run: &Value) -> bool {
+        let list = |key: &str| condition[key].as_array();
+        if let Some(inner) = condition.get("not") {
+            return !holds(inner, run);
+        }
+        if let Some(any) = list("any") {
+            return any.iter().any(|c| holds(c, run));
+        }
+        if let Some(all) = list("all") {
+            return all.iter().all(|c| holds(c, run));
+        }
+        let Some(value) = run.get(condition["field"].as_str().unwrap()) else {
+            return false;
+        };
+        condition.get("eq") == Some(value) || list("in").is_some_and(|l| l.contains(value))
+    }
+
+    /// The host drops a hidden field without a word, and refuses a choice that is not
+    /// offered. So a field is hidden only where the screw has no use for it, and a choice
+    /// only where no other field could make it build.
+    #[test]
+    fn the_dialog_hides_only_what_the_screw_cannot_use() {
+        let manifest: Value = serde_json::from_str(include_str!("../plugin.json")).unwrap();
+        let schema = &manifest["runtime"]["entries"][0]["input_schema"];
+        assert_eq!(schema["x-solidcraft-field-order"], "declared");
+        // With conditions in the form the host holds a program to `required` too.
+        assert!(schema.get("required").is_none());
+        let props = schema["properties"].as_object().unwrap();
+        // Two values each, so one differs from what the field is left at.
+        let values = |key: &str| match key {
+            "hole_type" => vec![json!(screw::TAPPED), json!(screw::RECESSED)],
+            "drive" => vec![json!("Torx"), json!("Slotted")],
+            "tip" => vec![json!("Point"), json!("Cup")],
+            "drive_size" => vec![json!("T10"), json!("2.5x1.3")],
+            "flip" => vec![json!(true)],
+            "thread_modeled" => vec![json!(false)],
+            "head_diameter" | "head_height" => vec![json!(9.0), json!(7.0)],
+            "thread_length" => vec![json!(5.0), json!(7.0)],
+            other => panic!("{other} is hidden but has no values here"),
+        };
+        let choices = |key: &str| -> Vec<Option<Value>> {
+            let listed = match props[key].get("enum") {
+                Some(listed) => listed.as_array().unwrap().clone(),
+                None => {
+                    let options = props[key]["oneOf"].as_array().unwrap();
+                    options.iter().map(|o| o["const"].clone()).collect()
+                }
+            };
+            std::iter::once(None)
+                .chain(listed.into_iter().map(Some))
+                .collect()
+        };
+        // What a run makes. A hole alone keeps its unused drive, tip and thread settings.
+        let made = |v: &Value| {
+            screw::parse(v).map(|p| {
+                if p.create.part() {
+                    format!("{p:?}")
+                } else {
+                    let tapped = matches!(
+                        p.hole.as_ref().unwrap().kind,
+                        screw::HoleKind::Tapped { .. }
+                    );
+                    format!("{:?} {:?}", p.hole, tapped.then_some(p.modeled))
+                }
+            })
+        };
+        let (mut hidden, mut withheld) = (std::collections::BTreeSet::new(), 0);
+        for create in choices("create") {
+            for head in choices("head") {
+                for drive in choices("drive") {
+                    for hole_type in choices("hole_type") {
+                        let mut run = json!({"size": "M6", "length": 30});
+                        for (key, value) in [
+                            ("create", &create),
+                            ("head", &head),
+                            ("drive", &drive),
+                            ("hole_type", &hole_type),
+                        ] {
+                            if let Some(value) = value {
+                                run[key] = value.clone();
+                            }
+                        }
+                        for option in props["hole_type"]["oneOf"].as_array().unwrap() {
+                            let offered = option.get("x-solidcraft-when");
+                            if hole_type.as_ref() == Some(&option["const"])
+                                && offered.is_some_and(|c| !holds(c, &run))
+                                && holds(&props["hole_type"]["x-solidcraft-visible-when"], &run)
+                            {
+                                withheld += 1;
+                                assert!(screw::parse(&run).is_err(), "{run} builds");
+                            }
+                        }
+                        for (key, field) in props {
+                            let Some(shown) = field.get("x-solidcraft-visible-when") else {
+                                continue;
+                            };
+                            if holds(shown, &run) {
+                                continue;
+                            }
+                            hidden.insert(key.as_str());
+                            let mut without = run.clone();
+                            without.as_object_mut().unwrap().remove(key);
+                            let Ok(plain) = made(&without) else { continue };
+                            for value in values(key) {
+                                let mut with = without.clone();
+                                with[key] = value;
+                                // Refused, or the same screw and hole as without it.
+                                if let Ok(other) = made(&with) {
+                                    assert_eq!(other, plain, "{key} matters in {with}");
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(withheld > 0);
+        assert_eq!(
+            hidden.into_iter().collect::<Vec<_>>(),
+            [
+                "drive",
+                "drive_size",
+                "flip",
+                "head_diameter",
+                "head_height",
+                "hole_type",
+                "thread_length",
+                "thread_modeled",
+                "tip"
+            ]
+        );
     }
 
     #[test]

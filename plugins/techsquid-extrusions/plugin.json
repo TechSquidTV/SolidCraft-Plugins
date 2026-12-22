@@ -180,12 +180,20 @@
                 ]
               }
             },
-            "holes": {
-              "description": "Optional M5 screw-hole distances in mm, such as 10, 290. Measured from Start, or in Sketch driven mode from the end chosen in Measure holes from. Each cuts a 9.5 mm access hole and a 5.5 mm clearance hole. A face name applies to following distances: +X 10, 290 -Y 150.",
+            "screw_holes": {
+              "default": false,
+              "description": "Drill M5 screw holes across the rail. Each is a 9.5 mm access hole and a 5.5 mm clearance hole.",
               "title": "Screw holes",
+              "type": "boolean"
+            },
+            "hole_positions": {
+              "description": "Distances in mm, such as 10, 290. Measured from Start, or in Sketch driven mode from the end chosen in Measure holes from. A face name applies to following distances: +X 10, 290 -Y 150.",
+              "title": "Hole positions",
               "type": "string",
-              "x-solidcraft-section": "Screw holes",
-              "x-solidcraft-section-open": false
+              "x-solidcraft-visible-when": {
+                "eq": true,
+                "field": "screw_holes"
+              }
             },
             "hole_face": {
               "default": "+Y",
@@ -197,7 +205,11 @@
                 "-X"
               ],
               "title": "Hole face",
-              "type": "string"
+              "type": "string",
+              "x-solidcraft-visible-when": {
+                "eq": true,
+                "field": "screw_holes"
+              }
             },
             "holes_from": {
               "default": "Start",
@@ -209,15 +221,22 @@
               "title": "Measure holes from",
               "type": "string",
               "x-solidcraft-visible-when": {
-                "eq": "Sketch driven",
-                "field": "mode"
+                "all": [
+                  {
+                    "eq": true,
+                    "field": "screw_holes"
+                  },
+                  {
+                    "eq": "Sketch driven",
+                    "field": "mode"
+                  }
+                ]
               }
             }
           },
           "type": "object",
           "x-solidcraft-field-order": "declared",
-          "x-solidcraft-icon": "icons/make-extrusion.svg",
-          "x-solidcraft-sections": "collapsible"
+          "x-solidcraft-icon": "icons/make-extrusion.svg"
         },
         "name": "make-extrusion",
         "slots": [

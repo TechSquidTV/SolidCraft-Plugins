@@ -864,7 +864,7 @@ refused("rail: both ends of a 2080 are too many bores to cut a thread into", "te
 @case
 def holes_from_two_faces(name):
     """Holes from two faces of one rail: each takes what one hole takes."""
-    params = {"slot": "T-slot", "size": "2020", "length": 100, "holes": "+Y 20 -X 60"}
+    params = {"slot": "T-slot", "size": "2020", "length": 100, "screw_holes": True, "hole_positions": "+Y 20 -X 60"}
     found, reply = plugin_run("techsquid-extrusions", "make-extrusion", params)
     if found is None:
         check(name, False, "| " + reply)
@@ -875,7 +875,7 @@ def holes_from_two_faces(name):
           and list(found) == ["T-slot 2020 x 100 holes +Y 20 -X 60"])
     check(name, ok, f"| {rail['volume_mm3']:.2f}, expected {want:.2f}; bodies {sorted(found)}")
 machined_rail("rail: two screw holes take the lips and the core out of a 2020",
-              {"slot": "T-slot", "size": "2020", "length": 100, "holes": "10, 90", "hole_face": "-Y"},
+              {"slot": "T-slot", "size": "2020", "length": 100, "screw_holes": True, "hole_positions": "10, 90", "hole_face": "-Y"},
               rail_area(T, 1, 1.0), 2 * HOLE_2020)
 
 
@@ -913,7 +913,7 @@ on_grooved_plate("screw: a tapped hole beside a groove keeps its screw", "Tapped
 
 holes_from_two_faces("rail: holes from two faces of a 2020 each take one hole's metal")
 refused("rail: holes from two faces at one place are refused", "techsquid-extrusions", "make-extrusion",
-        {"length": 100, "holes": "+Y 50 +X 52"}, "would meet inside the rail")
+        {"length": 100, "screw_holes": True, "hole_positions": "+Y 50 +X 52"}, "would meet inside the rail")
 
 
 @case
@@ -925,7 +925,7 @@ def screwed_joint(name):
         {"command": "sketch.create", "params": {"plane": "XZ", "offset": -50, "name": "Base section"}},
         {"command": "sketch.point", "params": {"point": [0, -10], "id": "b"}},
         {"command": "sketch.finish", "params": {}},
-        rail_step({"slot": "T-slot", "size": "2020", "length": 100, "holes": "40, 60",
+        rail_step({"slot": "T-slot", "size": "2020", "length": 100, "screw_holes": True, "hole_positions": "40, 60",
                    "hole_face": "+Y", "placement": picks("Base section", "b")}),
         {"command": "sketch.create", "params": {"plane": "XY", "offset": 20, "name": "Post foot"}},
         {"command": "sketch.point", "params": {"point": [0, 0], "id": "p"}},
@@ -967,7 +967,7 @@ def screwed_joint(name):
 
 screwed_joint("rail: two screws through a drilled rail hold a tapped post and miss the rail")
 refused("rail: a screw hole too close to an end is refused", "techsquid-extrusions", "make-extrusion",
-        {"length": 100, "holes": "3"}, "too close to an end")
+        {"length": 100, "screw_holes": True, "hole_positions": "3"}, "too close to an end")
 
 
 

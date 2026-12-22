@@ -22,7 +22,7 @@
     {"caption": "Place left_foot", "command": "sketch.point", "params": {"point": [0, -80], "id": "left_foot"}},
     {"caption": "Place right_foot", "command": "sketch.point", "params": {"point": [0, 80], "id": "right_foot"}},
     {"caption": "Finish Foot sections", "command": "sketch.finish", "params": {}},
-    {"caption": "Share one cross-drilled T-slot definition between two feet", "command": "plugin.run", "params": {"path": "dist/techsquid-extrusions", "approval": "@approval", "entry": "make-extrusion", "params": {"slot": "T-slot", "size": "2020", "length": 84, "holes": "42", "hole_face": "-X", "placement": [{"type": "external_sketch_point", "sketch": "Foot sections", "id": "left_foot"}, {"type": "external_sketch_point", "sketch": "Foot sections", "id": "right_foot"}]}}},
+    {"caption": "Share one cross-drilled T-slot definition between two feet", "command": "plugin.run", "params": {"path": "dist/techsquid-extrusions", "approval": "@approval", "entry": "make-extrusion", "params": {"slot": "T-slot", "size": "2020", "length": 84, "screw_holes": true, "hole_positions": "42", "hole_face": "-X", "placement": [{"type": "external_sketch_point", "sketch": "Foot sections", "id": "left_foot"}, {"type": "external_sketch_point", "sketch": "Foot sections", "id": "right_foot"}]}}},
     {"caption": "Start Track underside", "command": "sketch.create", "params": {"name": "Track underside", "plane": {"origin": [0, 0, 10], "x_dir": [1, 0, 0], "y_dir": [0, -1, 0]}}},
     {"caption": "Place slide_in", "command": "sketch.point", "params": {"point": [-80, 0], "id": "slide_in"}},
     {"caption": "Place drop_in", "command": "sketch.point", "params": {"point": [80, 0], "id": "drop_in"}},

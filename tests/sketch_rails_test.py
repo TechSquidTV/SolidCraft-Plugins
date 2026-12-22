@@ -66,7 +66,7 @@ for slot,size,taps,modeled in [('T-slot','2040','End',True),('T-slot','4040','Bo
     label=f'machined {slot} {size}'
     save=os.path.join(TMP,'machined.sc')
     code,text,res=run(path_steps()+[plugin(slot,size,end_taps=taps,thread_modeled=modeled,
-        holes='+X 25 -Y 40',holes_from='End'),cmd('inspect.measure',summary=True)],save=save)
+        screw_holes=True,hole_positions='+X 25 -Y 40',holes_from='End'),cmd('inspect.measure',summary=True)],save=save)
     if killed(code): skip(label,'host killed loading plugin'); continue
     check(label+' builds',code==0,text[-700:] if code else '')
     if code: continue
@@ -103,7 +103,7 @@ code,text,res=run(path_steps()+[plugin('T-slot','2020',lines='l1'),plugin('V-slo
 check('mixed profiles and repeated runs',code==0 and res[-1]['body_count']==3 and len({b['name'] for b in res[-1]['bodies']})==3,text[-600:] if code else '')
 
 # Regression for the prototype's almost-vertical boolean failure.
-code,text,res=run(path_steps()+[plugin('T-slot','2020',end_taps='Both',thread_modeled=False,holes='+X 25'),cmd('parameters.change',name='DX',expression='0.00001 mm'),cmd('document.inspect',measure=False,sketches=False)])
+code,text,res=run(path_steps()+[plugin('T-slot','2020',end_taps='Both',thread_modeled=False,screw_holes=True,hole_positions='+X 25'),cmd('parameters.change',name='DX',expression='0.00001 mm'),cmd('document.inspect',measure=False,sketches=False)])
 check('near-vertical machining',code==0 and all(not f.get('error') for f in res[-1]['timeline']),text[-600:] if code else '')
 
 steps=[cmd('sketch.create',name='Paths',plane='XZ')]

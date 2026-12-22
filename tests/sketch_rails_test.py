@@ -87,7 +87,8 @@ for slot,size,taps,modeled in [('T-slot','2040','End',True),('T-slot','4040','Bo
         check(label+f' rail {index+1} holes follow end offsets',all(any(abs(a-(length-offset))<.01 for a in along) for offset in [25,40]))
         check(label+f' rail {index+1} holes perpendicular',bool(clearance) and all(abs(sum(f['cylinder']['axis'][j]*d[j] for j in range(3)))<1e-5 for f in clearance))
         if modeled:
-            roots=[f for f in cylinders if abs(f['cylinder']['radius']-2.5)<1e-5]
+            # M5's 5 mm major diameter, and what class 6H adds to it.
+            roots=[f for f in cylinders if 2.5-1e-5<f['cylinder']['radius']<2.55]
             at=[sum((f['centroid'][j]-start[j])*d[j] for j in range(3)) for f in roots]
             check(label+f' rail {index+1} modeled end taps',len(roots)>=2 and all(length-12.01<=x<=length+.01 for x in at))
     code,text,reopened=run([cmd('inspect.measure',summary=True)],inp=save)

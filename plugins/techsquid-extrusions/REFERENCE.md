@@ -21,7 +21,7 @@ In the default **Fixed length** mode, pick a sketch point, or a circle (on it or
 | `size` | `2020` | `2020`, `2040`, `2060`, `2080` or `4040`. A V-slot comes as `2020` to `2080` |
 | `length` | 500 | Fixed-length mode only. How long the rail is cut, mm, up to 6000. Kept to 0.01 mm, as the rail's name shows it |
 | `end_taps` | `None` | `None`, `Start`, `End` or `Both`: the ends whose bores are tapped M5. The start is the end on the sketch point |
-| `thread_modeled` | on | On cuts the thread into a tapped end. Off lists the thread and leaves the bore plain |
+| `thread_modeled` | on | On cuts the thread into a tapped end. Off opens the bore to the thread's minor diameter and lists the thread |
 | `holes` | empty | Where M5 screw holes go across the rail, as distances from the start in mm: `10, 290`. A face name puts the distances after it on that face: `+X 10, 290 -Y 150` |
 | `hole_face` | `+Y` | `+Y`, `-Y`, `+X` or `-X`: the face the screws go in from, for the holes that name none. Y is the section's height and X its width |
 | `placement` | empty | Fixed length: the sketch points or circles each rail starts on, picked in the view; a circle, or a click inside one, means its centre. Sketch driven: 1 to 16 straight lines from one sketch. Programs pass a list of references, as the dialog does: `{"type": "external_sketch_point", "sketch": 2, "id": "p1"}` for a point, `{"type": "external_sketch_curve", "sketch": 2, "id": "c1"}` for a circle, `{"type": "profile", "sketch": 2, "index": 0}` for the inside of one. `sketch` is the sketch's feature id or its name |
@@ -76,7 +76,7 @@ This mode is additive: existing fixed-length rails keep their current behavior.
 
 Rails screw together with no bracket when one is drilled and the other tapped, which is how a Creality Ender 5 frame is held. An M5 screw goes in through a slot of the first rail, across its core, and into the end of the second. The plugin cuts both into a rail as it builds it.
 
-- **Tapped ends.** `end_taps` taps every bore of an end M5, 12 mm deep. A rail's bore is 4.2 mm, the tap drill of M5, so only the thread is cut. That takes a few seconds for each bore, and SolidCraft gives a plugin run 30, so a thread is cut into at most four bores of one rail: both ends of a 2040, or one end of a 2080 or a 4040. With Modeled thread off the thread is listed on the hole, the bore stays plain, and any rail can have both ends tapped.
+- **Tapped ends.** `end_taps` taps every bore of an end M5, 12 mm deep. A rail's bore is 4.2 mm, the tap drill of M5. The tap opens it to 4.234 mm, the middle of the minor diameters an M5 6H thread allows, and cuts the thread from there. That takes a few seconds for each bore, and SolidCraft gives a plugin run 30, so a thread is cut into at most four bores of one rail: both ends of a 2040, or one end of a 2080 or a 4040. With Modeled thread off the bore is opened the same way, the thread is only listed on the hole, and any rail can have both ends tapped.
 - **Screw holes.** Each distance in `holes` gets a hole from the middle of a slot on `hole_face`, straight through the rail. It is a 9.5 mm access hole through the lips, down to the slot floor, and a 5.5 mm clearance hole from there out through the far face. The head of an M5 socket head screw goes through the access hole and sits on the slot floor, 6 mm under the face of a T-slot and 6.1 mm under the face of a V-slot. A face with two slots or more gets a hole in each. A hole must be at least 5.75 mm from an end. A rail can have holes from several faces: write a face name in front of its distances. Holes from two faces meet in the core, so they must be 9.5 mm apart along the rail.
 
 Each drilled face has a **Hole references +Y** sketch (or the other face name), inside the rail's component and timeline folder. It is hidden after the cuts are made. Show it to select or project a hole center into another sketch, or edit it to move a hole. Sketch Y measures distance from the rail's start; sketch X runs across the face. Each clearance circle `hole1`, `hole2`, and so on shares its center point with its access circle `access1`, `access2`, and so on. Both cuts follow those circles, so moving `hole1.center` moves both diameters. The circles are ordinary profiles because they drive the cuts; changing a circle's diameter changes that cut too.
@@ -173,6 +173,7 @@ What is not here: the closed-face rails (HFSF5, HFST5), the 30 and 40 mm series,
 | Post-assembly nut: its section, 17 long, the hole 6 from the end, the ball and its recess | MISUMI STEP model `HNTP5-5.stp` and the drawing on its product page | `tnut::tests::the_post_assembly_nut_is_the_misumi_hntp5` |
 | M3, M4 and M5 carbon-steel pre- and post-assembly nuts: part numbers and shared envelopes within each family | MISUMI 2019 US catalog [p. 2710](https://us.misumi-ec.com/pdf/fa/2019/2019_US_2710.pdf) and [p. 2716](https://us.misumi-ec.com/pdf/fa/2019/2019_US_2716.pdf) | `tnut::tests::both_misumi_nut_families_offer_three_threads_with_shared_envelopes`; `provider::tests::each_thread_and_nut_style_has_its_own_supplier_part_number` |
 | Screw holes: 5.5 mm clearance, 9.5 mm access, and the 4.2 mm bore as the M5 tap drill | ISO 273 (medium fit) for the clearance hole, ISO 4762 for the 8.5 mm head with 0.5 mm round it, and the slot rows above for the bore | `machining::tests::the_holes_are_for_an_m5_socket_head_screw` |
+| Tapped ends: M5 6H, opened to 4.234 mm | ISO 965-1: a minor diameter of 4.134 to 4.334 mm | `machining::tests::a_tapped_end_is_a_6h_thread_wider_than_the_bore` |
 | Both nuts clear the lips, walls and webs of both slots | The slot and nut rows above | `tnut::tests::both_nuts_fit_both_slots` |
 
 The catalog's areas are a loose check: its 2040 is 0.5% over MISUMI's own model and its 4040 is 1.5% under.
@@ -184,7 +185,7 @@ The catalog's areas are a loose check: its 2040 is 0.5% over MISUMI's own model 
 | Rail body and component | `T-slot 2040 x 500`, `V-slot 2020 x 122.5` |
 | A tapped or drilled rail | `T-slot 2040 x 300 taps start`, `T-slot 2020 x 300 taps both holes -Y 10 290 +X 150` |
 | Its sketch and feature | `T-slot 2040 x 500: Section`, `T-slot 2040 x 500: Rail` |
-| Its taps | `: Tap start 1`, `: Tap end 2` |
+| Its taps, one feature and one sketch of bore centres per end | `: Start tap`, `: End tap`; `: Start taps`, `: End taps` |
 | Hole placement sketch, one per drilled face | `: Hole references +Y` (or `-Y`, `+X`, `-X`); circles `hole1` and `access1` share `hole1.center` |
 | Screw hole cuts, two per drilled face | `: Screw holes +Y: Access`, `: Screw holes +Y: Clearance` |
 | Nut body and component | `T-nut M5 pre-assembly`, `T-nut M5 post-assembly` |
@@ -205,7 +206,7 @@ remain reusable; edited components are preserved and new insertions create clean
 replacements. See [the library architecture](../../docs/parts-library.md) for BOM
 rules, inspection limits and migration from legacy metadata.
 
-The internal catalog revision is now 2. A script holding a resolved catalog selection from revision 1 must resolve it again before insertion. Ordinary dialog use and saved M5 parts do not require regeneration.
+The internal catalog revision is now 3. A script holding a resolved catalog selection from an earlier revision must resolve it again before insertion. Ordinary dialog use does not require regeneration. A tapped rail saved before revision 3 may have no thread in its bores: insert it again to get one. Plain and drilled rails and slot nuts are unchanged.
 
 ## Older field names
 

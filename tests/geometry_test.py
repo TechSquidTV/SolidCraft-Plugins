@@ -821,10 +821,12 @@ def webs_removed(access=9.5, core=4.0, web=1.5, steps=4000):
 
 # The groove is narrow beside the hole, so it is taken as crossing the hole's middle.
 HOLE_2020 = lips_removed() + webs_removed() + core_removed() - 2 * misumi_floor() * 5.5
-machined_rail("rail: a 2020 with listed taps is named for them and weighs what the plain one does",
+# A listed tap opens the 4.2 mm bore to 4.234, the middle of M5 6H's 4.134 to 4.334, for 12 mm.
+LISTED_TAP = PI * (2.117 ** 2 - 2.1 ** 2) * 12
+machined_rail("rail: a 2020 with listed taps is named for them and loses only the opened bores",
               {"slot": "T-slot", "size": "2020", "length": 100, "end_taps": "Both",
                "thread_modeled": False},
-              rail_area(T, 1, 1.0), 0)
+              rail_area(T, 1, 1.0), 2 * LISTED_TAP)
 
 
 @case
@@ -945,8 +947,8 @@ def screwed_joint(name):
     hits = body(results[-1])["interferences"]
     base, post = "T-slot 2020 x 100 holes +Y 40 60", "T-slot 2040 x 80 taps start"
     screws = [b for n, b in bodies.items() if n.startswith("Screw M5 x 25 socket")]
-    # A screw's thread overlaps the bore it is screwed into, which is listed as tapped
-    # and left at the tap drill's size. It must touch nothing else.
+    # A screw's thread overlaps the tapped bore it is screwed into. It must touch
+    # nothing else.
     ok = (len(bodies) == 4 and len(screws) == 2 and len(hits) == 2
           and all(post in (h["a"], h["b"]) and base not in (h["a"], h["b"]) for h in hits)
           and all(abs(s["bbox"]["min"][2] - 1) < 1e-6 and abs(s["bbox"]["max"][2] - 31) < 1e-6

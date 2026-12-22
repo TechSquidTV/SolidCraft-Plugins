@@ -1,8 +1,11 @@
 //! Straight sketch-driven rails. Every construction reference comes from the path or
 //! the section sketch; no machining feature picks a generated body face or edge.
-use crate::rail::{Params, MAX_LENGTH_MM, MAX_MODELED_TAPS};
+use crate::{
+    rail::{Params, MAX_LENGTH_MM, MAX_MODELED_TAPS},
+    TapEnd,
+};
 use extrusions::{
-    machining::{self, FACES, TAP_DEPTH, TAP_THREAD},
+    machining::{self, FACES, TAP_DEPTH},
     Profile,
 };
 use plugin_kit::{
@@ -260,6 +263,18 @@ fn build<R: Runner>(
     freeze(&mut r, &section)?;
     r.run("sketch.finish", json!({}))?;
     r.run("solid.sweep",json!({"sketch":section,"profiles":[{"point":profile.material_point()}],"path_sketch":path.sketch,"path":[path.line],"operation":"new","body_name":body,"name":name::part(body,"Rail")}))?;
+    // Before the screw holes, as in a fixed-length rail.
+    if p.taps.start() {
+        crate::tap_end(&mut r, p, json!(start), TapEnd::Start, body)?;
+    }
+    if p.taps.end() {
+        let plane = name::part(body, "End plane");
+        r.run(
+            "construct.plane.along_path",
+            json!({"path":path_ref,"t":1,"name":plane}),
+        )?;
+        crate::tap_end(&mut r, p, json!(plane), TapEnd::End, body)?;
+    }
     let sides = if p.holes.is_empty() {
         Value::Null
     } else {
@@ -367,42 +382,6 @@ fn build<R: Runner>(
         ] {
             r.run("solid.extrude",json!({"sketch":sketch,"profiles":profiles,"distance":depth,"direction":"negative","operation":"cut","targets":[body],"name":name::part(body,&format!("{} {label}",face.name()))}))?;
         }
-        r.run(
-            "browser.visibility",
-            json!({"items":[sketch],"visible":false}),
-        )?;
-    }
-    for (enabled, end) in [(p.taps.start(), false), (p.taps.end(), true)] {
-        if !enabled {
-            continue;
-        }
-        let label = if end { "End" } else { "Start" };
-        let plane = if end {
-            let plane = name::part(body, "End plane");
-            r.run(
-                "construct.plane.along_path",
-                json!({"path":path_ref,"t":1,"name":plane}),
-            )?;
-            plane
-        } else {
-            start.clone()
-        };
-        let sketch = sketch_id(&r.run(
-            "sketch.create",
-            json!({"plane":plane,"name":name::part(body,&format!("{label} taps"))}),
-        )?)?;
-        let mut points = Vec::new();
-        for (i, at) in p.grid.centres().iter().enumerate() {
-            let id = format!("tap{i}");
-            r.run("sketch.point", json!({"id":id,"point":at}))?;
-            points.push(id);
-        }
-        r.run(
-            "sketch.constraint.fix",
-            json!({"entities":points,"fixed":true}),
-        )?;
-        r.run("sketch.finish", json!({}))?;
-        r.run("solid.hole",json!({"sketch":sketch,"points":points,"flip":!end,"thread":TAP_THREAD,"depth":TAP_DEPTH,"thread_depth":TAP_DEPTH,"modeled":p.modeled,"targets":[body],"name":name::part(body,&format!("{label} tap"))}))?;
         r.run(
             "browser.visibility",
             json!({"items":[sketch],"visible":false}),

@@ -46,24 +46,36 @@ pub fn make_nut<R: Runner>(r: &mut R, p: &Params) -> Result<Value, String> {
         let sink = match &p.pocket {
             Some(pocket) => {
                 let active = fasten::Activation::read(r)?;
-                // A sketch and a cut for every pocket and a bolt hole for every sketch:
-                // one folder in the part's timeline.
+                let sketches = place::by_sketch(&spots).len();
+                let calls = r.command_count() + pocket_calls(sketches, spots.len());
+                if calls > MAX_CALLS {
+                    return Err(format!(
+                        "placement: {} pockets take more commands than one run allows; choose fewer points, then run again for the rest",
+                        spots.len()
+                    ));
+                }
+                // A plane, a sketch and a cut for every pocket and a bolt hole for every
+                // sketch: one folder in the part's timeline.
                 drilled = timeline::folded(r, &pockets_name(p), |mut r| {
                     let mut drilled: Vec<String> = Vec::new();
                     let mut names = name::feature_names(&mut r)?;
-                    for (sketch, _) in place::by_sketch(&spots) {
-                        let plane_name = name::reserve(
-                            &mut names,
-                            &format!("Nut pockets {}: Plane", p.designation),
-                        );
-                        let plane = pocket_plane(&mut r, sketch, &plane_name, &active)?;
-                        for spot in spots.iter().filter(|spot| spot.sketch == sketch) {
-                            add_new(
-                                &mut drilled,
-                                cut_pocket(&mut r, p, pocket, spot, &plane, &mut names)?,
-                            );
+                    let mut hidden: Vec<Value> = Vec::new();
+                    for (sketch, points) in place::by_sketch(&spots) {
+                        let frames =
+                            pocket_frames(&mut r, p, sketch, &points, &mut names, &active)?;
+                        hidden.extend([frames.plane, frames.sketch.clone()]);
+                        for line in &frames.lines {
+                            let x = json!({"sketch": frames.sketch, "curve": line});
+                            let (plane, cut) =
+                                cut_pocket(&mut r, p, pocket, x, &frames.y, &mut names)?;
+                            hidden.push(plane);
+                            add_new(&mut drilled, cut);
                         }
                     }
+                    r.run(
+                        "browser.visibility",
+                        json!({"items": hidden, "visible": false}),
+                    )?;
                     for (sketch, points) in place::by_sketch(&spots) {
                         let mut hole = json!({
                             "sketch": sketch,
@@ -157,14 +169,46 @@ pub fn pockets_name(p: &Params) -> String {
     format!("Nut pockets {}", p.designation)
 }
 
-/// Keep the pocket plane tied to the source sketch's axes. Construction lines do
-/// not split its profiles, and their ends are not standalone hole-placement points.
-fn pocket_plane<R: Runner>(
+/// What the pockets of one source sketch are drawn from.
+struct Frames {
+    /// The plane of the source sketch, with its axes.
+    plane: Value,
+    /// The sketch that holds `lines`.
+    sketch: Value,
+    /// One line for each picked point, from the point along the source sketch's x.
+    lines: Vec<String>,
+    /// A line along the source sketch's y.
+    y: Value,
+}
+
+/// How long the lines of a frame are, mm. Their ends must not land on another picked
+/// point, so it isn't a round size.
+const FRAME: f64 = 0.7321;
+
+/// The host commands the pockets of `points` points in `sketches` sketches take, with
+/// their bolt holes and their timeline folder.
+fn pocket_calls(sketches: usize, points: usize) -> usize {
+    // Reopening a sketch can take one more to select the copy again.
+    3 + sketches * 14 + points * 9
+}
+
+/// The most commands before the reply, of the 256 SolidCraft allows a run.
+const MAX_CALLS: usize = 248;
+
+/// Draw a frame on every picked point, tied to the point and to the source sketch's axes.
+/// A pocket has a plane of its own on its frame, so its hexagon stays on that plane's
+/// origin: held to a moving point inside one sketch it can fold.
+///
+/// Construction lines do not split the source sketch's profiles, and their ends are not
+/// standalone hole-placement points.
+fn pocket_frames<R: Runner>(
     r: &mut R,
+    p: &Params,
     sketch: &str,
-    name: &str,
+    points: &[&str],
+    names: &mut Vec<String>,
     active: &fasten::Activation,
-) -> Result<Value, String> {
+) -> Result<Frames, String> {
     r.run("sketch.edit", json!({"sketch": sketch}))?;
     let drawn = r.run(
         "sketch.line",
@@ -172,84 +216,130 @@ fn pocket_plane<R: Runner>(
             "points": [[0, 0], [1, 0], [1, 1]], "construction": true, "connect": false,
         }),
     )?;
-    let curves = drawn
-        .get("curves")
-        .and_then(Value::as_array)
-        .filter(|ids| {
-            ids.len() == 2
-                && ids
-                    .iter()
-                    .all(|id| id.as_str().is_some_and(|id| !id.is_empty()))
-        })
-        .ok_or("sketch.line did not return the two pocket frame lines")?;
+    let curves = curve_ids(&drawn, 2)?;
     r.run("sketch.constraint.fix", json!({"entities": curves}))?;
     r.run("sketch.finish", json!({}))?;
     // Editing a face-attached sketch selects its original authoring occurrence.
     // Subsequent geometry and seat inspection must use the user's selected copy.
     active.restore(r)?;
-    let made = r.run(
-        "construct.plane.two_edges",
+    let y = json!({"sketch": sketch, "curve": curves[1]});
+    let plane = plane_on(
+        r,
+        &json!({"sketch": sketch, "curve": curves[0]}),
+        &y,
+        &name::reserve(names, &format!("Nut pockets {}: Plane", p.designation)),
+    )?;
+    let created = r.run(
+        "sketch.create",
         json!({
-            "a": {"sketch": sketch, "curve": curves[0]},
-            "b": {"sketch": sketch, "curve": curves[1]},
-            "name": name,
+            "plane": plane,
+            "name": name::reserve(names, &format!("Nut pockets {}: Centers", p.designation)),
         }),
     )?;
-    let plane = made
-        .get("feature")
-        .filter(|id| id.as_u64().is_some())
-        .ok_or("construct.plane.two_edges did not return a plane id")?
-        .clone();
-    r.run(
-        "browser.visibility",
-        json!({"items": [plane], "visible": false}),
+    let centers = sketch_id(&created)?;
+    let refs: Vec<Value> = points
+        .iter()
+        .map(|point| json!({"sketch": sketch, "point": point}))
+        .collect();
+    let projected = r.run(
+        "sketch.project",
+        json!({"refs": refs, "projection_link": true}),
     )?;
-    Ok(plane)
+    let ids = projected["created"]["points"]
+        .as_array()
+        .filter(|ids| ids.len() == points.len())
+        .ok_or("sketch.project did not return every pocket center")?;
+    let inspected = r.run("sketch.inspect", json!({}))?;
+    let mut lines = Vec::new();
+    for id in ids {
+        let at = inspected["points"]
+            .as_array()
+            .and_then(|points| points.iter().find(|point| &point["id"] == id))
+            .and_then(|point| serde_json::from_value::<[f64; 2]>(point["at"].clone()).ok())
+            .ok_or("sketch.inspect did not return a projected pocket center")?;
+        // It starts on the projected point, which `connect` makes coincident with it.
+        let drawn = r.run(
+            "sketch.line",
+            json!({
+                "points": [at, [at[0] + FRAME, at[1]]], "construction": true, "connect": true,
+            }),
+        )?;
+        let line = curve_ids(&drawn, 1)?.remove(0);
+        // An angle keeps the line's direction, where Horizontal lets it turn end for end.
+        r.run(
+            "sketch.dimension",
+            json!({"entities": [line], "type": "angle", "value": "0 deg"}),
+        )?;
+        lines.push(line);
+    }
+    r.run(
+        "sketch.dimension",
+        json!({"entities": [lines[0]], "type": "length", "value": FRAME}),
+    )?;
+    if lines.len() > 1 {
+        r.run("sketch.constraint.equal", json!({"curves": lines}))?;
+    }
+    r.run("sketch.finish", json!({}))?;
+    Ok(Frames {
+        plane,
+        sketch: centers,
+        lines,
+        y,
+    })
 }
 
-/// A pocket starts on the source plane and cuts inward. Its center is projected
-/// from the same point used by the bolt hole, never copied from world coordinates.
+fn curve_ids(drawn: &Value, count: usize) -> Result<Vec<String>, String> {
+    drawn["curves"]
+        .as_array()
+        .filter(|ids| ids.len() == count)
+        .and_then(|ids| {
+            ids.iter()
+                .map(|id| id.as_str().filter(|id| !id.is_empty()).map(str::to_string))
+                .collect()
+        })
+        .ok_or_else(|| "sketch.line did not return the pocket frame lines".to_string())
+}
+
+/// The plane with its origin at the start of the line `x`, and `x` as its x axis.
+fn plane_on<R: Runner>(r: &mut R, x: &Value, y: &Value, name: &str) -> Result<Value, String> {
+    let made = r.run(
+        "construct.plane.two_edges",
+        json!({"a": x, "b": y, "name": name}),
+    )?;
+    made.get("feature")
+        .filter(|id| id.as_u64().is_some())
+        .cloned()
+        .ok_or_else(|| "construct.plane.two_edges did not return a plane id".into())
+}
+
+/// A pocket starts on the source plane and cuts inward. Returns its plane and the bodies
+/// it cut.
 fn cut_pocket<R: Runner>(
     r: &mut R,
     p: &Params,
     pocket: &Pocket,
-    spot: &place::Spot,
-    plane: &Value,
+    x: Value,
+    y: &Value,
     names: &mut Vec<String>,
-) -> Result<Vec<String>, String> {
+) -> Result<(Value, Vec<String>), String> {
+    let mut named =
+        |part: &str| name::reserve(names, &format!("Nut pocket {}{part}", p.designation));
+    let plane = plane_on(r, &x, y, &named(": Plane"))?;
     let created = r.run(
         "sketch.create",
-        json!({
-            "plane": plane, "name": name::reserve(names, &format!("Nut pocket {} profile", p.designation)),
-        }),
+        json!({"plane": plane, "name": named(" profile")}),
     )?;
     let sketch = sketch_id(&created)?;
-    let projected = r.run(
-        "sketch.project",
-        json!({
-            "refs": [{"sketch": spot.sketch, "point": spot.point}], "projection_link": true,
-        }),
-    )?;
-    let points = projected
-        .get("created")
-        .and_then(|v| v.get("points"))
-        .and_then(Value::as_array)
-        .filter(|points| points.len() == 1)
-        .ok_or("sketch.project did not return one pocket center")?;
-    let center = points[0]
-        .as_str()
-        .filter(|id| !id.is_empty())
-        .ok_or("sketch.project did not name the pocket center")?;
-    hex::draw_profile(r, pocket.across_flats, Some(center))?;
+    hex::draw_profile(r, pocket.across_flats)?;
     r.run("sketch.finish", json!({}))?;
     let made = r.run(
         "solid.extrude",
         json!({
             "sketch": sketch, "distance": pocket.depth, "direction": "negative",
-            "operation": "cut", "name": name::reserve(names, &format!("Nut pocket {}", p.designation)),
+            "operation": "cut", "name": named(""),
         }),
     )?;
-    cut_bodies(&made, "for a pocket", "Nut only")
+    Ok((plane, cut_bodies(&made, "for a pocket", "Nut only")?))
 }
 
 /// The plugin id, which a nut component's metadata names.
@@ -780,7 +870,7 @@ mod tests {
             "sketch.edit",
             "sketch.project",
             "sketch.constraint.fix",
-            "sketch.constraint.coincident",
+            "sketch.constraint.equal",
             "construct.plane.two_edges",
             "browser.visibility",
             "sketch.polygon.circumscribed",
@@ -804,7 +894,6 @@ mod tests {
             "timeline.group",
             "model.faces",
             "joint.create",
-            "sketch.circle.center",
         ]
         .into_iter()
         .chain(fasten::commands())
@@ -962,7 +1051,7 @@ mod tests {
                 "selection.get" if self.selected.is_some() => json!({"items": self.selected}),
                 "selection.get" => json!({"count": 0, "items": []}),
                 "sketch.inspect" if args.get("sketch").is_none() => json!({
-                    "points": [{"id": "projected_center", "at": [10, 10]}],
+                    "points": [{"id": "center1", "at": [10, 10]}, {"id": "center2", "at": [30, 10]}],
                 }),
                 "sketch.inspect" => json!({
                     "name": "Holes",
@@ -973,15 +1062,12 @@ mod tests {
                     ],
                     "curves": [{"id": "c1", "center": "c1.center"}, {"id": "c2", "center": "c2.center"}]
                 }),
-                "sketch.circle.center" => json!({"curves": ["c1"]}),
-                "sketch.dimension" => json!({"param": "hex_width"}),
-                "sketch.line" if args["closed"] == true => {
-                    json!({"curves": ["l1", "l2", "l3", "l4", "l5", "l6"]})
+                "sketch.line" if args["connect"] == true => {
+                    json!({"curves": [format!("from{}", args["points"][0][0])]})
                 }
-                "sketch.line" if args["points"][0].is_string() => json!({"curves": ["spoke"]}),
                 "sketch.line" => json!({"curves": ["frame_x", "frame_y"]}),
                 "construct.plane.two_edges" => json!({"feature": 100 + self.calls.len()}),
-                "sketch.project" => json!({"created": {"points": ["projected_center"]}}),
+                "sketch.project" => json!({"created": {"points": ["center1", "center2"]}}),
                 "sketch.create" => {
                     self.sketch += 1;
                     json!({"sketch": self.sketch})
@@ -1040,8 +1126,8 @@ mod tests {
             .map(|(_, args)| args)
             .collect();
         assert_eq!(folds.len(), 1);
-        // The linked plane, both pocket sketches, both cuts and the bolt hole. The
-        // plate numbers sketches 1, 2, … and features by their place in the calls.
+        // The linked plane, the centers, a plane, a sketch and a cut for each pocket, and
+        // the bolt hole. The plate numbers sketches 1, 2, … and features by their place in the calls.
         let mut sketches = 0;
         let mut rows: Vec<u64> = Vec::new();
         for (i, (c, args)) in calls.iter().enumerate() {
@@ -1050,7 +1136,7 @@ mod tests {
                     sketches += 1;
                     if args["name"]
                         .as_str()
-                        .is_some_and(|name| name.starts_with("Nut pocket M6 profile"))
+                        .is_some_and(|name| name.starts_with("Nut pocket"))
                     {
                         rows.push(sketches);
                     }
@@ -1061,7 +1147,7 @@ mod tests {
                 _ => {}
             }
         }
-        assert_eq!(rows.len(), 6);
+        assert_eq!(rows.len(), 9);
         assert_eq!(folds[0]["features"], json!(rows));
         // The folder is made before the nut is built.
         let fold = calls
@@ -1119,34 +1205,36 @@ mod tests {
         let plane = &calls[plane_at].1;
         assert_eq!(plane["a"], json!({"sketch": "Holes", "curve": "frame_x"}));
         assert_eq!(plane["b"], json!({"sketch": "Holes", "curve": "frame_y"}));
-        let profile = named(&calls, "sketch.create", "Nut pocket M6 profile");
-        assert_eq!(profile["plane"], 100 + plane_at);
+        let centers = named(&calls, "sketch.create", "Nut pockets M6: Centers");
+        assert_eq!(centers["plane"], 100 + plane_at);
         let projected: Vec<&Value> = calls
             .iter()
             .filter(|(c, _)| c == "sketch.project")
             .map(|(_, a)| a)
             .collect();
         assert_eq!(
-            projected[0]["refs"],
-            json!([{"sketch": "Holes", "point": "c1.center"}])
+            projected,
+            [&json!({"projection_link": true, "refs": [
+                {"sketch": "Holes", "point": "c1.center"},
+                {"sketch": "Holes", "point": "c2.center"}
+            ]})]
         );
-        assert_eq!(
-            projected[1]["refs"],
-            json!([{"sketch": "Holes", "point": "c2.center"}])
-        );
-        assert_eq!(
-            call(&calls, "sketch.constraint.coincident")["b"],
-            "projected_center"
-        );
-        assert_eq!(call(&calls, "sketch.circle.center")["connect"], false);
-        assert!(
-            (call(&calls, "sketch.circle.center")["radius"]
-                .as_f64()
-                .unwrap()
-                - 5.2)
-                .abs()
-                < 1e-9
-        );
+        // Each profile is on the origin of a plane whose x axis starts at its center.
+        for (name, line) in [
+            ("Nut pocket M6", "from10.0"),
+            ("Nut pocket M6 (2)", "from30.0"),
+        ] {
+            let (base, number) = name.split_at("Nut pocket M6".len());
+            let own = format!("{base}: Plane{number}");
+            let at = calls
+                .iter()
+                .position(|(_, args)| args["name"] == own)
+                .unwrap();
+            assert_eq!(calls[at].1["a"], json!({"sketch": 1, "curve": line}));
+            assert_eq!(calls[at].1["b"], plane["b"]);
+            let profile = named(&calls, "sketch.create", &format!("{base} profile{number}"));
+            assert_eq!(profile["plane"], 100 + at);
+        }
         // One bolt hole for both points, through the plate the pockets are in.
         let bolt = &calls
             .iter()
@@ -1230,6 +1318,48 @@ mod tests {
         assert_eq!(summary["at"], json!([0.0, 0.0, 0.0]));
         let (summary, _) = commands(json!({}));
         assert_eq!(summary["note"], Value::Null);
+    }
+
+    /// The commands reserved for the pockets are at least the ones they take.
+    #[test]
+    fn the_counted_pockets_are_the_pockets_the_host_gets() {
+        let (made, calls) = on_plate(
+            json!({"size": "M6", "create": "Nut and pocket"}),
+            json!(["Plate"]),
+        );
+        made.unwrap();
+        let folded =
+            |(c, args): &(String, Value)| c == "timeline.group" && args["name"] == "Nut pockets M6";
+        let taken = calls.iter().position(folded).unwrap();
+        let counted = pocket_calls(1, 2);
+        assert!((taken..taken + 4).contains(&counted), "{taken} {counted}");
+    }
+
+    #[test]
+    fn more_pockets_than_a_run_can_cut_are_refused_before_any() {
+        struct Many(usize);
+        impl Runner for Many {
+            fn run(&mut self, command: &str, _: Value) -> Result<Value, String> {
+                self.0 += 1;
+                let points: Vec<Value> = (0..32)
+                    .map(|i| json!({"id": format!("p{i}"), "world": [20 * i, 0, 0]}))
+                    .collect();
+                Ok(match command {
+                    "sketch.inspect" => json!({"name": "Holes", "points": points, "curves": [],
+                        "world_plane": {"origin": [0, 0, 0], "x_dir": [1, 0, 0], "y_dir": [0, 1, 0]}}),
+                    _ => json!({"active": 0, "active_path": []}),
+                })
+            }
+            fn command_count(&self) -> usize {
+                self.0
+            }
+        }
+        let picks: Vec<Value> = (0..32)
+            .map(|i| json!({"type": "external_sketch_point", "sketch": 1, "id": format!("p{i}")}))
+            .collect();
+        let p = nut::parse(&json!({"create": "Pocket only", "placement": picks})).unwrap();
+        let err = make_nut(&mut Many(0), &p).unwrap_err();
+        assert!(err.starts_with("placement: 32 pockets"), "{err}");
     }
 
     #[test]

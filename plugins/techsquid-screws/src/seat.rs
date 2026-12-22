@@ -303,22 +303,18 @@ fn find(
     let frame = *place;
     let mut found = None;
     for (body, faces) in bodies {
-        let mut bores = faces.faces.iter().filter(|f| {
-            f.cylinder.as_ref().is_some_and(|c| {
-                c.on_axis(place)
-                    && if tapped {
-                        c.radius < major / 2.0 && !near(c.radius, major / 2.0)
-                    } else {
-                        clearance.is_some_and(|radius| near(c.radius, radius))
-                    }
-            })
-        });
+        // Only that the wall exists matters for a tapped hole. A thread face's generated
+        // index can change when the thread is rebuilt, so it is not kept.
         let bore = if tapped {
-            // Confirm the pilot wall exists, but do not persist a thread face's
-            // generated index: it can change when the thread is rebuilt.
-            bores.next()
+            faces.faces.iter().find(|f| {
+                f.cylinder.as_ref().is_some_and(|c| {
+                    c.on_axis(place) && c.radius < major / 2.0 && !near(c.radius, major / 2.0)
+                })
+            })
         } else {
-            unique(&mut bores)
+            faces.nearest_wall(place, |c| {
+                clearance.is_some_and(|radius| near(c.radius, radius))
+            })
         };
         let end = unique(faces.faces.iter().filter(|f| match hole.kind {
             HoleKind::Countersink { .. } => {

@@ -223,7 +223,7 @@ pub struct Params {
     pub standard: Option<&'static str>,
     /// Thread size as `solid.thread` writes it: `M3`, `M8x1`, `1/2-10 ACME`.
     pub designation: String,
-    /// The field the size came from, `size` or `custom_size`, for errors about it.
+    /// The field the size came from, `size` or `typed_size`, for errors about it.
     pub size_field: &'static str,
     /// The length as typed and as the standard lists it: under the head, overall for
     /// a countersunk head, a set screw and a threaded rod.
@@ -260,6 +260,7 @@ pub struct Params {
 /// replace a standard one. `catalog-tool` writes the manifest's fields in it.
 pub const FIELD_ORDER: [&str; 15] = [
     "size",
+    "typed_size",
     "length",
     "head",
     "drive",
@@ -270,10 +271,9 @@ pub const FIELD_ORDER: [&str; 15] = [
     "thread_modeled",
     "thread_length",
     "tip",
-    "custom_size",
-    "drive_size",
     "head_diameter",
     "head_height",
+    "drive_size",
 ];
 
 pub fn parse(v: &Value) -> Result<Params, FieldError> {
@@ -2708,7 +2708,7 @@ mod tests {
         assert_eq!(headed.standard, Some("ISO 4762"));
         // Nor is a cup on a size the standard does not list.
         let odd = parse(
-            &json!({"custom_size": "M14", "head": "Set screw", "tip": "Cup",
+            &json!({"size": "Custom", "typed_size": "M14", "head": "Set screw", "tip": "Cup",
             "drive": "None", "length": 30}),
         )
         .unwrap();
@@ -2735,8 +2735,10 @@ mod tests {
         }
         assert_eq!(parse(&json!({})).unwrap().socket_end_chamfer(), None);
         // A size ISO 4026 does not list keeps a square end.
-        let odd =
-            parse(&json!({"custom_size": "M7x1", "head": "Set screw", "drive": "None"})).unwrap();
+        let odd = parse(
+            &json!({"size": "Custom", "typed_size": "M7x1", "head": "Set screw", "drive": "None"}),
+        )
+        .unwrap();
         assert_eq!(odd.resolved.tip, ResolvedTip::Flat);
     }
 
@@ -2800,7 +2802,7 @@ mod tests {
         // Every hole for a countersunk head recesses it, so it needs the head's size.
         for hole_type in [CLEARANCE, RECESSED, TAPPED] {
             let err = parse(&json!({
-                "custom_size": "M24", "head": "Countersunk", "create": "Hole only",
+                "size": "Custom", "typed_size": "M24", "head": "Countersunk", "create": "Hole only",
                 "hole_type": hole_type,
             }))
             .unwrap_err();
@@ -2826,17 +2828,17 @@ mod tests {
     }
 
     #[test]
-    fn a_bad_custom_size_is_reported_on_custom_size() {
-        let err = parse(&json!({"size": "M3", "custom_size": "M7.5"})).unwrap_err();
-        assert_eq!(err.field, "custom_size", "{}", err.reason);
-        let err = parse(&json!({"size": "M3", "custom_size": "Mx"})).unwrap_err();
-        assert_eq!(err.field, "custom_size", "{}", err.reason);
+    fn a_bad_typed_size_is_reported_on_typed_size() {
+        let err = parse(&json!({"size": "Custom", "typed_size": "M7.5"})).unwrap_err();
+        assert_eq!(err.field, "typed_size", "{}", err.reason);
+        let err = parse(&json!({"size": "Custom", "typed_size": "Mx"})).unwrap_err();
+        assert_eq!(err.field, "typed_size", "{}", err.reason);
     }
 
     #[test]
     fn a_hole_for_a_size_the_host_has_no_clearance_for_goes_by_diameter() {
         let p = parse(&json!({
-            "custom_size": "M3.5x0.6", "length": 10, "create": "Screw and hole",
+            "size": "Custom", "typed_size": "M3.5x0.6", "length": 10, "create": "Screw and hole",
             "head_diameter": 6, "head_height": 2.4,
         }))
         .unwrap();
@@ -2847,10 +2849,10 @@ mod tests {
             }
         );
         let err = parse(&json!({
-            "custom_size": "M66x4", "length": 100, "create": "Hole only",
+            "size": "Custom", "typed_size": "M66x4", "length": 100, "create": "Hole only",
         }))
         .unwrap_err();
-        assert_eq!(err.field, "custom_size", "{}", err.reason);
+        assert_eq!(err.field, "typed_size", "{}", err.reason);
     }
 
     #[test]

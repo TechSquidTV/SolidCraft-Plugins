@@ -48,6 +48,15 @@ for name, params, key, value in [
     check(name, reply is not None and reply != plain and (value is None or reply.get(key) == value),
           why or str({k: v for k, v in reply.items() if plain.get(k) != v}))
 
+same("a listed size has no size to type", {"size": "M4"}, {"typed_size": "M8x1"})
+reply, why = make(size="Custom", typed_size="M8x1", length=20)
+check("Custom takes a fine pitch", reply is not None and reply["major"] == 8, why)
+for name, params, reason in [
+        ("Custom asks for a size", {"size": "Custom"}, "type a size"),
+        ("the former custom_size is refused", {"custom_size": "M8x1"}, "not an input")]:
+    reply, why = make(**params)
+    check(name, reply is None and reason in why, why)
+
 # A drive with no standard for the head still builds from a typed size.
 reply, why = make(size="M6", head="Hex head", drive="Hex socket", drive_size="3x1")
 check("a hex head takes a hex socket of a typed size", reply is not None, why)

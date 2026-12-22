@@ -72,7 +72,7 @@
             },
             "size": {
               "default": "M3",
-              "description": "The metric thread, with the coarse pitch. A nylon-insert lock nut lists only the sizes it comes in. For any other thread, such as a fine pitch, fill in Custom size under Custom sizes.",
+              "description": "The metric thread, with the coarse pitch. A nylon-insert lock nut lists only the sizes it comes in. For any other thread, such as a fine pitch, choose Custom and type it.",
               "oneOf": [
                 {
                   "const": "M1.6",
@@ -238,6 +238,10 @@
                       "field": "style"
                     }
                   }
+                },
+                {
+                  "const": "Custom",
+                  "title": "Custom…"
                 }
               ],
               "title": "Size",
@@ -251,6 +255,15 @@
                   }
                 }
               ]
+            },
+            "typed_size": {
+              "description": "A metric thread, such as M8x1. A lock nut requires a listed nominal diameter.",
+              "title": "Custom size",
+              "type": "string",
+              "x-solidcraft-visible-when": {
+                "eq": "Custom",
+                "field": "size"
+              }
             },
             "create": {
               "default": "Nut only",
@@ -305,20 +318,15 @@
                 }
               }
             },
-            "custom_size": {
-              "description": "Optional metric thread, including a fine pitch such as M8x1. A lock nut requires a listed nominal diameter.",
-              "title": "Custom size",
-              "type": "string",
-              "x-solidcraft-section": "Custom sizes",
-              "x-solidcraft-section-open": false
-            },
             "custom_width": {
               "description": "Optional width across the flats. Leave empty for the selected standard.",
               "maximum": 1000,
               "minimum": 0.1,
               "title": "Custom width",
               "type": "number",
-              "unit": "mm"
+              "unit": "mm",
+              "x-solidcraft-section": "Custom sizes",
+              "x-solidcraft-section-open": false
             },
             "custom_thickness": {
               "description": "Optional overall height, including the collar on a lock nut. Leave empty for the selected standard.",

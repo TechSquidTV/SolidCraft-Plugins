@@ -246,7 +246,8 @@ mod tests {
             assert_ne!(*product, representation(&plain).product);
             let mut cosmetic = params.clone();
             cosmetic["thread_modeled"] = json!(false);
-            cosmetic["custom_size"] = json!(format!("{size}x{}", p.pitch));
+            cosmetic["size"] = json!("Custom");
+            cosmetic["typed_size"] = json!(format!("{size}x{}", p.pitch));
             let other = nut::parse(&cosmetic).unwrap();
             let other = representation(&other);
             assert_eq!(*product, other.product);
@@ -267,13 +268,16 @@ mod tests {
 
     #[test]
     fn lock_style_validates_the_source_size_and_scales_custom_pockets() {
-        for key in ["size", "custom_size"] {
-            assert_eq!(
-                nut::parse(&json!({"style":"Nylon-insert lock nut", key:"M3.5"}))
-                    .unwrap_err()
-                    .field,
-                key
-            );
+        for (size, field) in [
+            (json!({"size": "M3.5"}), "size"),
+            (
+                json!({"size": "Custom", "typed_size": "M3.5"}),
+                "typed_size",
+            ),
+        ] {
+            let mut run = size;
+            run["style"] = json!("Nylon-insert lock nut");
+            assert_eq!(nut::parse(&run).unwrap_err().field, field);
         }
         let p = nut::parse(&json!({"style":"Nylon-insert lock nut", "size":"M5x0.5",
             "create":"Pocket only", "custom_thickness":7.5}))

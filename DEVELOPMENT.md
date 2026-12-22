@@ -25,7 +25,7 @@ A draft can also be prepared from a pushed release branch before its tag exists.
 
 Threads themselves are a host command. `solid.thread` cuts or annotates a cylindrical face from a designation such as `M6` or `M8x1`. The screw plugin places the screw and passes that designation through. The insert and nut plugins use `solid.hole` for the bore. Each plugin does the fastener geometry, and the host owns the thread form.
 
-The three fastener plugins share field names (`size`, `custom_size`, `create`, `placement`, `thread_modeled`) and a naming scheme for bodies: the kind of part, then its size, as in `Screw M3 x 12 socket`.
+The three fastener plugins share field names (`size`, `typed_size`, `create`, `placement`, `thread_modeled`) and a naming scheme for bodies: the kind of part, then its size, as in `Screw M3 x 12 socket`.
 
 ## Extrusions
 

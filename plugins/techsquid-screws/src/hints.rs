@@ -39,11 +39,19 @@ fn unfolded(err: FieldError) -> (String, String) {
     let shown = match err.field.as_str() {
         "drive_size" => "drive",
         "head_diameter" | "head_height" => "head",
-        _ => return (err.field, err.reason),
+        _ => return (err.field, sentence(&err.reason)),
     };
     let labels = manifest_labels(include_str!("../plugin.json"));
     let hint = labelled(&labels, &err.field, &err.reason);
     (shown.to_string(), hint)
+}
+
+/// An error's reason follows its field's name; a hint stands alone.
+fn sentence(reason: &str) -> String {
+    let mut letters = reason.chars();
+    letters.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(letters).collect()
+    })
 }
 
 fn head(p: &Params) -> Option<String> {
@@ -221,7 +229,7 @@ mod tests {
             (
                 json!({"head": "Countersunk", "length": 1}),
                 "length",
-                "a countersunk screw",
+                "A countersunk screw",
             ),
         ] {
             let hints = hints(&run);

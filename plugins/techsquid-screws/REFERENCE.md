@@ -44,6 +44,8 @@ The form shows only the fields the chosen screw uses, with **Thread and tip**, *
 
 While you choose, a line under Head, Drive, Hole type and Thread length gives the size the screw will have, such as "5.5 mm wide, 3 mm tall (ISO 4762)". When the choices can't be built, the line is under the field to change, or under Head or Drive when it is one of their custom sizes.
 
+![The Screw dialog with its sizes under the fields, and two screws that can't be built](../../docs/images/screw-hints.png)
+
 | Field | Hidden when |
 |---|---|
 | `typed_size` | Size is not Custom |

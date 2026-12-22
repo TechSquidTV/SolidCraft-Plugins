@@ -1,6 +1,7 @@
 {
   "capabilities": [
-    "commands@0.1"
+    "commands@0.1",
+    "dialog@0.1"
   ],
   "description": "Based on the ISO metric screw standards. Pick an existing bore to seat a screw, or pick sketch points and circles for screws and optional holes. With nothing picked, one screw sits on the origin.",
   "id": "techsquid-screws",
@@ -58,6 +59,7 @@
     ],
     "entries": [
       {
+        "dialog_hook": true,
         "effect": "edit",
         "input_schema": {
           "properties": {

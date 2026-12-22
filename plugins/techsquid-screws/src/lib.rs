@@ -13,6 +13,7 @@
 //! cone cut into the end face. `solid.thread` starts at the tip of the cylinder, which is
 //! the shoulder when the end comes to a point.
 
+pub mod hints;
 pub mod provider;
 pub mod screw;
 mod seat;
@@ -2327,3 +2328,5 @@ plugin_kit::guest! {
         describe: |p: &crate::screw::Params| format!("making a {} screw, {} mm", p.designation, p.nominal_length),
     }],
 }
+
+plugin_kit::dialog_hook! { "make-screw" => crate::hints::hints }

@@ -42,6 +42,8 @@ An edge or face reference carries the selected world body name, topology index a
 
 The form shows only the fields the chosen screw uses, with **Thread and tip** and **Custom sizes** as sections that fold. Custom sizes opens folded from SolidCraft 0.65 and unfolded before that.
 
+While you choose, a line under Head, Drive, Hole type and Thread length gives the size the screw will have, such as "5.5 mm wide, 3 mm tall (ISO 4762)". When the choices can't be built, the line is under the field to change.
+
 | Field | Hidden when |
 |---|---|
 | `drive` | Head is Threaded rod |

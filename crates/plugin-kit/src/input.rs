@@ -34,7 +34,7 @@ impl FieldError {
     }
 
     /// Show an error raised against `from` on `to` instead. The size parsers report
-    /// `size`; a size typed in Custom size is reported there with this.
+    /// `size`; a typed size is reported on its own field with this.
     pub fn moved(self, from: &str, to: &str) -> Self {
         if self.field == from {
             Self::new(to, self.reason)
@@ -145,8 +145,8 @@ mod tests {
 
     #[test]
     fn a_moved_error_changes_only_its_own_field() {
-        let err = FieldError::new("size", "x").moved("size", "custom_size");
-        assert_eq!(err.field, "custom_size");
+        let err = FieldError::new("size", "x").moved("size", "typed_size");
+        assert_eq!(err.field, "typed_size");
         assert_eq!(
             FieldError::new("length", "x").moved("size", "c").field,
             "length"

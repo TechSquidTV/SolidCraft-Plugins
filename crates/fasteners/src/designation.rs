@@ -3,46 +3,48 @@
 //! A designation is the size string `solid.thread` already accepts (`M3`, `M8x1`,
 //! `1/2-10 ACME`). The plugin does not parse the thread form itself.
 
-use plugin_kit::FieldError;
+use plugin_kit::{input, FieldError};
 use serde_json::Value;
 
-/// The field the size is read from: `custom_size` when it is filled, `size` otherwise.
+/// The Size choice that reads the size typed in `typed_size`.
+pub const CUSTOM: &str = "Custom";
+
+/// The field the size is read from: `typed_size` when Size is Custom, `size` otherwise.
 /// An error in the size belongs on that field.
 pub fn size_field(v: &Value) -> &'static str {
-    match v.get("custom_size") {
-        None | Some(Value::Null) => "size",
-        Some(Value::String(s)) if s.trim().is_empty() => "size",
-        Some(_) => "custom_size",
+    match v["size"].as_str().map(str::trim) {
+        Some(CUSTOM) => "typed_size",
+        _ => "size",
     }
 }
 
-/// Read the size. `custom_size` wins when it is filled, so the dialog can offer the
-/// common sizes in a list and still take any other. Then `size`, then `default`.
+/// Read the size: a listed one, or the typed one when Size is Custom, so the dialog can
+/// offer the common sizes in a list and still take any other.
 pub fn designation(v: &Value, default: &str) -> Result<String, FieldError> {
-    match v.get("custom_size") {
-        None | Some(Value::Null) => {}
-        Some(Value::String(s)) if s.trim().is_empty() => {}
-        Some(Value::String(s)) => {
-            let text = s.trim().to_string();
-            check_designation(&text).map_err(|e| e.moved("size", "custom_size"))?;
-            return Ok(text);
+    let field = size_field(v);
+    let typed = input::optional_text(v, "typed_size", "must be a size such as \"M8x1\"")?;
+    let text = match (field, typed) {
+        ("typed_size", Some(typed)) => typed,
+        ("typed_size", None) => {
+            return Err(FieldError::new(field, "type a size such as M8x1"));
         }
-        Some(_) => {
+        // The dialog hides the box, and SolidCraft drops it from a run.
+        (_, Some(_)) => {
             return Err(FieldError::new(
-                "custom_size",
-                "must be a size such as \"M8x1\"",
+                "typed_size",
+                "set Size to Custom to use this",
             ));
         }
-    }
-    let text = match v.get("size") {
-        None => default.to_string(),
-        Some(Value::String(s)) => s.trim().to_string(),
-        Some(_) => {
-            return Err(FieldError::new("size", "must be a string such as \"M6\""));
-        }
+        (_, None) => match v.get("size") {
+            None => default,
+            Some(Value::String(s)) => s.trim(),
+            Some(_) => {
+                return Err(FieldError::new("size", "must be a string such as \"M6\""));
+            }
+        },
     };
-    check_designation(&text)?;
-    Ok(text)
+    check_designation(text).map_err(|e| e.moved("size", field))?;
+    Ok(text.to_string())
 }
 
 pub fn check_designation(s: &str) -> Result<(), FieldError> {
@@ -74,29 +76,36 @@ mod tests {
     }
 
     #[test]
-    fn a_custom_size_wins_over_the_listed_one() {
-        let v = json!({"size": "M4", "custom_size": " M8x1 "});
+    fn custom_reads_the_typed_size() {
+        let v = json!({"size": "Custom", "typed_size": " M8x1 "});
         assert_eq!(designation(&v, "M6").unwrap(), "M8x1");
-        let blank = json!({"size": "M4", "custom_size": "  "});
-        assert_eq!(designation(&blank, "M6").unwrap(), "M4");
-        assert_eq!(
-            designation(&json!({"custom_size": 8}), "M6")
-                .unwrap_err()
-                .field,
-            "custom_size"
-        );
+        assert_eq!(size_field(&v), "typed_size");
+        for blank in [json!(null), json!(""), json!("  ")] {
+            let listed = json!({"size": "M4", "typed_size": blank});
+            assert_eq!(designation(&listed, "M6").unwrap(), "M4");
+            assert_eq!(size_field(&listed), "size");
+            let err = designation(&json!({"size": "Custom", "typed_size": blank}), "M6");
+            assert_eq!(err.unwrap_err().field, "typed_size");
+        }
     }
 
     #[test]
-    fn a_bad_custom_size_is_reported_on_custom_size() {
-        let v = json!({"size": "M3", "custom_size": "M3\tx"});
-        assert_eq!(designation(&v, "M6").unwrap_err().field, "custom_size");
-        assert_eq!(size_field(&v), "custom_size");
-        assert_eq!(
-            size_field(&json!({"size": "M3", "custom_size": " "})),
-            "size"
-        );
-        assert_eq!(size_field(&json!({"custom_size": "M7"})), "custom_size");
+    fn a_typed_size_is_refused_on_its_own_field() {
+        for (typed, reason) in [(json!("M3\tx"), "64 characters"), (json!(8), "M8x1")] {
+            let v = json!({"size": "Custom", "typed_size": typed});
+            let err = designation(&v, "M6").unwrap_err();
+            assert_eq!(err.field, "typed_size");
+            assert!(err.reason.contains(reason), "{}", err.reason);
+        }
+        // Beside a listed size, or with none named, it would be ignored.
+        for v in [
+            json!({"size": "M4", "typed_size": "M8x1"}),
+            json!({"typed_size": "M8x1"}),
+        ] {
+            let err = designation(&v, "M6").unwrap_err();
+            assert_eq!(err.field, "typed_size");
+            assert!(err.reason.contains("Size to Custom"));
+        }
     }
 
     #[test]

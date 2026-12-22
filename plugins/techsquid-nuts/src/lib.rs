@@ -920,7 +920,10 @@ mod tests {
     fn a_body_name_is_the_size() {
         let base = |v: Value| body_base(&nut::parse(&v).unwrap());
         assert_eq!(base(json!({})), "Nut M3");
-        assert_eq!(base(json!({"custom_size": "M8x1"})), "Nut M8x1");
+        assert_eq!(
+            base(json!({"size": "Custom", "typed_size": "M8x1"})),
+            "Nut M8x1"
+        );
     }
 
     #[test]

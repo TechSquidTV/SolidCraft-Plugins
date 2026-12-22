@@ -47,6 +47,11 @@ same("a nut alone has no pocket to adjust", NUTS, "make-nut",
 refused("a lock nut comes in no M2", NUTS, "make-nut", {"style": "Nylon-insert lock nut", "size": "M2"})
 built("a plain nut does", NUTS, "make-nut", {"size": "M2", "thread_modeled": False})
 
+same("a listed nut size has no size to type", NUTS, "make-nut",
+     {"size": "M4", "thread_modeled": False}, {"typed_size": "M8x1"})
+built("Custom takes a fine pitch", NUTS, "make-nut",
+      {"size": "Custom", "typed_size": "M8x1", "thread_modeled": False}, lambda r: r["major"] == 8)
+
 same("a fixed-length rail measures its holes from the start", RAILS, "make-extrusion",
      {"length": 100, "holes": "30"}, {"holes_from": "End"})
 same("a rail with plain ends has no thread", RAILS, "make-extrusion",

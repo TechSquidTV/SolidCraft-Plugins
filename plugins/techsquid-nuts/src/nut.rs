@@ -26,11 +26,11 @@ pub const DEFAULT_DESIGNATION: &str = "M3";
 pub const FIELD_ORDER: [&str; 9] = [
     "style",
     "size",
+    "typed_size",
     "create",
     "pocket_adjust",
     "placement",
     "thread_modeled",
-    "custom_size",
     "custom_width",
     "custom_thickness",
 ];
@@ -213,7 +213,7 @@ pub fn parse(v: &Value) -> Result<Params, FieldError> {
 }
 
 fn validate(p: &Params) -> Result<(), FieldError> {
-    designation::check_designation(&p.designation).map_err(|e| e.moved("size", "custom_size"))?;
+    designation::check_designation(&p.designation).map_err(|e| e.moved("size", "typed_size"))?;
     input::check_length("custom_width", p.across_flats)?;
     input::check_length("custom_thickness", p.height)?;
     if p.across_flats <= p.major {
@@ -323,19 +323,19 @@ mod tests {
                 ("M5.0000001x0.51234", "M5x0.51234"),
             ] {
                 let p = parse(
-                    &json!({"style": style, "custom_size": input, "create": "Nut and pocket"}),
+                    &json!({"style": style, "size": "Custom", "typed_size": input, "create": "Nut and pocket"}),
                 )
                 .unwrap();
                 assert_eq!((p.major, p.designation.as_str()), (5.0, thread));
                 assert_eq!(p.pocket.unwrap().clearance, Hole::Size("M5".into()));
             }
         }
-        let pitch_at_nominal = json!({"custom_size": "M5.0000001x5"});
-        assert_eq!(parse(&pitch_at_nominal).unwrap_err().field, "custom_size");
-        let v = json!({"style": NYLON_INSERT, "custom_size": "M5.00001x0.8"});
-        assert_eq!(parse(&v).unwrap_err().field, "custom_size");
+        let pitch_at_nominal = json!({"size": "Custom", "typed_size": "M5.0000001x5"});
+        assert_eq!(parse(&pitch_at_nominal).unwrap_err().field, "typed_size");
+        let v = json!({"style": NYLON_INSERT, "size": "Custom", "typed_size": "M5.00001x0.8"});
+        assert_eq!(parse(&v).unwrap_err().field, "typed_size");
         let p = parse(
-            &json!({"custom_size": "M5.00001x0.8", "custom_width": 9, "custom_thickness": 6}),
+            &json!({"size": "Custom", "typed_size": "M5.00001x0.8", "custom_width": 9, "custom_thickness": 6}),
         )
         .unwrap();
         assert_eq!((p.major, p.designation.as_str()), (5.00001, "M5.00001x0.8"));
@@ -407,8 +407,8 @@ mod tests {
     }
 
     #[test]
-    fn a_custom_size_replaces_the_listed_one() {
-        let p = parse(&json!({"size": "M6", "custom_size": "M8x1"})).unwrap();
+    fn custom_takes_any_typed_size() {
+        let p = parse(&json!({"size": "Custom", "typed_size": "M8x1"})).unwrap();
         assert_eq!(p.designation, "M8x1");
         assert_eq!(p.across_flats, 13.0);
     }
@@ -423,6 +423,7 @@ mod tests {
         let values = |key: &str| match key {
             "pocket_adjust" => vec![json!(0.0), json!(0.5)],
             "thread_modeled" => vec![json!(false)],
+            "typed_size" => vec![json!("M8x1"), json!("M7")],
             other => panic!("{other} is hidden but has no values here"),
         };
         // A pocket alone has no thread, so only its size counts.
@@ -435,15 +436,19 @@ mod tests {
         let seen = form.check(&runs, values, made);
         assert_eq!(
             Vec::from_iter(seen.hidden),
-            ["pocket_adjust", "thread_modeled"]
+            ["pocket_adjust", "thread_modeled", "typed_size"]
         );
         // The sizes DIN 985 doesn't list.
         assert_eq!(seen.withheld.len(), 13, "{:?}", seen.withheld);
-        for size in form.choices("size") {
+        assert!(form.shows("typed_size", &json!({"size": "Custom"})));
+        let listed = |size: &Value| size != "Custom";
+        for size in form.choices("size").into_iter().filter(listed) {
             let p = parse(&json!({"size": size})).unwrap();
             assert!(p.countersink.is_some(), "{size} is not in the table");
         }
-        for run in runs.iter().filter(|run| form.allows(run)) {
+        // Custom needs a size typed before it builds.
+        let ready = |run: &&Value| run["size"] != "Custom" && form.allows(run);
+        for run in runs.iter().filter(ready) {
             parse(&form.opened(run)).unwrap_or_else(|e| panic!("{run}: {e:?}"));
         }
     }
@@ -468,18 +473,21 @@ mod tests {
         let tight =
             parse(&json!({"size": "M6", "create": "Pocket only", "pocket_adjust": 0})).unwrap();
         assert_eq!(tight.pocket.unwrap().across_flats, 10.0);
-        let fine = parse(&json!({"custom_size": "M8x1", "create": "Pocket only"})).unwrap();
+        let fine = parse(&json!({"size": "Custom", "typed_size": "M8x1", "create": "Pocket only"}))
+            .unwrap();
         assert_eq!(fine.pocket.unwrap().clearance, Hole::Size("M8".into()));
         // M3.5 is in ISO 273 but not in the host's clearance table: a plain diameter.
-        let odd = parse(&json!({"custom_size": "M3.5", "create": "Nut and pocket"})).unwrap();
+        let odd =
+            parse(&json!({"size": "Custom", "typed_size": "M3.5", "create": "Nut and pocket"}))
+                .unwrap();
         assert_eq!(odd.pocket.unwrap().clearance, Hole::Diameter(3.9));
         // M7.5x1 has no ISO 273 hole, so the pocket is refused before anything is cut.
         let err = parse(&json!({
-            "custom_size": "M7.5x1", "create": "Pocket only",
+            "size": "Custom", "typed_size": "M7.5x1", "create": "Pocket only",
             "custom_width": 12, "custom_thickness": 6,
         }))
         .unwrap_err();
-        assert_eq!(err.field, "custom_size");
+        assert_eq!(err.field, "typed_size");
         let err = parse(&json!({"create": "Pocket only", "pocket_adjust": 2})).unwrap_err();
         assert_eq!(err.field, "pocket_adjust");
         let err = parse(&json!({"create": "Tray"})).unwrap_err();
@@ -487,11 +495,11 @@ mod tests {
     }
 
     #[test]
-    fn a_bad_custom_size_is_reported_on_custom_size() {
-        let err = parse(&json!({"size": "M3", "custom_size": "M7.5"})).unwrap_err();
-        assert_eq!(err.field, "custom_size");
-        let err = parse(&json!({"size": "M3", "custom_size": "1/4-20 UNC"})).unwrap_err();
-        assert_eq!(err.field, "custom_size");
+    fn a_bad_typed_size_is_reported_on_typed_size() {
+        let err = parse(&json!({"size": "Custom", "typed_size": "M7.5"})).unwrap_err();
+        assert_eq!(err.field, "typed_size");
+        let err = parse(&json!({"size": "Custom", "typed_size": "1/4-20 UNC"})).unwrap_err();
+        assert_eq!(err.field, "typed_size");
         let err = parse(&json!({"size": "1/4-20 UNC"})).unwrap_err();
         assert_eq!(err.field, "size");
     }
@@ -499,9 +507,14 @@ mod tests {
     #[test]
     fn a_listed_size_is_a_plain_decimal() {
         // M3.5 is an ISO 4032 size, and ISO 261 gives it a coarse pitch.
-        assert_eq!(parse(&json!({"custom_size": "M3.5"})).unwrap().pitch, 0.6);
-        assert!(parse(&json!({"custom_size": "M1e1"})).is_err());
-        assert!(parse(&json!({"custom_size": "M+3.5"})).is_err());
-        assert!(parse(&json!({"custom_size": "M3."})).is_err());
+        assert_eq!(
+            parse(&json!({"size": "Custom", "typed_size": "M3.5"}))
+                .unwrap()
+                .pitch,
+            0.6
+        );
+        assert!(parse(&json!({"size": "Custom", "typed_size": "M1e1"})).is_err());
+        assert!(parse(&json!({"size": "Custom", "typed_size": "M+3.5"})).is_err());
+        assert!(parse(&json!({"size": "Custom", "typed_size": "M3."})).is_err());
     }
 }

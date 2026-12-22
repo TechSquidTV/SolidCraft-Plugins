@@ -362,12 +362,12 @@ alone("nut: nut and pocket with nothing selected is a loose nut", *NUT,
 # Sizes the host's own clearance table lacks: the plugins pass the ISO 273 medium hole as
 # a diameter. M3.5 is 3.9; an ISO 4032 M3.5 nut is 6 across and 2.8 high.
 on_plate("nut: M3.5 pocket, ISO 273 bolt hole by diameter", *NUT,
-         {"custom_size": "M3.5", "create": "Pocket only", "pocket_adjust": 0},
+         {"size": "Custom", "typed_size": "M3.5", "create": "Pocket only", "pocket_adjust": 0},
          hexagon(6.0, 2.8) + cyl(3.9, 12 - 2.8), 12, bodies=["Plate", "Under"])
 on_plate("screw: M3.5 clearance hole by diameter", *SCREW,
-         {"custom_size": "M3.5", "create": "Hole only"}, cyl(3.9, 12), 12)
+         {"size": "Custom", "typed_size": "M3.5", "create": "Hole only"}, cyl(3.9, 12), 12)
 on_plate("screw: M3.5 counterbored hole by diameter, typed head", *SCREW,
-         {"custom_size": "M3.5", "create": "Hole only", "hole_type": "Clearance, head recessed",
+         {"size": "Custom", "typed_size": "M3.5", "create": "Hole only", "hole_type": "Clearance, head recessed",
           "head_diameter": 6, "head_height": 3.5},
          cyl(7.0, 3.5) + cyl(3.9, 12 - 3.5), 12)
 # Hole only needs no head: ISO 1580 stops at M10, but an M12 clearance hole still builds.

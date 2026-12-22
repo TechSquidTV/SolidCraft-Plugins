@@ -234,6 +234,24 @@ pub fn tap_axes<R: Runner>(r: &mut R, spots: &[Spot], name: &str) -> Result<Vec<
     Ok(axes)
 }
 
+/// How far the seat of a hole's screw is above the screw's origin, for bounds filtering
+/// and face matching alike.
+///
+/// A countersunk screw's seat is the junction of the hole's cone and its bore. It is under
+/// the surface by that cone, and the origin is under the surface by the head. A tapped
+/// hole's axis starts at the surface, where a countersunk head ends.
+fn above_origin(hole: &Hole, major: f64) -> Result<f64, String> {
+    Ok(match hole.kind {
+        HoleKind::Countersink { diameter, .. } => {
+            let bore = fasteners::clearance::medium(major)
+                .ok_or("placement: the countersink has no clearance size")?;
+            hole.sink - (diameter - bore) / 2.0
+        }
+        HoleKind::Tapped { .. } => hole.sink,
+        _ => 0.0,
+    })
+}
+
 pub fn find_all<R: Runner>(
     r: &mut R,
     bodies: &[String],
@@ -242,19 +260,7 @@ pub fn find_all<R: Runner>(
     hole: &Hole,
     major: f64,
 ) -> Result<Vec<Attachment>, String> {
-    // The cone/bore junction is the actual seat of a countersunk screw, slightly
-    // above its origin. A tapped hole's axis starts at the surface, where a countersunk
-    // head ends. Use the same frames for bounds filtering and face matching.
-    let shift = match hole.kind {
-        HoleKind::Countersink { .. } => {
-            fasteners::clearance::medium(major)
-                .ok_or("placement: the countersink has no clearance size")?
-                / 2.0
-                - major / 2.0
-        }
-        HoleKind::Tapped { .. } => hole.sink,
-        _ => 0.0,
-    };
+    let shift = above_origin(hole, major)?;
     let frames: Vec<_> = places
         .iter()
         .map(|place| Placement {
@@ -627,5 +633,28 @@ mod tests {
             3.0
         )
         .is_err());
+    }
+
+    /// The 90° countersink of a head lower than 90° is deeper than the head, so its bore
+    /// starts under the screw's origin and not over it.
+    #[test]
+    fn a_countersunk_seat_follows_the_cone_of_the_hole() {
+        for (diameter, height, above) in [
+            // ISO 10642: a 6.72 mouth over a 3.4 bore is 1.66 deep, under a 1.86 head.
+            (6.72, 1.86, 0.2),
+            // With a land the mouth grows to 9, 2.8 deep, under a 3 mm head.
+            (7.0, 3.0, 0.2),
+            // A 7 mm mouth is 1.8 deep, whatever the head.
+            (7.0, 1.5, -0.3),
+        ] {
+            let p = crate::screw::parse(&json!({"head": "Countersunk", "drive": "None",
+                "head_diameter": diameter, "head_height": height, "create": "Hole only"}))
+            .unwrap();
+            let found = above_origin(&p.hole.unwrap(), 3.0).unwrap();
+            assert!(
+                (found - above).abs() < 1e-9,
+                "{diameter} x {height}: {found}"
+            );
+        }
     }
 }

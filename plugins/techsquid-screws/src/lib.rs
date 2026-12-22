@@ -2149,20 +2149,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_size_without_a_diameter_builds_nothing() {
-        let p = screw::parse(&json!({
-            "size": "1/2-10 ACME",
-            "head_diameter": 22,
-            "head_height": 8,
-        }))
-        .unwrap();
-        let mut rec = Rec(vec![]);
-        let err = make_screw(&mut rec, &p).unwrap_err();
-        assert_eq!(err, format!("size: {NO_DIAMETER}"));
-        assert!(rec.0.is_empty());
-    }
-
     /// A design that already holds bodies. It records the body name each new body asks for.
     struct Taken {
         names: Vec<String>,

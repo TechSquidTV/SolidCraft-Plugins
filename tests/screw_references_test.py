@@ -207,6 +207,29 @@ def test_thin_countersunk_seat():
               and all(same(joints[0][side]['frame']['origin'], [0, 0, 0.09]) for side in ['a', 'b']))
 
 
+def test_low_countersunk_seat():
+    """A head lower than 90 degrees seats where the 90 degree hole's cone ends, under the screw origin."""
+    with Headless() as host:
+        host.command('solid.box', length=30, width=30, height=20, corner=[-15, -15, 0], body_name='Plate')
+        sketch = host.command('sketch.create', plane={'face': [0, 0, 20]}, name='Mount')['sketch']
+        host.command('sketch.point', point=[0, 0], id='p')
+        host.command('sketch.finish')
+        approval = host.command('plugin.inspect', path=package('techsquid-screws'))['approval']
+        result = host.command('plugin.run', path=package('techsquid-screws'), approval=approval,
+                              entry='make-screw', allow_error=True, params={
+                                  'size': 'M3', 'length': 8, 'create': 'Screw and hole', 'drive': 'None',
+                                  'head': 'Countersunk', 'head_diameter': 7, 'head_height': 1.5,
+                                  'thread_modeled': False, 'placement': picks(sketch, 'p')})
+        check('low countersunk seat builds', 'error' not in result, str(result))
+        if 'error' in result:
+            return
+        joints = host.command('joint.inspect')['joints']
+        # A 7 mm mouth over a 3.4 mm bore is 1.8 mm deep.
+        check('low countersunk seat binds the end of the cone', len(joints) == 1
+              and not joints[0]['errors'] and not joints[0]['conflicts']
+              and all(same(joints[0][side]['frame']['origin'], [0, 0, 18.2]) for side in ['a', 'b']))
+
+
 def test_copied_tapped_seat_is_refused():
     """Do not turn the existing unsupported case into a joint on the wrong copy."""
     with Headless() as host:
@@ -361,6 +384,7 @@ if __name__ == "__main__":
     test_gantry_bore_seats()
     test_bore_on_moved_plate()
     test_thin_countersunk_seat()
+    test_low_countersunk_seat()
     test_copied_tapped_seat_is_refused()
     for kind in ("clearance", "counterbore", "countersink", "tapped"):
         test(kind)

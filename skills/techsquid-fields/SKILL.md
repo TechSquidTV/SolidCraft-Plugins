@@ -1,6 +1,6 @@
 ---
 name: techsquid-fields
-description: Use this skill when changing what a TechSquid plugin's dialog asks for or how it answers - adding, renaming or removing a field or entry, editing plugin.json, writing or fixing an error message, or making a plugin run a SolidCraft host command it didn't run before. Use it even when the request is phrased as a user-visible change ("let people pick the drive", "the error shows in the wrong place", "the menu says make-csk"). Not for the geometry behind a field (techsquid-parts).
+description: Use this skill when changing what a TechSquid plugin's dialog asks for or how it answers - adding, renaming or removing a field or entry, editing plugin.json, writing or fixing an error message, or making a plugin run a SolidCraft host command it didn't run before. Use it even when the request is phrased as a user-visible change ("let people pick the drive", "the error shows in the wrong place", "the menu says make-bearing"). Not for the geometry behind a field (techsquid-parts).
 ---
 
 # Fields, manifests and errors
@@ -9,7 +9,7 @@ description: Use this skill when changing what a TechSquid plugin's dialog asks 
 
 - Each `runtime.entries[]` is one dialog: `name` (`make-<thing>`), `effect`, `slots` and `input_schema`. Each field has `title` and `type`, and `description`, `default`, `enum`, `minimum`/`maximum` and `unit` where they apply. Give a field a `description` whenever its title doesn't say what to enter.
 - `runtime.commands` lists every host command the plugin runs. In screws, inserts, nuts and extrusions a unit test compares it with what the code sends (its own list plus `component::commands()`), so a new command goes in the manifest and that test. A plugin without the test only fails in the host.
-- A form with conditions sets `"x-solidcraft-field-order": "declared"`, and `catalog-tool` writes its fields in the order its plugin's `FIELD_ORDER` gives (Bearings: `bearings_manifest::field_order`). Put what every part needs first and fold rarely used fields into a section.
+- A form with conditions sets `"x-solidcraft-field-order": "declared"`, and `catalog-tool` writes its fields in the order its plugin's `FIELD_ORDER` gives. Put what every part needs first and fold rarely used fields into a section.
 - Each entry's `input_schema` names its command icon, `"x-solidcraft-icon": "icons/<entry>.svg"`, drawn by `tools/icons/draw.py`; a new entry needs a new drawing there (`skills/techsquid-icons/SKILL.md`).
 - `min_host_version` is the oldest SolidCraft that has every command and dialog annotation the manifest uses. Check the version against the plugin guide at that release's tag before using a newer one, and update [the host requirements](../../docs/parts-library.md#host-requirements).
 - An entry with a `thread_modeled` field lists `plugin.preview`: `plugin_kit::guest!` builds the live preview with the thread listed. `tests/preview_test.py` needs a case for it.
@@ -19,6 +19,10 @@ description: Use this skill when changing what a TechSquid plugin's dialog asks 
 Use the shared field names wherever they fit: `size`, `typed_size`, `create`, `placement`, `thread_modeled`. `create` goes through `plugin_kit::create`; `placement` through `place::parse_input`. `size` and `typed_size` go through `fasteners::designation`: the box shows only for the Size choice `Custom`.
 
 `placement` is the pick field for each entry. Its `x-solidcraft-selection` annotation accepts `profile`, `sketch_point` and `sketch_curve`. SolidCraft passes the picks as selection references. `place::resolve_all` maps a sketch circle or its profile to the centre point. The Screw entry also accepts `edge` and `face` for existing bores and asks the host's `parts.seats` command to resolve them. Use the references from the dialog so preview and Run use the same picks. The manifest test in `place.rs` checks the supported selection fields.
+
+## Showing the result
+
+A form that picks a part by its sizes shows which part that is in its last rows, not in its lists: Bearings' greyed **Part** and **Width** (`result`, `result_width`). `plugin_kit::dialog_hook!` fills it: an entry with `"dialog_hook": true`, in a plugin with the `dialog@0.1` capability, gets the form's values at each change and returns patches such as `{"result": {"value": "B608ZZ"}}`. Give the field a default for the untouched form, and keep its text to 14 characters: the box cuts off the rest. The hook also runs before a program's run and has a small instruction budget, so only parse in it, send no host commands and never fail. `parse` ignores the field's value.
 
 ## Parsing
 
@@ -43,9 +47,9 @@ A renamed or retired key is refused, never aliased or given a fallback. List the
 - **An entry without `slots` shows its id.** The menu said `make-bearing` until the entry got `"slots": [{"kind": "menu", "name": "Bearing"}]`.
 - **A field key in an error must be a field the dialog has.** `parts:` errors showed nowhere; they now use `placement:`.
 - **A blank dropdown is its default**, through `input::choice`. Don't treat `""` as an error.
-- **A field the run left out counts as its default in a condition.** SolidCraft drops a hidden field from a program's run without an error, so a program that sends `match_bore` and no `find_by` gets the default size. The plugin guide says a field left out matches nothing; 0.68 and `plugin_kit::form::Form` don't work that way. Give the manifest and the parser the same default, and don't put a field programs already send behind a new switch that starts off.
+- **A field the run left out counts as its default in a condition.** SolidCraft drops a hidden field from a program's run without an error, so a program that sends `custom_bore` without `"bore": "Custom"` gets a listed size. The plugin guide says a field left out matches nothing; 0.68 and `plugin_kit::form::Form` don't work that way. Give the manifest and the parser the same default, and don't put a field programs already send behind a new switch that starts off.
 - **Withhold a choice only if nothing can make it build.** Hex socket on a hex head is refused on its own and builds with a Drive size. A form with conditions needs a unit test that calls `plugin_kit::form::Form::check`, which holds both rules to `parse`.
 - **Conditions turn on the host's input checks.** Drop the schema's `required` list, or a program that leaves out a field with a default is refused. A program is also held to each `enum` and limit, as `size` in Screws is since its dialog has conditions.
 - **Line and point ids repeat between sketches.** A pick carries its sketch's feature id; compare sketches by that, not by an id within one.
-- **A new entry needs a case in `tests/cli_test.py`.** The Bearings case failed on `main` when `make-csk` was added beside `make-bearing`.
+- **A new entry needs a case in `tests/cli_test.py`.** The Bearings case failed on `main` when a second entry was added beside `make-bearing`.
 - **`catalog-tool --write` refuses a field the manifest lacks.** Add the field to `plugin.json` first.

@@ -13,7 +13,7 @@ description: Use this skill to find your way around the TechSquid SolidCraft plu
 | `plugins/techsquid-inserts` | `make-insert` | `fasteners` | CNC Kitchen and JLC3DP heat-set inserts and their holes; the insert catalogs stay in the plugin, their only user |
 | `plugins/techsquid-nuts` | `make-nut` | `fasteners` | ISO 4032 nuts, pockets and bolt holes |
 | `plugins/techsquid-extrusions` | `make-extrusion`, `make-t-nut` | `extrusions` | T-slot and V-slot rails, fixed or sketch-driven, and slot nuts |
-| `plugins/techsquid-bearings` | `make-bearing`, `make-csk` | `bearings` | Radial bearings and CSK clutches |
+| `plugins/techsquid-bearings` | `make-bearing` | `bearings` | Radial bearings and CSK clutches |
 | `plugins/techsquid-v-wheels` | `make-v-wheel` | `wheels` (uses `bearings`) | OpenBuilds V-wheels, bare or assembled |
 
 Every plugin also depends on `plugin-kit` and `parts`. Inside a plugin, `src/lib.rs` holds `parse`, `make`, the `plugin_kit::guest!` block and the unit tests. `src/provider.rs` holds the catalog `REVISION`, plus `representation` and `part_number` when the plugin owns them (V-wheels takes both from the `wheels` crate); catalog discovery lives in its test module. Other files hold the part's own build.

@@ -1,6 +1,6 @@
 # Bearings
 
-Place radial bearings by size, closure or mounting dimensions, or create a CSK one-way clutch with editable keyways in [SolidCraft](https://github.com/tangency-labs/solidcraft). The [supported-parts table](#supported-bearings-and-csk-presets) gives the supplier number and exterior measurement basis for each choice.
+Place a ball bearing or a CSK one-way clutch by its bore, outside diameter and closure in [SolidCraft](https://github.com/tangency-labs/solidcraft). The [supported-parts table](#supported-bearings-and-csk-presets) gives the supplier number and exterior measurement basis for each choice.
 
 ![Sourced radial bearings and CSK clutches shown at the same scale](../../examples/bearings-and-clutches/bearings-and-clutches.png)
 
@@ -23,12 +23,18 @@ Download `techsquid-bearings-0.4.0.zip` from the repository's releases. In Solid
 
 ## Use
 
-Open **Plugins → Bearings** and choose a command.
+Open **Plugins → Bearings → Bearing** and choose what you need:
 
-- **Bearing** inserts a radial bearing. It starts at 608 Shielded. Set **Find by** to **Dimensions** to find one from the nominal measurements you know.
-- **CSK clutch** starts at CSK12P. Choose a preset to insert it as listed, or edit its dimensions, closure and keyways. Set **Start from** to **Dimensions** to find a preset, or to **From scratch** for an unlisted clutch. For CSK15PP, enter a 15 mm bore and 11 mm width, then set **Outer keyway** to **Present**.
+1. **Type**: a ball bearing or a one-way clutch.
+2. **Bore** and **Outside diameter**. The lists offer only sizes that exist together.
+3. **Keyways**, for a clutch: none, inner, or inner and outer. Each slot starts at the listed size; open **Inner keyway** or **Outer keyway** to change it.
+4. **Closure**: shielded or sealed. The 6 mm ball bearing also comes open.
 
-Pick sketch points or circles in **Placement**, or leave it empty to insert at the origin. See the [reference](REFERENCE.md) for command IDs, fields and limits.
+The greyed rows at the bottom show the **Part** you will get and its **Width**. A sealed clutch can be wider than the shielded one.
+
+![The Bearing dialog for a shielded and a sealed ball bearing, a sealed clutch, a custom clutch, and sizes that make no part](../../docs/images/bearing-dialog.png)
+
+For a clutch that isn't listed, set **Bore** to **Custom…** and enter its bore, outside diameter and width.
 
 CSK parts have no assigned manufacturer, supplier or BOM part number. Drawing
 references remain separate from geometry. Custom and unsourced parts still count
@@ -36,7 +42,7 @@ in the BOM. Purchasing assignment is
 [future work for a shared component workflow](../../docs/parts-library.md#future-component-purchasing-workflow)
 after creation.
 
-In either dialog, pick sketch points or circles for **Placement** in the view; a
+Pick sketch points or circles for **Placement** in the view; a
 circle, or a click inside one, means its centre. Points or circles already selected when the dialog opens
 fill the field. With nothing picked, the part sits at the origin. Its centre plane
 sits on the point and its axle follows the sketch normal.
@@ -55,7 +61,7 @@ The [CSK walkthrough](../../examples/bearings-and-clutches/#csk-references-and-o
 
 ## Supported bearings and CSK presets
 
-CSK presets are reference geometry, with no purchasing identity. Envelope dimensions, closure style and keyways can be customized. Custom mode has no catalog baseline; its exterior proportions are estimated. The Exterior column describes ring boundaries and edge chamfers, not internal construction.
+CSK presets are reference geometry, with no purchasing identity. A listed clutch's keyways can be changed; a custom clutch takes any size, closure and keyways. It has no catalog baseline, so its exterior proportions are estimated. The Exterior column describes ring boundaries and edge chamfers, not internal construction.
 
 <!-- catalog-table:start -->
 

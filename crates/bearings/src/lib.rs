@@ -14,7 +14,7 @@ mod profile;
 mod selection;
 
 pub use build::Envelope;
-pub use selection::{Closure, EnvelopeFilter, EnvelopeMatch, Size};
+pub use selection::{Closure, Size};
 
 /// Stable catalog namespace kept separate from the supplier's display name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

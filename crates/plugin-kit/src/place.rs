@@ -662,6 +662,6 @@ mod tests {
                 checked += 1;
             }
         }
-        assert!(checked >= 8);
+        assert!(checked >= 7);
     }
 }

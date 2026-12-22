@@ -39,24 +39,30 @@ for sku, bore, od, width in SIZES:
             continue
         CASES.append((sku + suffix, bore, od, sealed_width if sealed else width, keyed, outer))
 
+
+def choose(sku):
+    """The form's choices for a listed clutch: P is an inner keyway, PP both, 2RS sealed."""
+    name = sku.removeprefix('CSK').removesuffix('-2RS')
+    bore = name.rstrip('P')
+    closure = 'Shielded' if not sku.endswith('-2RS') else 'Sealed one side' if bore == '8' else 'Sealed'
+    return {'type': 'One-way clutch', 'bore': bore, 'closure': closure,
+            'keyways': {'': 'None', 'P': 'Inner', 'PP': 'Inner and outer'}[name.removeprefix(bore)]}
+
+
+CUSTOM = {'type': 'One-way clutch', 'bore': 'Custom'}
+
 with Headless() as host:
     path = package('techsquid-bearings')
     info = host.command('plugin.inspect', path=path)
     approval = info['approval']
     entries = {entry['name']: entry['input_schema'] for entry in info['manifest']['runtime']['entries']}
-    fields = entries['make-csk']['properties']
-    titles = {opt['const']:opt['title'] for opt in fields['size']['oneOf']}
-    check('one CSK clutch dialog lists all presets, a search and From scratch',
-          set(entries) == {'make-bearing', 'make-csk'} and set(titles) == {case[0] for case in CASES}
-          and fields['start_from']['enum'] == ['Listed clutch', 'Dimensions', 'From scratch'])
-    for field in ('closure', 'inner_keyway', 'outer_keyway'):
-        definition = fields[field]
-        check(f'{field} labels the inherited default',
-              definition['default'] == 'Preset'
-              and {'const':'Preset', 'title':'Use starting preset'} in definition['oneOf'])
+    fields = entries['make-bearing']['properties']
+    offered = [option['const'] for option in fields['bore']['oneOf']]
+    check('one form offers every clutch bore and Custom', set(entries) == {'make-bearing'}
+          and {str(size[1]) for size in SIZES} | {'Custom'} <= set(offered))
     for sku, bore, od, width, keyed, outer in CASES:
         result = host.command('plugin.run', path=path, approval=approval,
-                              entry='make-csk', params={'size': sku})
+                              entry='make-bearing', params=choose(sku))
         result = result.get('result', result)
         name = f'CSK clutch {sku} Outer ring'
         inner_name = f'CSK clutch {sku} Inner ring'
@@ -119,11 +125,6 @@ with Headless() as host:
         check(sku + ': measured/estimated evidence is explicit',
               spec['exterior']['basis'] == ('measured' if sku in source_dimensions else 'estimated')
               and all(len(source['sha256']) == 64 for source in spec['exterior']['sources']))
-        closure = 'Dust covers'
-        if sku.endswith('-2RS'):
-            closure = 'Single lip seal' if bore == 8 else 'Lip seals'
-        check(sku + ': option title gives the inherited closure and nominal envelope',
-              titles[sku] == f'{sku} — {closure} · {bore} × {od} × {width} mm')
         if sku in source_dimensions:
             ri,ro,ic,ia,oc,oa = source_dimensions[sku]
             check(sku + ': measured ring shoulders',
@@ -138,17 +139,18 @@ with Headless() as host:
     check('CSK: 55 distinct unassigned specifications', len(rows) == len(CASES) and
           all(not row.get('part_number') and row['count'] == 1 for row in rows))
 
-    for invalid in ['CSK50', 'invalid', 'CSK10-2RS']:
-        rejected = host.command('plugin.run', path=path, approval=approval,
-                                entry='make-csk', params={'size': invalid}, allow_error=True)
-        check(invalid + ': unsourced combination rejected', 'error' in rejected)
+    for label, invalid in [('CSK50', {'bore': '50'}), ('CSK10-2RS', {'bore': '10', 'closure': 'Sealed'}),
+                           ('CSK12PP-2RS', {'bore': '12', 'keyways': 'Inner and outer', 'closure': 'Sealed'})]:
+        rejected = host.command('plugin.run', path=path, approval=approval, entry='make-bearing',
+                                params={'type': 'One-way clutch', **invalid}, allow_error=True)
+        check(label + ': unsourced combination rejected', 'error' in rejected)
 
 with Headless() as host:
     path = package('techsquid-bearings')
     approval = host.command('plugin.inspect', path=path)['approval']
     def insert(**params):
         result = host.command('plugin.run', path=path, approval=approval,
-                              entry='make-csk', params={'size': 'CSK12P', **params})
+                              entry='make-bearing', params={**choose('CSK12P'), **params})
         return result.get('result', result)
     def definition(result):
         return next(c for c in host.command('component.list')['components']
@@ -190,57 +192,55 @@ with Headless() as host:
           reopened['component']['reused'] and definition(reopened)['id'] == component['id']
           and host.command('component.metadata', component=component['id'])['metadata'] == record)
     before = host.command('document.inspect', measure=False)
-    for params in [{'inner_keyway_width': 12}, {'inner_keyway_depth': 20}, {'outer_keyway': 'Enabled', 'outer_keyway_depth': 1},
-                   {'custom_bore':32}, {'custom_width':0}, {'closure':'invalid'},
-                   {'size':'CSK12PP','inner_keyway_depth':7,'outer_keyway_depth':2.5}, {'outer_keyway':'Enabled'}, {'size':'From scratch'},
+    both = {'keyways':'Inner and outer'}
+    for params in [{'inner_keyway_width':12}, {'inner_keyway_depth':20}, {**both, 'outer_keyway_depth':20},
+                   {**both, 'inner_keyway_depth':7, 'outer_keyway_depth':2.5},
+                   {'bore':'Custom', 'custom_bore':32}, {'bore':'Custom', 'custom_width':0},
+                   {'closure':'invalid'}, {'keyways':'Enabled'}, {'inner_keyway':'None'}, {'size':'CSK12P'},
                    {'part_number': 'CL-12'}, {'purchase_supplier': 'Seller'}]:
-        result = host.command('plugin.run', path=path, approval=approval, entry='make-csk',
-                              params={'size': 'CSK12P', **params}, allow_error=True)
+        result = host.command('plugin.run', path=path, approval=approval, entry='make-bearing',
+                              params={**choose('CSK12P'), **params}, allow_error=True)
         check('custom: invalid keyway fails without edits', 'error' in result
               and host.command('document.inspect', measure=False) == before)
 
 with Headless() as host:
     path = package('techsquid-bearings')
     approval = host.command('plugin.inspect', path=path)['approval']
-    # All envelope dimensions changed, inner removed, outer added; then a
-    # reference-free counterpart. Independently check cylindrical radii and slot vertices.
-    for size, start in (('CSK8P', {'size':'CSK8P'}), ('From scratch', {'start_from':'From scratch'})):
-        params = {**start, 'custom_bore':9, 'custom_diameter':25, 'custom_width':12,
-                  'inner_keyway':'None', 'outer_keyway':'Enabled',
-                  'outer_keyway_width':2, 'outer_keyway_depth':0.7}
-        result = host.command('plugin.run', path=path, approval=approval, entry='make-csk', params=params)
-        result = result.get('result', result)
-        component = next(c for c in host.command('component.list')['components']
-                         if c['name'] == result['component']['component'])
-        body = next(b for b in component['bodies'] if b.endswith('Outer ring'))
-        inner = next(b for b in component['bodies'] if b.endswith('Inner ring'))
-        faces = host.command('model.faces', body=body)['faces'] + host.command('model.faces',body=inner)['faces']
-        radii = sorted({f['cylinder']['radius'] for f in faces if 'cylinder' in f})
-        check(size + ': custom bore and OD', len(radii) == 4 and all(math.isclose(a,b,abs_tol=1e-6) for a,b in zip((radii[0],radii[-1]),[4.5,12.5])), str(radii))
-        edges = host.command('model.edges', body=body)['edges']
-        vertices = [p for e in edges for p in (e['start'],e['end']) if p is not None]
-        check(size + ': added outer slot follows custom envelope', all(
-            any(all(math.isclose(a,b,abs_tol=1e-6) for a,b in zip(p,target)) for p in vertices)
-            for target in [(-1,-11.8,-6),(1,-11.8,-6),(-1,-11.8,6),(1,-11.8,6)]))
-        record = host.command('component.metadata', component=component['id'])['metadata']
-        spec = record['org.techsquid.specification']
-        check(size + ': removed inner keyway is recorded', spec['geometry']['inner_keyway'] is None)
-        check(size + ': reference remains truthful',
-              spec['reference'] is None if size == 'From scratch' else
-              spec['reference']['baseline']['bore'] == 8 and spec['reference']['customized'])
-        saved = str(Path(TMP) / ('csk-' + size + '.sc'))
-        host.command('file.save_as', path=saved)
-        host.command('doc.open', path=saved)
-        again = host.command('plugin.run', path=path, approval=approval, entry='make-csk', params=params)
-        again = again.get('result',again)
-        check(size + ': full customization survives reopen and reuses', again['component']['reused']
-              and host.command('component.metadata', component=component['id'])['metadata'] == record)
+    # Typed sizes with an outer keyway alone. Independently check cylindrical radii and slot vertices.
+    params = {**CUSTOM, 'custom_bore':9, 'custom_diameter':25, 'custom_width':12,
+              'keyways':'Outer', 'outer_keyway_width':2, 'outer_keyway_depth':0.7}
+    result = host.command('plugin.run', path=path, approval=approval, entry='make-bearing', params=params)
+    result = result.get('result', result)
+    component = next(c for c in host.command('component.list')['components']
+                     if c['name'] == result['component']['component'])
+    body = next(b for b in component['bodies'] if b.endswith('Outer ring'))
+    inner = next(b for b in component['bodies'] if b.endswith('Inner ring'))
+    faces = host.command('model.faces', body=body)['faces'] + host.command('model.faces',body=inner)['faces']
+    radii = sorted({f['cylinder']['radius'] for f in faces if 'cylinder' in f})
+    check('typed sizes: bore and OD', len(radii) == 4 and all(math.isclose(a,b,abs_tol=1e-6) for a,b in zip((radii[0],radii[-1]),[4.5,12.5])), str(radii))
+    edges = host.command('model.edges', body=body)['edges']
+    vertices = [p for e in edges for p in (e['start'],e['end']) if p is not None]
+    check('typed sizes: outer slot follows the envelope', all(
+        any(all(math.isclose(a,b,abs_tol=1e-6) for a,b in zip(p,target)) for p in vertices)
+        for target in [(-1,-11.8,-6),(1,-11.8,-6),(-1,-11.8,6),(1,-11.8,6)]))
+    record = host.command('component.metadata', component=component['id'])['metadata']
+    spec = record['org.techsquid.specification']
+    check('typed sizes: no inner keyway and no reference', spec['geometry']['inner_keyway'] is None
+          and spec['geometry']['designation'] is None and spec['reference'] is None)
+    saved = str(Path(TMP) / 'csk-custom-sizes.sc')
+    host.command('file.save_as', path=saved)
+    host.command('doc.open', path=saved)
+    again = host.command('plugin.run', path=path, approval=approval, entry='make-bearing', params=params)
+    again = again.get('result',again)
+    check('typed sizes: the clutch survives reopen and reuses', again['component']['reused']
+          and host.command('component.metadata', component=component['id'])['metadata'] == record)
 
 with Headless() as host:
     path = package('techsquid-bearings')
     approval = host.command('plugin.inspect',path=path)['approval']
-    params = {'size':'CSK20P','inner_keyway_depth':7,'custom_width':0.5,'closure':'Lip seals'}
-    result = host.command('plugin.run',path=path,approval=approval,entry='make-csk',params=params)
+    params = {**CUSTOM, 'custom_bore':20, 'custom_diameter':47, 'custom_width':0.5, 'closure':'Sealed',
+              'keyways':'Inner', 'inner_keyway_width':6, 'inner_keyway_depth':7}
+    result = host.command('plugin.run',path=path,approval=approval,entry='make-bearing',params=params)
     result = result.get('result',result)
     component = next(c for c in host.command('component.list')['components'] if c['name'] == result['component']['component'])
     spec = host.command('component.metadata',component=component['id'])['metadata']['org.techsquid.specification']
@@ -250,15 +250,15 @@ with Headless() as host:
     check('thin custom: adapted exterior records estimation and limited chamfer',
           spec['exterior']['basis']=='estimated' and spec['exterior']['adapted_for_keyways']
           and spec['exterior']['section']['inner_chamfer']['axial']==0.125)
-    check('thin custom: closure override builds two seals without changing width',
+    check('thin custom: two seals at the typed width',
           sum('Seal ' in b['name'] for b in bodies)==2 and spec['geometry']['width']==0.5
           and spec['geometry']['closure']=='lip_seals')
-    again = host.command('plugin.run',path=path,approval=approval,entry='make-csk',params=params)
+    again = host.command('plugin.run',path=path,approval=approval,entry='make-bearing',params=params)
     again = again.get('result',again)
     check('thin custom: detailed geometry reuses unchanged',again['component']['reused'])
 
-    rotated = host.command('plugin.run',path=path,approval=approval,entry='make-csk',
-                           params={'size':'CSK15PP','inner_keyway_angle':90,'outer_keyway_angle':270})
+    rotated = host.command('plugin.run',path=path,approval=approval,entry='make-bearing',
+                           params={**choose('CSK15PP'),'inner_keyway_angle':90,'outer_keyway_angle':270})
     rotated = rotated.get('result',rotated)
     component = next(c for c in host.command('component.list')['components'] if c['name']==rotated['component']['component'])
     for label,x,half in [('Inner ring',-8.7,2.5),('Outer ring',16.9,1)]:
@@ -269,93 +269,21 @@ with Headless() as host:
             all(math.isclose(a,b,abs_tol=1e-6) for a,b in zip(p,target)) for p in vertices)
             for target in [(x,y,z) for y in (-half,half) for z in (-5.5,5.5)]))
 
-def check_dimension_search(host, run):
-    search = {'start_from':'Dimensions'}
-    before = host.command('document.inspect', measure=False)
-    for filters, reasons in [
-        ({}, ['enter at least one']),
-        ({'match_bore':15, 'match_width':11}, ['CSK15 (', 'CSK15P (', 'CSK15PP (']),
-        ({'match_bore':10, 'narrow_by_closure':'Lip seals'}, ['no CSK preset']),
-    ]:
-        error = run({**search, **filters}, allow_error=True).get('error','')
-        check(f'CSK search {filters} explains refusal before editing',
-              all(reason in error for reason in reasons) and host.command('document.inspect', measure=False) == before, error)
-    for params in [
-        {**search, 'match_bore':0},
-        {**search, 'match_bore':'15'},
-        {**search, 'match_bore':15, 'match_outer_keyway':'Enabled'},
-        {'size':'CSK15P', 'preset':'CSK15P'},
-        {'size':'By dimensions'},
-        {'size':'Custom'},
-        {'size':'From scratch'},
-        {'start_from':'From scratch'},
-    ]:
-        error = run(params, allow_error=True).get('error','')
-        check(f'CSK clutch rejects {params} without editing',
-              bool(error) and host.command('document.inspect', measure=False) == before, error)
-
-    for designation, filters, basis in [
-        ('CSK15PP', {'match_bore':15, 'match_width':11, 'narrow_by_outer_keyway':'Enabled'}, 'measured'),
-        ('CSK20P', {'match_diameter':47, 'narrow_by_closure':'Dust covers', 'narrow_by_inner_keyway':'Enabled', 'narrow_by_outer_keyway':'None'}, 'estimated'),
-    ]:
-        matched = run({**search, **filters})['component']
-        name = 'CSK clutch '+designation
-        check(designation+' is built by dimensions', matched['component'] == name)
-        meta = host.command('component.metadata', component=name)['metadata']['org.techsquid.specification']
-        exterior = meta['exterior']
-        check(name+' records its baseline and exterior evidence',
-              meta['geometry']['designation'] == designation and not meta['reference']['customized']
-              and exterior['basis'] == basis and exterior['method'] and exterior['sources']
-              and all(s['file'] and len(s['sha256']) == 64 for s in exterior['sources']))
-        saved = str(Path(TMP)/'matched-csk.json')
-        host.command('file.save_as', path=saved)
-        host.command('doc.open', path=saved)
-        direct = run({'size':designation})['component']
-        check(name+' reuses by designation after reopening',
-              direct['reused'] and direct['component'] == name
-              and host.command('component.metadata', component=name)['metadata']['org.techsquid.specification'] == meta)
-
-    changed = run({'size':'CSK15PP', 'custom_width':12})['component']
-    spec = host.command('component.metadata', component=changed['component'])['metadata']['org.techsquid.specification']
-    check('CSK clutch records the original baseline and estimates the edited exterior',
-          spec['reference']['baseline']['width'] == 11 and spec['geometry']['width'] == 12
-          and spec['geometry']['designation'] == 'CSK15PP' and spec['reference']['customized']
-          and spec['exterior']['basis'] == 'estimated')
-
-    filters = {'match_bore':15, 'match_width':11, 'narrow_by_inner_keyway':'None'}
-    found = run({**search, **filters})['component']
-    check('an absent inner keyway matches CSK15', found['component'] == 'CSK clutch CSK15')
-
-
 with Headless() as host:
     path = package('techsquid-bearings')
     approval = host.command('plugin.inspect', path=path)['approval']
-
-    def run_plugin(params, allow_error=False, entry='make-csk'):
-        reply = host.command('plugin.run', path=path, approval=approval, entry=entry,
-                             params=params, allow_error=allow_error)
-        return reply.get('result', reply)
-
-    for former in ('make-custom-csk', 'make-csk-by-dimensions'):
-        retired = run_plugin({}, allow_error=True, entry=former).get('error', '')
+    for former in ('make-csk', 'make-custom-csk', 'make-csk-by-dimensions', 'make-bearing-by-dimensions'):
+        retired = host.command('plugin.run', path=path, approval=approval, entry=former, params={},
+                               allow_error=True).get('error', '')
         check(f'the former {former} entry is rejected', 'unknown entry' in retired, retired)
-    check_dimension_search(host, run_plugin)
     has_plugin_tools = any(c['id'] == 'plugin.tools' for c in host.tool('list_commands', {'filter':'plugin.tools'}))
 
 # Hosts that publish installed plugins as tools also validate the generated input schema.
 if has_plugin_tools:
     with Headless(plugins_dir=Path(ROOT)/'dist') as host:
-        def run_tool(params, allow_error=False):
-            try:
-                reply = host.tool('techsquid-bearings.make-csk', params, allow_error=allow_error)
-            except RuntimeError as error:
-                # Schema failures can arrive as JSON-RPC Invalid params before the guest runs.
-                if allow_error and str(error).startswith("{'code': -32602,"):
-                    return {'error': str(error)}
-                raise
-            return reply.get('result', reply)
-
-        print('Checking CSK search through the generated tool')
-        check_dimension_search(host, run_tool)
+        reply = host.tool('techsquid-bearings.make-bearing', choose('CSK15PP'))
+        reply = reply.get('result', reply)
+        check('the generated tool builds a clutch from its choices',
+              reply['component']['component'] == 'CSK clutch CSK15PP')
 
 finish()

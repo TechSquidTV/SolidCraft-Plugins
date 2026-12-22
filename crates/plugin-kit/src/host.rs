@@ -363,6 +363,38 @@ macro_rules! guest {
     };
 }
 
+/// The dialog hook of a plugin, beside its [`guest!`]: what each entry changes in its fields
+/// while the dialog is open. `patches` is `fn(&Value) -> Value`, from the dialog's values to
+/// `{"<field key>": {"value": …}}`.
+///
+/// The manifest needs the capability `dialog@0.1`, and `"dialog_hook": true` on each entry
+/// listed here. SolidCraft also calls the hook before a program's run.
+#[macro_export]
+macro_rules! dialog_hook {
+    ($($entry:literal => $patches:path),+ $(,)?) => {
+        #[cfg(target_arch = "wasm32")]
+        mod dialog_hook {
+            wit_bindgen::generate!({ path: "../../wit", world: "dialog-hook" });
+            use craft::plugin::types::PluginError;
+
+            struct Hook;
+            impl exports::craft::plugin::dialog_provider::Guest for Hook {
+                fn update_fields(entry: String, values: String) -> Result<String, PluginError> {
+                    let values = serde_json::from_str(&values)
+                        .map_err(|err| PluginError::Trap(err.to_string()))?;
+                    let patches: serde_json::Value = match entry.as_str() {
+                        $($entry => $patches(&values),)+
+                        _ => serde_json::json!({}),
+                    };
+                    Ok(patches.to_string())
+                }
+            }
+
+            export!(Hook);
+        }
+    };
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

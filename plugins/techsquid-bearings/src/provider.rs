@@ -1,6 +1,6 @@
 //! Discovery delegates dimensions and identity to the shared bearing factory.
 
-pub const REVISION: &str = "11";
+pub const REVISION: &str = "12";
 
 #[cfg(test)]
 mod tests {
@@ -97,7 +97,12 @@ mod tests {
             let insertion = Insertion::resolved(
                 crate::PLUGIN,
                 "make-bearing",
-                json!({"size":bearing.size().label(),"closure":bearing.closure().label()}),
+                json!({
+                    "type": crate::BALL,
+                    "bore": bearing.dimensions().bore.to_string(),
+                    "diameter": bearing.dimensions().diameter.to_string(),
+                    "closure": bearing.closure().label()
+                }),
                 REVISION,
                 &representation,
             )?;
@@ -113,7 +118,10 @@ mod tests {
     fn every_product_round_trips_without_freeform_dimensions() {
         for b in bearings::ALL {
             let resolved = Bearings.resolve(b.catalog_part(), &json!({})).unwrap();
-            assert_eq!(crate::parse(&resolved.insertion.params).unwrap().bearing, b);
+            assert_eq!(
+                crate::parse(&resolved.insertion.params).unwrap().part,
+                crate::Part::Bearing(b)
+            );
             assert_eq!(
                 resolved
                     .description
@@ -126,11 +134,9 @@ mod tests {
                 .resolve(b.catalog_part(), &json!({"width":4.2}))
                 .is_err());
             let mut modified = resolved.insertion.params;
-            modified["size"] = json!(if b.size() == bearings::Size::S625 {
-                "105"
-            } else {
-                "625"
-            });
+            let other = if b.dimensions().bore == 5.0 { "8" } else { "5" };
+            modified["bore"] = json!(other);
+            modified["diameter"] = json!(null);
             assert!(crate::parse(&modified).is_err());
         }
     }

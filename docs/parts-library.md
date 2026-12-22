@@ -12,7 +12,8 @@ SolidCraft first, or keep the packages you have until you do.
 
 These host features set the limit:
 
-- The dialogs show only the fields in use.
+- The dialogs show only the fields in use, and Bearings names the chosen part in its
+  last rows (`dialog@0.1`).
 - A plugin that cuts threads asks the host whether a run is the dialog's live preview
   (`plugin.preview`), which is new in 0.51.
 - Screws writes the screw's sizes under its fields, which SolidCraft draws from 0.52.

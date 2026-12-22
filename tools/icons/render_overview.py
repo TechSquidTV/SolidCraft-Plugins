@@ -26,8 +26,7 @@ CARDS = {
     "techsquid-nuts/make-nut": ("Hex nuts", "Plain & nylon-insert"),
     "techsquid-inserts/make-insert": ("Heat-set inserts", "Brass inserts & mounting holes"),
     "techsquid-extrusions/make-extrusion": ("Extrusions", "T-slot & V-slot profiles"),
-    "techsquid-bearings/make-bearing": ("Bearings", "Radial bearings"),
-    "techsquid-bearings/make-csk": ("CSK clutches", "Presets and custom clutches"),
+    "techsquid-bearings/make-bearing": ("Bearings", "Ball bearings & one-way clutches"),
     "techsquid-extrusions/make-t-nut": ("Slot nuts", "Pre- & post-assembly"),
     "techsquid-v-wheels/make-v-wheel": ("V-wheels", "Bare wheels & core assemblies"),
 }

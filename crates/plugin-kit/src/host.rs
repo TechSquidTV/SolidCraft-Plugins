@@ -363,14 +363,15 @@ macro_rules! guest {
     };
 }
 
-/// The dialog hook of a plugin, beside its [`guest!`]: what each entry says under its
-/// fields while the dialog is open. `hints` is `fn(&Value) -> Vec<(field key, text)>`.
+/// The dialog hook of a plugin, beside its [`guest!`]: what each entry changes in its fields
+/// while the dialog is open. `patches` is `fn(&Value) -> Value`, from the dialog's values to
+/// `{"<field key>": {"value": …}}`, or `"hint"` for a line under the field.
 ///
 /// The manifest needs the capability `dialog@0.1`, and `"dialog_hook": true` on each entry
-/// listed here. SolidCraft also calls the hook before a program's run, where hints do nothing.
+/// listed here. SolidCraft also calls the hook before a program's run.
 #[macro_export]
 macro_rules! dialog_hook {
-    ($($entry:literal => $hints:path),+ $(,)?) => {
+    ($($entry:literal => $patches:path),+ $(,)?) => {
         #[cfg(target_arch = "wasm32")]
         mod dialog_hook {
             wit_bindgen::generate!({ path: "../../wit", world: "dialog-hook" });
@@ -381,11 +382,11 @@ macro_rules! dialog_hook {
                 fn update_fields(entry: String, values: String) -> Result<String, PluginError> {
                     let values = serde_json::from_str(&values)
                         .map_err(|err| PluginError::Trap(err.to_string()))?;
-                    let hints = match entry.as_str() {
-                        $($entry => $hints(&values),)+
-                        _ => vec![],
+                    let patches: serde_json::Value = match entry.as_str() {
+                        $($entry => $patches(&values),)+
+                        _ => serde_json::json!({}),
                     };
-                    Ok($crate::host::hint_patches(hints).to_string())
+                    Ok(patches.to_string())
                 }
             }
 
@@ -394,25 +395,9 @@ macro_rules! dialog_hook {
     };
 }
 
-/// The hook's reply: a hint for each field.
-pub fn hint_patches(hints: Vec<(String, String)>) -> Value {
-    let patch = |(field, hint)| (field, serde_json::json!({ "hint": hint }));
-    Value::Object(hints.into_iter().map(patch).collect())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_hint_is_a_patch_of_its_field() {
-        let hints = vec![("drive".to_string(), "2.5 mm key".to_string())];
-        assert_eq!(
-            hint_patches(hints),
-            json!({"drive": {"hint": "2.5 mm key"}})
-        );
-        assert_eq!(hint_patches(vec![]), json!({}));
-    }
     use serde_json::json;
 
     #[test]

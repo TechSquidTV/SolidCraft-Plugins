@@ -46,7 +46,7 @@ The six plugins and the crate each one uses:
 | [Heat-set inserts](plugins/techsquid-inserts/README.md) | `make-insert` | `fasteners` |
 | [Hexagon nuts](plugins/techsquid-nuts/README.md) | `make-nut` | `fasteners` |
 | [Extrusions](plugins/techsquid-extrusions/README.md) | `make-extrusion`, `make-t-nut` | `extrusions` |
-| [Bearings](plugins/techsquid-bearings/README.md) | `make-bearing`, `make-csk` | `bearings` |
+| [Bearings](plugins/techsquid-bearings/README.md) | `make-bearing` | `bearings` |
 | [V-wheels](plugins/techsquid-v-wheels/README.md) | `make-v-wheel` | `wheels`, which uses `bearings` |
 
 Shared behaviour belongs in a shared crate. A generic helper goes in `plugin-kit`. A new family of parts gets its own crate and doesn't depend on `fasteners` for one helper. Plugins never call each other at runtime; V-wheels reuses the bearing factory through Rust. [DEVELOPMENT.md](DEVELOPMENT.md) has the architecture notes, and [docs/parts-library.md](docs/parts-library.md) the reuse and BOM rules.

@@ -21,8 +21,8 @@ TOL = 1e-6
 
 # Entry: (plugin, parameters that build the part alone).
 ENTRIES = {
-    "make-bearing": ("techsquid-bearings", {"size": "625", "closure": "Sealed"}),
-    "make-csk": ("techsquid-bearings", {"size": "CSK12P", "inner_keyway_depth": 1.2}),
+    "make-bearing": ("techsquid-bearings", {"type": "One-way clutch", "bore": "12", "keyways": "Inner",
+                                            "inner_keyway_depth": 1.2}),
     "make-v-wheel": ("techsquid-v-wheels", {"size": "Solid V Wheel", "assembled": False}),
     "make-screw": ("techsquid-screws", {"size": "M3", "length": 12, "head": "Socket head",
                                         "drive": "Hex socket"}),

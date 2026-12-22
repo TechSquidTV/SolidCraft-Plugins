@@ -187,22 +187,6 @@ def bearing():
     return out + rings(cy, 7)
 
 
-def csk():
-    """A CSK one-way clutch: tilted blue sprags in the raceway and a keyway in the bore."""
-    cy = 24
-    out = raceway(cy)
-    sprags = []
-    for a in range(0, 360, 45):
-        inner, outer = math.radians(a + 13), math.radians(a + 32)
-        sprags.append(d("M", 32 + 14.5 * math.cos(inner), cy + 14.5 * K * math.sin(inner) + 1.6, "L", 32 + 20 * math.cos(outer), cy + 20 * K * math.sin(outer) + 1.6))
-    out.append(path(" ".join(sprags), stroke=A2, width=3.6))
-    out += rings(cy, 7.5)
-    top, bottom = cy + 7.5 * K - 2.2, cy + 10.6 * K
-    out.append(path(polygon([(29.4, top), (34.6, top), (34.6, bottom), (29.4, bottom)]), P3))
-    out.append(path(d("M", 29.4, top + 1.6, "L", 29.4, bottom, "L", 34.6, bottom, "L", 34.6, top + 1.6), stroke=INK, width=DETAIL))
-    return out
-
-
 def extrusion():
     """A length of 2020 T-slot rail, end up: the slot section on its end face and down each side.
 
@@ -284,7 +268,6 @@ ICONS = {
     "techsquid-nuts/make-nut": ("Nut", nut),
     "techsquid-inserts/make-insert": ("Heat-set insert", insert),
     "techsquid-bearings/make-bearing": ("Bearing", bearing),
-    "techsquid-bearings/make-csk": ("CSK clutch", csk),
     "techsquid-extrusions/make-extrusion": ("Extrusion", extrusion),
     "techsquid-extrusions/make-t-nut": ("Slot nut", t_nut),
     "techsquid-v-wheels/make-v-wheel": ("V-wheel", v_wheel),

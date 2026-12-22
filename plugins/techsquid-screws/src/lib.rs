@@ -2337,4 +2337,4 @@ plugin_kit::guest! {
     }],
 }
 
-plugin_kit::dialog_hook! { "make-screw" => crate::hints::hints }
+plugin_kit::dialog_hook! { "make-screw" => crate::hints::patches }

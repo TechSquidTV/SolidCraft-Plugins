@@ -1,7 +1,10 @@
-pub mod csk;
+//! One form for every bearing: its type, bore, outside diameter, keyways and closure name
+//! exactly one listed part. A clutch can also take typed sizes. The row under the form, the
+//! `result` field, says which part that is.
+pub mod clutch;
 pub mod provider;
 
-use bearings::{Bearing, Closure, Envelope, EnvelopeFilter, EnvelopeMatch, Size};
+use bearings::{csk, Bearing, Closure, Envelope};
 use plugin_kit::{
     component::{self, Library},
     input, place, FieldError, Runner,
@@ -10,115 +13,175 @@ use serde_json::{json, Value};
 
 pub const PLUGIN: &str = "techsquid-bearings";
 const MANIFEST: &str = include_str!("../plugin.json");
+const ENTRY: &str = "make-bearing";
+
+pub const BALL: &str = "Ball bearing";
+pub const CLUTCH: &str = "One-way clutch";
+pub const DEFAULT_BORE: &str = "8";
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Part {
+    Bearing(Bearing),
+    Clutch(csk::Geometry),
+}
 
 pub struct Params {
-    pub bearing: Bearing,
+    pub part: Part,
     place: place::PlaceInput,
 }
 
 pub fn parse(v: &Value) -> Result<Params, FieldError> {
-    input::workflow_fields(v, MANIFEST, "make-bearing")?;
-    let closure = closure(v)?;
-    match input::choice(v, "find_by", "Size")? {
-        "Size" => {}
-        "Dimensions" => return by_dimensions(v, closure),
-        _ => return Err(FieldError::new("find_by", "choose Size or Dimensions")),
-    }
-    unused(v, &MATCH, "set Find by to Dimensions to use this")?;
-    let size = input::choice(v, "size", "608")?;
-    let size = Size::ALL
-        .iter()
-        .find(|s| s.label() == size)
-        .ok_or_else(|| FieldError::new("size", "choose a listed bearing size"))?;
-    let bearing = bearings::ALL
-        .into_iter()
-        .find(|b| b.size() == *size && b.closure() == closure)
-        .ok_or_else(|| FieldError::new("closure", "Open is available only for size 626"))?;
-    finish(v, bearing)
-}
-
-/// The dimensions a search takes.
-const MATCH: [&str; 3] = ["match_bore", "match_diameter", "match_width"];
-
-/// Refuses `fields` where they'd be ignored. Only a program sends them there.
-fn unused(v: &Value, fields: &[&str], reason: &str) -> Result<(), FieldError> {
-    match fields.iter().find(|field| !v[**field].is_null()) {
-        Some(field) => Err(FieldError::new(*field, reason)),
-        None => Ok(()),
-    }
-}
-
-fn closure(v: &Value) -> Result<Closure, FieldError> {
-    let choice = input::choice(v, "closure", "Shielded")?;
-    Closure::ALL
-        .into_iter()
-        .find(|c| c.label() == choice)
-        .ok_or_else(|| FieldError::new("closure", "choose Shielded, Sealed or Open"))
-}
-
-fn finish(v: &Value, bearing: Bearing) -> Result<Params, FieldError> {
-    parts::catalog::validate_selection(v, provider::REVISION, &bearing.representation())
-        .map_err(|e| FieldError::new(e.field, e.reason))?;
+    input::workflow_fields(v, MANIFEST, ENTRY)?;
+    let part = part(v)?;
+    let checked = match &part {
+        Part::Bearing(b) => {
+            parts::catalog::validate_selection(v, provider::REVISION, &b.representation())
+        }
+        Part::Clutch(g) => {
+            parts::catalog::validate_selection(v, provider::REVISION, &csk::representation(g))
+        }
+    };
+    checked.map_err(|e| FieldError::new(e.field, e.reason))?;
     Ok(Params {
-        bearing,
+        part,
         place: place::parse_input(v)?,
     })
 }
 
-fn by_dimensions(v: &Value, closure: Closure) -> Result<Params, FieldError> {
-    let candidates = bearings::ALL.into_iter().filter(|b| b.closure() == closure);
-    let (field, selection) =
-        match_dimensions(v, candidates, |b| (b.size().label(), b.dimensions()))?;
-    let bearing = match selection {
-        EnvelopeMatch::One(bearing) => bearing,
-        EnvelopeMatch::None if closure == Closure::Open => {
-            return Err(FieldError::new(
-                "closure",
-                "Open is available only for size 626 (6 × 19 × 6 mm)",
-            ));
-        }
-        EnvelopeMatch::None => {
-            return Err(FieldError::new(
-                field,
-                "no bearing matches these nominal dimensions and closure",
-            ));
-        }
-        EnvelopeMatch::Ambiguous(reason) => return Err(FieldError::new(field, reason)),
-    };
-    finish(v, bearing)
-}
-
-fn optional_length(v: &Value, field: &str) -> Result<Option<f64>, FieldError> {
-    let value = input::optional_length(v, field)?;
-    if let Some(length) = value {
-        input::check_length(field, length)?;
+fn part(v: &Value) -> Result<Part, FieldError> {
+    match input::choice(v, "type", BALL)? {
+        BALL => ball(v).map(Part::Bearing),
+        CLUTCH => clutch::parse(v).map(Part::Clutch),
+        _ => Err(FieldError::new(
+            "type",
+            format!("choose {BALL} or {CLUTCH}"),
+        )),
     }
-    Ok(value)
 }
 
-fn match_dimensions<T: Copy>(
+fn ball(v: &Value) -> Result<Bearing, FieldError> {
+    let bore = by_bore(v, "ball bearings", &bearings::ALL, |b| b.dimensions())?;
+    let sized = by_diameter(v, &bore, |b| b.dimensions())?;
+    let closure = input::choice(v, "closure", Closure::MetalShields.label())?;
+    sized
+        .into_iter()
+        .find(|b| b.closure().label() == closure)
+        .ok_or_else(|| {
+            FieldError::new(
+                "closure",
+                "choose Shielded or Sealed. Only the 6 mm bore comes Open",
+            )
+        })
+}
+
+/// The parts of `all` with the chosen bore.
+fn by_bore<T: Clone>(
     v: &Value,
-    candidates: impl Iterator<Item = T>,
-    describe: impl Fn(T) -> (&'static str, Envelope),
-) -> Result<(&'static str, EnvelopeMatch<T>), FieldError> {
-    let filter = EnvelopeFilter {
-        bore: optional_length(v, MATCH[0])?,
-        diameter: optional_length(v, MATCH[1])?,
-        width: optional_length(v, MATCH[2])?,
-    };
-    let Some(field) = MATCH.into_iter().find(|field| !v[*field].is_null()) else {
+    name: &str,
+    all: &[T],
+    size: impl Fn(&T) -> Envelope,
+) -> Result<Vec<T>, FieldError> {
+    let chosen = input::choice(v, "bore", DEFAULT_BORE)?;
+    let found: Vec<T> = all
+        .iter()
+        .filter(|part| size(part).bore.to_string() == chosen)
+        .cloned()
+        .collect();
+    if found.is_empty() {
+        let bores = listed(all.iter().map(|part| size(part).bore));
         return Err(FieldError::new(
-            MATCH[0],
-            "enter at least one nominal dimension in mm",
+            "bore",
+            format!("{name} come with a bore of {bores} mm"),
         ));
+    }
+    Ok(found)
+}
+
+/// The parts of one bore with the chosen outside diameter, or with the smallest.
+fn by_diameter<T: Clone>(
+    v: &Value,
+    bore: &[T],
+    size: impl Fn(&T) -> Envelope,
+) -> Result<Vec<T>, FieldError> {
+    let diameter = |part: &T| size(part).diameter;
+    let smallest = bore.iter().map(diameter).fold(f64::INFINITY, f64::min);
+    let smallest = smallest.to_string();
+    let chosen = input::choice(v, "diameter", &smallest)?;
+    let found: Vec<T> = bore
+        .iter()
+        .filter(|part| diameter(part).to_string() == chosen)
+        .cloned()
+        .collect();
+    if found.is_empty() {
+        let diameters = listed(bore.iter().map(diameter));
+        return Err(FieldError::new(
+            "diameter",
+            format!("this bore comes with an outside diameter of {diameters} mm"),
+        ));
+    }
+    Ok(found)
+}
+
+fn listed(sizes: impl Iterator<Item = f64>) -> String {
+    let mut sizes: Vec<f64> = sizes.collect();
+    sizes.sort_by(f64::total_cmp);
+    sizes.dedup();
+    let sizes: Vec<_> = sizes.iter().map(f64::to_string).collect();
+    sizes.join(", ")
+}
+
+/// The part's name and size, for the run's report.
+pub fn summary(part: &Part) -> String {
+    let (name, size) = match part {
+        Part::Bearing(b) => (b.designation().to_string(), b.dimensions()),
+        Part::Clutch(g) => (
+            match g.designation {
+                Some(listed) if g.customized() => format!("{} custom", listed.designation()),
+                Some(listed) => listed.designation().to_string(),
+                None => "Custom clutch".to_string(),
+            },
+            g.dimensions(),
+        ),
     };
-    Ok((field, filter.select(candidates, describe)))
+    format!("{name}, {size} mm")
+}
+
+/// What the form shows as its result while the choices make no part.
+const NO_PART: &str = "Not possible";
+
+/// The form's last rows, the part's name and width. Their boxes show about 14 characters, so a
+/// changed clutch isn't named after the one it started from.
+pub fn result_rows(part: &Part) -> [String; 2] {
+    let (name, size) = match part {
+        Part::Bearing(b) => (b.designation(), b.dimensions()),
+        Part::Clutch(g) => (
+            g.designation
+                .filter(|_| !g.customized())
+                .map_or("Custom clutch", |listed| listed.designation()),
+            g.dimensions(),
+        ),
+    };
+    [name.to_string(), format!("{} mm", size.width)]
+}
+
+/// The dialog hook: fills in the result rows. SolidCraft drops a stale reply itself.
+pub fn result(values: &Value) -> Value {
+    let [name, width] = part(values).map_or_else(
+        |_| [NO_PART.to_string(), String::new()],
+        |p| result_rows(&p),
+    );
+    json!({"result": {"value": name}, "result_width": {"value": width}})
 }
 
 pub fn make(r: &mut impl Runner, p: &Params) -> Result<Value, String> {
-    place_part(r, &p.place, json!({"part":p.bearing}), |library| {
-        p.bearing.ensure(library, PLUGIN)
-    })
+    match &p.part {
+        Part::Bearing(b) => place_part(r, &p.place, json!({"part": b}), |library| {
+            b.ensure(library, PLUGIN)
+        }),
+        Part::Clutch(g) => place_part(r, &p.place, json!({"specification": g}), |library| {
+            csk::ensure(g, library, PLUGIN)
+        }),
+    }
 }
 
 fn place_part<R: Runner>(
@@ -133,162 +196,16 @@ fn place_part<R: Runner>(
     Ok(component::with_placements(result, &places, Some(&placed)))
 }
 
-#[cfg(target_arch = "wasm32")]
-fn describe(p: &Params) -> String {
-    format!("Bearing {}", p.bearing.designation())
-}
-
 plugin_kit::guest! {
     manifest: MANIFEST,
     entries: [{
         entry: "make-bearing", noun: "bearing",
         parse: parse, make: make,
-        describe: describe,
-    }, {
-        entry: "make-csk", noun: "CSK clutch",
-        parse: csk::parse, make: csk::make,
-        describe: csk::describe,
+        describe: |p: &crate::Params| crate::summary(&p.part),
     }],
 }
 
+plugin_kit::dialog_hook! { "make-bearing" => crate::result }
+
 #[cfg(test)]
-mod tests {
-    use super::*;
-    fn error(params: serde_json::Value) -> FieldError {
-        parse(&params).err().expect("invalid bearing selection")
-    }
-
-    #[test]
-    fn defaults_and_retired_inputs() {
-        for input in [json!({}), json!({"size":"","closure":""})] {
-            assert_eq!(parse(&input).unwrap().bearing, Bearing::MisumiB608zz);
-        }
-        for old in [
-            "625 2RS",
-            "105ZZ",
-            "B626",
-            "B6203ZZ",
-            "5 x 10 x 4.2",
-            "By dimensions",
-        ] {
-            assert_eq!(error(json!({"size":old})).field, "size");
-        }
-        assert_eq!(error(json!({"size":"625","closure":"ZZ"})).field, "closure");
-        assert_eq!(
-            error(json!({"size":"608","match_width":4})).field,
-            "match_width"
-        );
-        assert_eq!(error(json!({"find_by":"Bore"})).field, "find_by");
-        assert_eq!(
-            error(json!({"narrow_by_closure":"Sealed"})).field,
-            "narrow_by_closure"
-        );
-        assert_eq!(
-            error(json!({"size":"608","closure":"Open"})).field,
-            "closure"
-        );
-    }
-
-    #[test]
-    fn all_selections_resolve_by_size_and_by_dimensions() {
-        for b in bearings::ALL {
-            let d = b.dimensions();
-            let named =
-                parse(&json!({"size":b.size().label(),"closure":b.closure().label()})).unwrap();
-            let matched = search(json!({"closure":b.closure().label(),
-                "match_bore":d.bore,"match_diameter":d.diameter,"match_width":d.width}))
-            .unwrap();
-            assert_eq!(named.bearing, b);
-            assert_eq!(matched.bearing, named.bearing);
-        }
-    }
-
-    fn search(mut params: Value) -> Result<Params, FieldError> {
-        params["find_by"] = json!("Dimensions");
-        parse(&params)
-    }
-
-    fn search_error(params: Value) -> FieldError {
-        search(params).err().expect("invalid dimension search")
-    }
-
-    #[test]
-    fn partial_dimensions_filter_the_selected_closure_and_explain_ambiguity() {
-        assert_eq!(
-            search(json!({"match_width":7})).unwrap().bearing,
-            Bearing::MisumiB608zz
-        );
-        assert_eq!(
-            search(json!({"match_bore":6,"closure":"Open"}))
-                .unwrap()
-                .bearing,
-            Bearing::MisumiB626
-        );
-        let ambiguous = search_error(json!({"match_bore":17}));
-        assert_eq!(ambiguous.field, "match_bore");
-        for hint in [
-            "6003 (17 × 35 × 10 mm)",
-            "6203 (17 × 40 × 12 mm)",
-            "outside diameter",
-        ] {
-            assert!(ambiguous.reason.contains(hint));
-        }
-        assert_eq!(
-            search_error(json!({"match_bore":17,"closure":"Open"})).field,
-            "closure"
-        );
-        assert!(search_error(json!({"match_bore":17,"match_width":14}))
-            .reason
-            .contains("no bearing"));
-        for value in [json!(-1), json!(0), json!("17"), json!(1001)] {
-            assert_eq!(
-                search_error(json!({"match_width":value})).field,
-                "match_width"
-            );
-        }
-        assert_eq!(search_error(json!({"closure":"Open"})).field, "match_bore");
-    }
-
-    #[test]
-    fn manifest_identifies_the_plugin() {
-        let m: Value = serde_json::from_str(include_str!("../plugin.json")).unwrap();
-        assert_eq!(m["id"], PLUGIN);
-    }
-
-    #[test]
-    fn the_dialog_offers_open_only_for_the_626() {
-        let form = plugin_kit::form::Form::of(MANIFEST, "make-bearing");
-        assert!(form.schema().get("required").is_none());
-        let runs = form.runs(json!({}), &["find_by", "size", "closure"]);
-        let seen = form.check(&runs, values, |v| parse(v).map(|p| p.bearing));
-        assert_eq!(Vec::from_iter(seen.withheld), ["closure: \"Open\""]);
-        let by_size = |run: &&Value| run["find_by"] != "Dimensions" && form.allows(run);
-        for run in runs.iter().filter(by_size) {
-            assert!(parse(&form.opened(run)).is_ok(), "{run}");
-        }
-    }
-
-    fn values(key: &str) -> Vec<Value> {
-        match key {
-            "size" => vec![json!("625"), json!("6000")],
-            _ => vec![json!(7), json!(8)],
-        }
-    }
-
-    #[test]
-    fn the_dialog_shows_the_fields_of_one_way_to_find_a_bearing() {
-        let form = plugin_kit::form::Form::of(MANIFEST, "make-bearing");
-        let runs = form.runs(json!({"match_width": 7}), &["find_by", "size"]);
-        let seen = form.check(&runs, values, |v| parse(v).map(|p| p.bearing));
-        assert_eq!(
-            Vec::from_iter(seen.hidden),
-            ["match_bore", "match_diameter", "match_width", "size"]
-        );
-        let (size, search) = (form.opened(&json!({})), json!({"find_by": "Dimensions"}));
-        assert!(form.shows("size", &size) && !form.shows("match_bore", &size));
-        assert!(!form.shows("size", &search) && form.shows("match_bore", &search));
-        let err = error(json!({"match_width": 7}));
-        assert_eq!(err.field, "match_width");
-        assert!(err.reason.contains("Find by"));
-    }
-}
+mod tests;

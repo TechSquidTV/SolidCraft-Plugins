@@ -3,7 +3,13 @@ use crate::screw::{self, HoleKind, Params, ResolvedHead};
 use fasteners::{clearance, metric::number};
 use plugin_kit::host::{labelled, manifest_labels};
 use plugin_kit::FieldError;
-use serde_json::Value;
+use serde_json::{json, Value};
+
+/// The dialog hook: a hint for each field that has one.
+pub fn patches(values: &Value) -> Value {
+    let patch = |(field, hint)| (field, json!({ "hint": hint }));
+    Value::Object(hints(values).into_iter().map(patch).collect())
+}
 
 /// The hints for the dialog's `values`, by field. A screw that can't be built has one, on
 /// the field to change, or on the choice above it when that field is folded away.
@@ -118,7 +124,6 @@ fn thread(p: &Params) -> Option<String> {
 mod tests {
     use super::*;
     use crate::screw::{RECESSED, TAPPED};
-    use serde_json::json;
 
     /// The hint under `field` for these values.
     fn hint(values: Value, field: &str) -> Option<String> {
@@ -139,6 +144,13 @@ mod tests {
                 "thread_length: Fully threaded",
             ]
         );
+    }
+
+    #[test]
+    fn the_hook_replies_with_a_hint_for_each_field() {
+        let reply = patches(&json!({"create": "Hole only", "hole_type": "Clearance"}));
+        assert_eq!(reply["hole_type"], json!({"hint": "3.4 mm hole"}));
+        assert_eq!(reply.as_object().unwrap().len(), 2, "{reply}");
     }
 
     #[test]

@@ -2,7 +2,7 @@
 
 Build the hardware and frames your designs need without modeling every part from scratch. These plugins bring configurable fasteners, heat-set inserts, aluminium extrusions, bearings and V-slot wheels into [SolidCraft](https://github.com/tangency-labs/solidcraft), with matching holes and pockets where you need them.
 
-![TechSquid SolidCraft Plugins: screws, hex nuts, heat-set inserts, extrusions, bearings, CSK clutches, slot nuts and V-wheels](docs/images/plugin-icons.png)
+![TechSquid SolidCraft Plugins: screws, hex nuts, heat-set inserts, extrusions, bearings, slot nuts and V-wheels](docs/images/plugin-icons.png)
 
 [Explore the V-slot gantry](examples/v-slot-gantry/) · [Browse all examples](examples/)
 
@@ -18,7 +18,7 @@ Saved example designs open without the plugins.
 | [Heat-set inserts](plugins/techsquid-inserts/README.md) | CNC Kitchen metric and UN inserts, or the types JLCPCB's 3D printing service installs, and their mounting holes |
 | [Hexagon nuts](plugins/techsquid-nuts/README.md) | Plain ISO 4032 and nylon-insert DIN 985 nuts, with optional pockets and bolt holes |
 | [Extrusions](plugins/techsquid-extrusions/README.md) | Fixed-length or sketch-driven T-slot and V-slot rails, tapped ends, screw holes and slot nuts |
-| [Bearings](plugins/techsquid-bearings/README.md) | Radial bearings by size, closure or dimensions, plus 55 customizable CSK presets with editable keyways and recorded references |
+| [Bearings](plugins/techsquid-bearings/README.md) | Ball bearings and 55 CSK one-way clutches by bore, outside diameter and closure, or a clutch of your own size, with editable keyways |
 | [V-wheels](plugins/techsquid-v-wheels/README.md) | Five OpenBuilds wheel products, bare or assembled with two bearings and an internal shim |
 
 Pick one or more sketch points in the view, choose your dimensions, and run the plugin. Fixed-length hardware is organized into reusable components, and cuts remain with the part they modify. For sketch-driven extrusions, pick straight sketch lines to create independent rails that follow later path edits. Choose modeled threads for detail or cosmetic threads for faster rebuilds.

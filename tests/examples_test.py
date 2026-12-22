@@ -251,9 +251,13 @@ def example(path, fixture=False, update=False):
         report = reports["overlaps"]
         hits = report.get("interferences", [])
         least, most = want["volume_mm3"]
+        # Newer hosts list each pair with a surface body, such as a bearing seal, as not
+        # checked: it encloses no volume. Any other unchecked pair is a failure.
+        surface = {b["name"] for b in bodies if not b.get("closed")}
+        unchecked = [pair for pair in report["unchecked"] if not {pair["a"], pair["b"]} & surface]
         check(
             f"{name}: {want['pairs']} pairs overlap, each by {least} to {most} mm3",
-            len(hits) == want["pairs"] and not report["unchecked"] and not report["truncated"]
+            len(hits) == want["pairs"] and not unchecked and not report["truncated"]
             and all(least - 0.1 < h["volume_mm3"] < most + 0.1 for h in hits),
             f"got {len(hits)}: {sorted({round(h['volume_mm3'], 2) for h in hits})}",
         )

@@ -488,7 +488,7 @@ mod tests {
         for v in [
             json!({"slot": "T-slot", "size": "2020", "length": 300}),
             json!({"slot": "T-slot", "size": "2040", "length": 300, "end_taps": "Both",
-                "holes": "+Y 20 80 +X 10 90"}),
+                "screw_holes": true, "hole_positions": "+Y 20 80 +X 10 90"}),
             json!({"slot": "V-slot", "size": "2040", "length": 120}),
         ] {
             let p = rail::parse(&v).unwrap();
@@ -507,7 +507,7 @@ mod tests {
             .collect::<Vec<_>>()
             .join(" ");
         let many = json!({"slot": "T-slot", "size": "2080", "length": 1000,
-            "holes": format!("+X {holes}")});
+            "screw_holes": true, "hole_positions": format!("+X {holes}")});
         let p = rail::parse(&many).unwrap();
         let mut rec = Rec { calls: vec![] };
         let err = make_extrusion(&mut rec, &p).unwrap_err();
@@ -516,7 +516,7 @@ mod tests {
         assert!(rec.calls.is_empty());
         // Twelve of them fit, as they do through the host.
         let fewer = json!({"slot": "T-slot", "size": "2080", "length": 1000,
-            "holes": "+X 50 100 150 200 250 300 350 400 450 500 550 600"});
+            "screw_holes": true, "hole_positions": "+X 50 100 150 200 250 300 350 400 450 500 550 600"});
         let p = rail::parse(&fewer).unwrap();
         assert!(make_extrusion(&mut Rec { calls: vec![] }, &p).is_ok());
     }
@@ -598,7 +598,7 @@ mod tests {
         for v in [
             json!({"slot": "T-slot", "size": "4040", "length": 100}),
             json!({"slot": "V-slot", "size": "2040", "length": 100}),
-            json!({"size": "2020", "length": 100, "end_taps": "Both", "holes": "50"}),
+            json!({"size": "2020", "length": 100, "end_taps": "Both", "screw_holes": true, "hole_positions": "50"}),
         ] {
             let (_, calls) = commands(v);
             for (command, _) in &calls {
@@ -731,7 +731,7 @@ mod tests {
     fn a_machined_rail_says_so_in_its_name_and_its_description() {
         let p = rail::parse(&json!({
             "size": "2020", "length": 300, "end_taps": "Both",
-            "holes": "10, 290", "hole_face": "-Y",
+            "screw_holes": true, "hole_positions": "10, 290", "hole_face": "-Y",
         }))
         .unwrap();
         assert_eq!(body_base(&p), "T-slot 2020 x 300 taps both holes -Y 10 290");
@@ -743,7 +743,7 @@ mod tests {
         assert_eq!(body_base(&p), "T-slot 2040 x 300 taps start");
         assert!(description(&p).ends_with("300 mm long, start tapped M5"));
         let p = rail::parse(&json!({
-            "size": "2020", "length": 300, "holes": "-Y 10 290 +X 150",
+            "size": "2020", "length": 300, "screw_holes": true, "hole_positions": "-Y 10 290 +X 150",
         }))
         .unwrap();
         assert_eq!(body_base(&p), "T-slot 2020 x 300 holes -Y 10 290 +X 150");
@@ -758,7 +758,7 @@ mod tests {
     #[test]
     fn screw_holes_share_editable_centres_and_profile_references() {
         let (summary, calls) = commands(json!({
-            "size": "2020", "length": 300, "holes": "10, 290", "hole_face": "-Y",
+            "size": "2020", "length": 300, "screw_holes": true, "hole_positions": "10, 290", "hole_face": "-Y",
         }));
         let name = "T-slot 2020 x 300 holes -Y 10 290";
         let sketches = all(&calls, "sketch.create");
@@ -816,7 +816,7 @@ mod tests {
     #[test]
     fn each_drilled_face_has_one_sketch_with_every_slot_and_correct_frame() {
         let p = rail::parse(
-            &json!({"size": "2040", "length": 200, "holes": "+Y 25 -Y 75 +X 125 -X 175"}),
+            &json!({"size": "2040", "length": 200, "screw_holes": true, "hole_positions": "+Y 25 -Y 75 +X 125 -X 175"}),
         )
         .unwrap();
         let profile = Profile::new(p.slot, p.grid).unwrap();
@@ -904,7 +904,9 @@ mod tests {
         assert_eq!(taps[0]["modeled"], false);
         assert_eq!(taps[0]["diameter"], 4.234);
         // The host can't cut a thread in a bore that a screw hole has already opened.
-        let (_, calls) = commands(json!({"length": 300, "end_taps": "Both", "holes": "10"}));
+        let (_, calls) = commands(
+            json!({"length": 300, "end_taps": "Both", "screw_holes": true, "hole_positions": "10"}),
+        );
         let last_tap = calls.iter().rposition(|(c, _)| c == "solid.hole").unwrap();
         let first_cut = calls
             .iter()
@@ -919,7 +921,10 @@ mod tests {
         let site = |v: Value| built_at(&rail::parse(&v).unwrap());
         // A plain rail, and one whose thread is only listed, stay on the origin.
         assert_eq!(site(json!({"length": 300})), Site::Origin);
-        assert_eq!(site(json!({"length": 300, "holes": "10"})), Site::Origin);
+        assert_eq!(
+            site(json!({"length": 300, "screw_holes": true, "hole_positions": "10"})),
+            Site::Origin
+        );
         assert_eq!(
             site(json!({"length": 300, "end_taps": "Both", "thread_modeled": false})),
             Site::Origin

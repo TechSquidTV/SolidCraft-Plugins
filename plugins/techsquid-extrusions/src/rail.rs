@@ -18,7 +18,7 @@ pub const DEFAULT_TAPS: &str = "None";
 pub const DEFAULT_HOLE_FACE: &str = "+Y";
 
 /// The dialog's order, which `catalog-tool` writes the manifest's fields in.
-pub const FIELD_ORDER: [&str; 10] = [
+pub const FIELD_ORDER: [&str; 11] = [
     "mode",
     "slot",
     "size",
@@ -26,7 +26,8 @@ pub const FIELD_ORDER: [&str; 10] = [
     "placement",
     "end_taps",
     "thread_modeled",
-    "holes",
+    "screw_holes",
+    "hole_positions",
     "hole_face",
     "holes_from",
 ];
@@ -214,17 +215,27 @@ pub fn parse(v: &Value) -> Result<Params, FieldError> {
 /// after it on that face; the ones before any name are on `face`. They come back face
 /// by face in the dialog's order, each face's in order along the rail, each once.
 fn holes(v: &Value, length: f64, face: Face) -> Result<Vec<(Face, f64)>, FieldError> {
-    let text = match v.get("holes") {
-        None | Some(Value::Null) => return Ok(Vec::new()),
+    let text = match v.get("hole_positions") {
+        None | Some(Value::Null) => String::new(),
         Some(Value::Number(n)) => n.to_string(),
         Some(Value::String(s)) => s.clone(),
         Some(_) => {
             return Err(FieldError::new(
-                "holes",
+                "hole_positions",
                 "must be distances in millimetres, such as 10, 290",
             ))
         }
     };
+    if !input::flag(v, "screw_holes", false)? {
+        // The dialog hides the box, and SolidCraft drops it from a run.
+        return match text.trim() {
+            "" => Ok(Vec::new()),
+            _ => Err(FieldError::new(
+                "hole_positions",
+                "turn on Screw holes to use this",
+            )),
+        };
+    }
     let margin = machining::hole_margin();
     let mut face = face;
     let mut out: Vec<(Face, f64)> = Vec::new();
@@ -235,7 +246,7 @@ fn holes(v: &Value, length: f64, face: Face) -> Result<Vec<(Face, f64)>, FieldEr
         }
         let at: f64 = word.parse().map_err(|_| {
             FieldError::new(
-                "holes",
+                "hole_positions",
                 format!("{word} is not a distance or a face; type them as 10, 290 or +X 10, 290"),
             )
         })?;
@@ -243,7 +254,7 @@ fn holes(v: &Value, length: f64, face: Face) -> Result<Vec<(Face, f64)>, FieldEr
         let at = (at * 100.0).round() / 100.0;
         if !(at.is_finite() && at >= margin && at <= length - margin) {
             return Err(FieldError::new(
-                "holes",
+                "hole_positions",
                 format!(
                     "{word} is too close to an end; a hole goes from {margin} to {} mm along this rail",
                     length - margin
@@ -254,9 +265,15 @@ fn holes(v: &Value, length: f64, face: Face) -> Result<Vec<(Face, f64)>, FieldEr
             out.push((face, at));
         }
     }
+    if out.is_empty() {
+        return Err(FieldError::new(
+            "hole_positions",
+            "type the distances in mm, such as 10, 290",
+        ));
+    }
     if out.len() > MAX_HOLES {
         return Err(FieldError::new(
-            "holes",
+            "hole_positions",
             format!("a rail takes at most {MAX_HOLES} holes"),
         ));
     }
@@ -268,7 +285,7 @@ fn holes(v: &Value, length: f64, face: Face) -> Result<Vec<(Face, f64)>, FieldEr
         for b in &out[i + 1..] {
             if a.0 == b.0 && (a.1 - b.1).abs() < machining::ACCESS {
                 return Err(FieldError::new(
-                    "holes",
+                    "hole_positions",
                     format!(
                         "the holes at {} and {} on {} would run into each other; keep holes {} mm apart",
                         a.1,
@@ -280,7 +297,7 @@ fn holes(v: &Value, length: f64, face: Face) -> Result<Vec<(Face, f64)>, FieldEr
             }
             if a.0 != b.0 && (a.1 - b.1).abs() < machining::ACCESS {
                 return Err(FieldError::new(
-                    "holes",
+                    "hole_positions",
                     format!(
                         "the hole from {} at {} and the hole from {} at {} would meet inside the rail; keep holes from different faces {} mm apart",
                         a.0.name(),
@@ -371,20 +388,22 @@ mod tests {
         );
         assert!(p.holes.is_empty());
         assert_eq!(p.hole_face, Face::YPlus);
-        let p = parse(&json!({"end_taps": "", "holes": "", "hole_face": ""})).unwrap();
+        let p = parse(&json!({"end_taps": "", "hole_positions": "", "hole_face": ""})).unwrap();
         assert_eq!(p.taps, Taps::None);
         assert!(p.holes.is_empty());
     }
 
     #[test]
     fn holes_are_distances_from_the_start_in_order() {
-        let p = parse(&json!({"length": 300, "holes": "290, 10 30;270, 10", "hole_face": "-Y"}))
+        let p = parse(&json!({"length": 300, "screw_holes": true, "hole_positions": "290, 10 30;270, 10", "hole_face": "-Y"}))
             .unwrap();
         let at = |face, at: &[f64]| at.iter().map(|d| (face, *d)).collect::<Vec<_>>();
         assert_eq!(p.holes, at(Face::YMinus, &[10.0, 30.0, 270.0, 290.0]));
         assert_eq!(p.hole_face, Face::YMinus);
         assert_eq!(
-            parse(&json!({"holes": 250})).unwrap().holes,
+            parse(&json!({"screw_holes": true, "hole_positions": 250}))
+                .unwrap()
+                .holes,
             [(Face::YPlus, 250.0)]
         );
     }
@@ -392,7 +411,7 @@ mod tests {
     #[test]
     fn a_face_name_in_the_text_puts_the_holes_after_it_on_that_face() {
         let p =
-            parse(&json!({"length": 300, "holes": "40, +X 290 10, -Y: 150", "hole_face": "-X"}))
+            parse(&json!({"length": 300, "screw_holes": true, "hole_positions": "40, +X 290 10, -Y: 150", "hole_face": "-X"}))
                 .unwrap();
         assert_eq!(
             p.holes,
@@ -405,18 +424,26 @@ mod tests {
         );
         // Two faces at one place would put two screws through one point of the core.
         for holes in ["+Y 50 +X 50", "+Y 50 -Y 55", "10 +X 19"] {
-            let err = parse(&json!({"length": 300, "holes": holes})).unwrap_err();
-            assert_eq!(err.field, "holes");
+            let err = parse(&json!({"length": 300, "screw_holes": true, "hole_positions": holes}))
+                .unwrap_err();
+            assert_eq!(err.field, "hole_positions");
             assert!(err.reason.contains("would meet"), "{}", err.reason);
         }
-        assert!(parse(&json!({"length": 300, "holes": "+Y 50 +X 60"})).is_ok());
+        assert!(parse(
+            &json!({"length": 300, "screw_holes": true, "hole_positions": "+Y 50 +X 60"})
+        )
+        .is_ok());
         // Two on one face would overlap their access holes.
         for holes in ["50 55", "+X 50 59"] {
-            let err = parse(&json!({"length": 300, "holes": holes})).unwrap_err();
-            assert_eq!(err.field, "holes");
+            let err = parse(&json!({"length": 300, "screw_holes": true, "hole_positions": holes}))
+                .unwrap_err();
+            assert_eq!(err.field, "hole_positions");
             assert!(err.reason.contains("run into each other"), "{}", err.reason);
         }
-        assert!(parse(&json!({"length": 300, "holes": "50 59.5"})).is_ok());
+        assert!(
+            parse(&json!({"length": 300, "screw_holes": true, "hole_positions": "50 59.5"}))
+                .is_ok()
+        );
     }
 
     #[test]
@@ -428,8 +455,9 @@ mod tests {
             json!(true),
             json!("-10"),
         ] {
-            let err = parse(&json!({"length": 300, "holes": holes})).unwrap_err();
-            assert_eq!(err.field, "holes");
+            let err = parse(&json!({"length": 300, "screw_holes": true, "hole_positions": holes}))
+                .unwrap_err();
+            assert_eq!(err.field, "hole_positions");
         }
         assert_eq!(
             parse(&json!({"hole_face": "top"})).unwrap_err().field,
@@ -458,8 +486,26 @@ mod tests {
     }
 
     #[test]
-    fn the_retired_placement_fields_are_refused() {
-        for key in ["sketch", "sketch_point", "path_lines"] {
+    fn hole_distances_and_the_screw_holes_box_go_together() {
+        for (v, reason) in [
+            (json!({"hole_positions": "50"}), "turn on Screw holes"),
+            (json!({"screw_holes": true}), "type the distances"),
+            (
+                json!({"screw_holes": true, "hole_positions": " "}),
+                "type the distances",
+            ),
+        ] {
+            let err = parse(&v).unwrap_err();
+            assert_eq!(err.field, "hole_positions");
+            assert!(err.reason.contains(reason), "{}", err.reason);
+        }
+        let plain = parse(&json!({"screw_holes": false, "hole_positions": ""})).unwrap();
+        assert!(plain.holes.is_empty());
+    }
+
+    #[test]
+    fn the_retired_fields_are_refused() {
+        for key in ["sketch", "sketch_point", "path_lines", "holes"] {
             let err = parse(&json!({key: "c1"})).unwrap_err();
             assert_eq!(err.field, key);
         }
@@ -473,27 +519,48 @@ mod tests {
         // A line suits both modes: a circle's id looks the same. The hole shows which end
         // it is measured from.
         let line = json!({"type": "external_sketch_curve", "sketch": 2, "id": "l1"});
-        let runs = form.runs(
-            json!({"placement": [line], "holes": "100"}),
+        let mut runs = form.runs(
+            json!({"placement": [line], "screw_holes": true, "hole_positions": "100"}),
             &["mode", "slot", "size", "end_taps"],
         );
+        // A rail with no holes, asked for or not said.
+        for off in [json!({"screw_holes": false}), json!({})] {
+            let mut off = form.runs(off, &["mode"]);
+            off.iter_mut()
+                .for_each(|run| run["placement"] = json!([line]));
+            runs.extend(off);
+        }
         let values = |key: &str| match key {
             "length" => vec![json!(300.0), json!(700.0)],
             "holes_from" => vec![json!("End")],
+            "hole_positions" => vec![json!("100"), json!("+X 50")],
+            "hole_face" => vec![json!("-Y"), json!("+X")],
             "thread_modeled" => vec![json!(false)],
             other => panic!("{other} is hidden but has no values here"),
         };
-        // Without a tap there is no thread to cut.
+        // Without a tap there is no thread to cut, and without holes nothing to place them.
         let made = |v: &Value| {
-            parse(v).map(|p| Params {
-                modeled: p.modeled && p.taps != Taps::None,
-                ..p
+            parse(v).map(|mut p| {
+                p.modeled &= p.taps != Taps::None;
+                if p.holes.is_empty() {
+                    p.hole_face = Face::of(DEFAULT_HOLE_FACE).unwrap();
+                    if let Some(path) = &mut p.path {
+                        path.holes_from_end = false;
+                    }
+                }
+                p
             })
         };
         let seen = form.check(&runs, values, made);
         assert_eq!(
             Vec::from_iter(seen.hidden),
-            ["holes_from", "length", "thread_modeled"]
+            [
+                "hole_face",
+                "hole_positions",
+                "holes_from",
+                "length",
+                "thread_modeled"
+            ]
         );
         assert_eq!(Vec::from_iter(seen.withheld), ["size: \"4040\""]);
         // Modeled thread starts off where a run has no time for the taps, and only there.

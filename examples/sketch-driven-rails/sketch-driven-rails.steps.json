@@ -420,7 +420,8 @@
           "size": "2020",
           "end_taps": "Both",
           "thread_modeled": true,
-          "holes": "+X 25 -Y 55",
+          "screw_holes": true,
+          "hole_positions": "+X 25 -Y 55",
           "holes_from": "End",
           "placement": [
             {
@@ -450,7 +451,8 @@
           "size": "4040",
           "end_taps": "Both",
           "thread_modeled": false,
-          "holes": "+X 25 -Y 55",
+          "screw_holes": true,
+          "hole_positions": "+X 25 -Y 55",
           "holes_from": "End",
           "placement": [
             {
@@ -480,7 +482,8 @@
           "size": "2080",
           "end_taps": "Both",
           "thread_modeled": false,
-          "holes": "+X 25 -Y 55",
+          "screw_holes": true,
+          "hole_positions": "+X 25 -Y 55",
           "holes_from": "End",
           "placement": [
             {

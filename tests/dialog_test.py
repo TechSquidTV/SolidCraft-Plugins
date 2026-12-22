@@ -48,7 +48,14 @@ refused("a lock nut comes in no M2", NUTS, "make-nut", {"style": "Nylon-insert l
 built("a plain nut does", NUTS, "make-nut", {"size": "M2", "thread_modeled": False})
 
 same("a fixed-length rail measures its holes from the start", RAILS, "make-extrusion",
-     {"length": 100, "holes": "30"}, {"holes_from": "End"})
+     {"length": 100, "screw_holes": True, "hole_positions": "30"}, {"holes_from": "End"})
+same("a rail with no screw holes has none to place", RAILS, "make-extrusion",
+     {"length": 100}, {"hole_positions": "30", "hole_face": "+X"})
+built("Screw holes shows where to drill them", RAILS, "make-extrusion",
+      {"length": 100, "screw_holes": True, "hole_positions": "30", "hole_face": "+X"},
+      lambda r: r["holes"] == [{"face": "+X", "at": 30.0}])
+reply, why = make(RAILS, "make-extrusion", {"length": 100, "holes": "30"})
+check("the former holes field is refused", reply is None and "not an input" in why, why)
 same("a rail with plain ends has no thread", RAILS, "make-extrusion",
      {"length": 100}, {"thread_modeled": False})
 refused("a V-slot comes in no 4040", RAILS, "make-extrusion", {"slot": "V-slot", "size": "4040", "length": 60})

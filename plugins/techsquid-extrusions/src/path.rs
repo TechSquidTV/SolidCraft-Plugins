@@ -513,7 +513,7 @@ mod tests {
     fn machining_limits_are_checked_on_actual_path_length_before_writes() {
         let mut r = reader();
         let p = crate::rail::parse(
-            &json!({"mode":"Sketch driven","placement":picked(&["l1"]),"holes":"150"}),
+            &json!({"mode":"Sketch driven","placement":picked(&["l1"]),"screw_holes": true, "hole_positions":"150"}),
         )
         .unwrap();
         assert!(make(&mut r, &p, p.path.as_ref().unwrap())
@@ -540,7 +540,7 @@ mod tests {
         }
         let all: Vec<String> = (1..=16).map(|i| format!("l{i}")).collect();
         let all: Vec<&str> = all.iter().map(String::as_str).collect();
-        let p = crate::rail::parse(&json!({"mode":"Sketch driven","placement":picked(&all),"size":"4040","end_taps":"Both","thread_modeled":false,"holes":"+X 25 -Y 40"})).unwrap();
+        let p = crate::rail::parse(&json!({"mode":"Sketch driven","placement":picked(&all),"size":"4040","end_taps":"Both","thread_modeled":false,"screw_holes": true, "hole_positions":"+X 25 -Y 40"})).unwrap();
         let error = make(&mut r, &p, p.path.as_ref().unwrap()).unwrap_err();
         assert!(error.contains("host calls"), "{error}");
         assert_eq!(r.calls, ["sketch.inspect"]);
@@ -569,7 +569,7 @@ mod tests {
                     continue;
                 }
                 for holes in ["", "+X 25 -Y 40 +Y 60 -X 80"] {
-                    let p = crate::rail::parse(&json!({"mode":"Sketch driven","placement":picked(&["l1"]),"slot":slot,"size":size,"end_taps":"Both","thread_modeled":false,"holes":holes})).unwrap();
+                    let p = crate::rail::parse(&json!({"mode":"Sketch driven","placement":picked(&["l1"]),"slot":slot,"size":size,"end_taps":"Both","thread_modeled":false,"screw_holes":!holes.is_empty(),"hole_positions":holes})).unwrap();
                     let profile = Profile::new(p.slot, p.grid).unwrap();
                     let mut host = BuildHost(vec![]);
                     let mut template = None;

@@ -6,9 +6,9 @@ as Bearings through shared Rust code; it never invokes another plugin at runtime
 
 ## Host requirements
 
-Every plugin needs SolidCraft 0.51 or newer. Its `min_host_version` says so, and an
-older SolidCraft refuses to install it. Update SolidCraft first, or keep the 0.3
-packages until you do.
+Every plugin needs SolidCraft 0.51 or newer, and Screws needs 0.52. The plugin's
+`min_host_version` says so, and an older SolidCraft refuses to install it. Update
+SolidCraft first, or keep the packages you have until you do.
 
 These host features set the limit:
 
@@ -16,6 +16,7 @@ These host features set the limit:
   last rows (`dialog@0.1`).
 - A plugin that cuts threads asks the host whether a run is the dialog's live preview
   (`plugin.preview`), which is new in 0.51.
+- Screws writes the screw's sizes under its fields, which SolidCraft draws from 0.52.
 - Placement is a native selection field.
 - `component.list.active_path` and `sketch.inspect.world_plane` tell the library which
   copy is selected and how a sketch is turned. A missing field is refused; the library

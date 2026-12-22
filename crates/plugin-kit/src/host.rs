@@ -365,7 +365,7 @@ macro_rules! guest {
 
 /// The dialog hook of a plugin, beside its [`guest!`]: what each entry changes in its fields
 /// while the dialog is open. `patches` is `fn(&Value) -> Value`, from the dialog's values to
-/// `{"<field key>": {"value": …}}`.
+/// `{"<field key>": {"value": …}}`, or `"hint"` for a line under the field.
 ///
 /// The manifest needs the capability `dialog@0.1`, and `"dialog_hook": true` on each entry
 /// listed here. SolidCraft also calls the hook before a program's run.

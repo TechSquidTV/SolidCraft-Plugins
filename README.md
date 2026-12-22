@@ -6,7 +6,7 @@ Build the hardware and frames your designs need without modeling every part from
 
 [Explore the V-slot gantry](examples/v-slot-gantry/) · [Browse all examples](examples/)
 
-The plugins need [SolidCraft 0.51 or newer](docs/parts-library.md#host-requirements).
+The plugins need [SolidCraft 0.51 or newer](docs/parts-library.md#host-requirements), and Screws needs 0.52.
 Saved example designs open without the plugins.
 [0.4.0 release notes](release-notes/v0.4.0.md)
 

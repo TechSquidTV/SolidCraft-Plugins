@@ -187,7 +187,7 @@ pub fn make<R: Runner>(r: &mut R, p: &Params, input: &Input) -> Result<Value, St
             .any(|(_, at)| *at > path.length - machining::hole_margin())
         {
             return Err(format!(
-                "holes: a hole is too close to the end of line {}",
+                "hole_positions: a hole is too close to the end of line {}",
                 path.line
             ));
         }
@@ -518,7 +518,7 @@ mod tests {
         .unwrap();
         assert!(make(&mut r, &p, p.path.as_ref().unwrap())
             .unwrap_err()
-            .starts_with("holes:"));
+            .starts_with("hole_positions:"));
         r.info["curves"][0]["end_at"] = json!([0, 20]);
         let p = crate::rail::parse(
             &json!({"mode":"Sketch driven","placement":picked(&["l1"]),"end_taps":"Both"}),

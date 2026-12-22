@@ -123,7 +123,7 @@ pub fn make_extrusion<R: Runner>(r: &mut R, p: &Params) -> Result<Value, String>
     let build = build_calls(&profile, p)?;
     if build > MAX_BUILD_CALLS {
         return Err(format!(
-            "holes: {} holes in this rail take {build} commands and one run has room for {MAX_BUILD_CALLS}; drill fewer holes",
+            "hole_positions: {} holes in this rail take {build} commands and one run has room for {MAX_BUILD_CALLS}; drill fewer holes",
             p.holes.len()
         ));
     }
@@ -511,7 +511,7 @@ mod tests {
         let p = rail::parse(&many).unwrap();
         let mut rec = Rec { calls: vec![] };
         let err = make_extrusion(&mut rec, &p).unwrap_err();
-        assert!(err.starts_with("holes: 19 holes"), "{err}");
+        assert!(err.starts_with("hole_positions: 19 holes"), "{err}");
         // Nothing was sent: the rail is refused before the design is touched.
         assert!(rec.calls.is_empty());
         // Twelve of them fit, as they do through the host.

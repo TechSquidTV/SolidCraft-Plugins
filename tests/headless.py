@@ -75,4 +75,5 @@ class Headless:
             if allow_error:
                 return {'error':text}
             raise RuntimeError(f'{arguments.get("command", name)}: {text}')
-        return json.loads(text)
+        # The reply is the first block. Newer hosts can add a note for the agent after it.
+        return json.loads(texts[0])

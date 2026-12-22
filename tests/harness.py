@@ -40,8 +40,13 @@ def killed(code):
 
 
 def last_line(text):
-    """The last line of the CLI's output, or a note that it printed nothing."""
+    """The line of the CLI's output that says what went wrong, or a note that it printed
+    nothing. Newer hosts print the plugin's log after the error, so a line that starts
+    with `error:` wins over the last one."""
     lines = text.strip().splitlines()
+    errors = [line for line in lines if line.startswith("error:")]
+    if errors:
+        return errors[-1]
     return lines[-1] if lines else "(solidcraft-cli printed nothing)"
 
 

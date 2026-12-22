@@ -5,6 +5,8 @@ use plugin_kit::{input, place, FieldError, Runner};
 use serde_json::{json, Value};
 
 const DEFAULT_PRESET: &str = "CSK12P";
+const LISTED: &str = "Listed clutch";
+const DIMENSIONS: &str = "Dimensions";
 const FROM_SCRATCH: &str = "From scratch";
 
 pub struct Params {
@@ -14,7 +16,19 @@ pub struct Params {
 
 pub fn parse(v: &Value) -> Result<Params, FieldError> {
     input::workflow_fields(v, crate::MANIFEST, "make-csk")?;
-    let start = input::choice(v, "size", DEFAULT_PRESET)?;
+    let start = input::choice(v, "start_from", LISTED)?;
+    if start == DIMENSIONS {
+        return by_dimensions(v);
+    }
+    if ![LISTED, FROM_SCRATCH].contains(&start) {
+        return Err(FieldError::new(
+            "start_from",
+            "choose Listed clutch, Dimensions or From scratch",
+        ));
+    }
+    for fields in [&crate::MATCH, &NARROW] {
+        crate::unused(v, fields, "set Start from to Dimensions to use this")?;
+    }
     let mut geometry = if start == FROM_SCRATCH {
         Geometry {
             designation: None,
@@ -26,12 +40,11 @@ pub fn parse(v: &Value) -> Result<Params, FieldError> {
             outer_keyway: None,
         }
     } else {
+        let size = input::choice(v, "size", DEFAULT_PRESET)?;
         let mut geometry = csk::ALL
             .into_iter()
-            .find(|c| c.designation() == start)
-            .ok_or_else(|| {
-                FieldError::new("size", "choose a listed CSK designation or From scratch")
-            })?
+            .find(|c| c.designation() == size)
+            .ok_or_else(|| FieldError::new("size", "choose a listed CSK designation"))?
             .geometry();
         for (field, dimension) in [
             ("custom_bore", &mut geometry.bore),
@@ -118,11 +131,17 @@ fn finish(v: &Value, geometry: Geometry) -> Result<Params, FieldError> {
     })
 }
 
-pub fn by_dimensions(v: &Value) -> Result<Params, FieldError> {
-    input::workflow_fields(v, crate::MANIFEST, "make-csk-by-dimensions")?;
-    let closure = closure_choice(v, "narrow_by_closure", "Any")?;
-    let inner = keyway_choice(v, "narrow_by_inner_keyway", "Any")?;
-    let outer = keyway_choice(v, "narrow_by_outer_keyway", "Any")?;
+/// What narrows a search beside its dimensions.
+const NARROW: [&str; 3] = [
+    "narrow_by_closure",
+    "narrow_by_inner_keyway",
+    "narrow_by_outer_keyway",
+];
+
+fn by_dimensions(v: &Value) -> Result<Params, FieldError> {
+    let closure = closure_choice(v, NARROW[0], "Any")?;
+    let inner = keyway_choice(v, NARROW[1], "Any")?;
+    let outer = keyway_choice(v, NARROW[2], "Any")?;
     let candidates = csk::ALL.into_iter().filter(|c| {
         let g = c.geometry();
         closure.is_none_or(|value| value == g.closure)
@@ -134,7 +153,7 @@ pub fn by_dimensions(v: &Value) -> Result<Params, FieldError> {
     match selection {
         EnvelopeMatch::One(preset) => finish(v, preset.geometry()),
         EnvelopeMatch::None => Err(FieldError::new(field,
-            "no CSK preset matches these dimensions, closure and keyways. Choose From scratch in CSK clutch for an unlisted clutch")),
+            "no CSK preset matches these dimensions, closure and keyways. Set Start from to From scratch for an unlisted clutch")),
         EnvelopeMatch::Ambiguous(reason) => Err(FieldError::new(field,
             format!("{reason}. You can also narrow the search by Closure, Inner keyway or Outer keyway"))),
     }
@@ -208,13 +227,18 @@ mod tests {
             );
         }
     }
+    fn by_dimensions(mut params: Value) -> Result<Params, FieldError> {
+        params["start_from"] = json!(DIMENSIONS);
+        parse(&params)
+    }
+
     #[test]
     fn every_designation_can_be_selected_by_partial_dimensions_and_mounting() {
         for c in csk::ALL {
             let expected = c.geometry();
             let closure = expected.closure.label();
             let choice = |key: Option<Keyway>| if key.is_some() { "Enabled" } else { "None" };
-            let selected = by_dimensions(&json!({
+            let selected = by_dimensions(json!({
                 "match_bore":expected.bore, "narrow_by_closure":closure,
                 "narrow_by_inner_keyway":choice(expected.inner_keyway),
                 "narrow_by_outer_keyway":choice(expected.outer_keyway)
@@ -246,7 +270,7 @@ mod tests {
                 vec!["no CSK preset", "From scratch"],
             ),
         ] {
-            let err = by_dimensions(&params).err().unwrap();
+            let err = by_dimensions(params).err().unwrap();
             assert_eq!(err.field, field);
             for reason in reasons {
                 assert!(err.reason.contains(reason), "{}", err.reason);
@@ -255,17 +279,27 @@ mod tests {
     }
 
     #[test]
-    fn construction_and_dimension_search_refuse_each_others_fields() {
+    fn search_fields_need_a_search_and_retired_values_are_refused() {
         for params in [
             json!({"size":"By dimensions"}),
             json!({"size":"Custom"}),
-            json!({"size":"CSK15P","match_bore":15}),
+            json!({"size":"From scratch"}),
+            json!({"start_from":"Custom"}),
             json!({"preset":"CSK15P"}),
         ] {
             assert!(parse(&params).is_err(), "{params}");
         }
-        assert!(by_dimensions(&json!({"match_bore":15,"match_closure":"Dust covers"})).is_err());
-        assert!(by_dimensions(&json!({"match_bore":15,"custom_width":11})).is_err());
+        assert!(by_dimensions(json!({"match_bore":15,"match_closure":"Dust covers"})).is_err());
+        for (field, value) in [
+            ("match_bore", json!(15)),
+            ("narrow_by_closure", json!("Any")),
+        ] {
+            let mut run = json!({"size":"CSK15P"});
+            run[field] = value;
+            let err = parse(&run).err().unwrap();
+            assert_eq!(err.field, field);
+            assert!(err.reason.contains("Start from"));
+        }
     }
 
     #[test]
@@ -296,7 +330,7 @@ mod tests {
     #[test]
     fn custom_requires_dimensions_and_has_no_reference_designation() {
         let g = parse(
-            &json!({"size":"From scratch", "custom_bore":9, "custom_diameter":25, "custom_width":12,
+            &json!({"start_from":"From scratch", "custom_bore":9, "custom_diameter":25, "custom_width":12,
             "inner_keyway":"Enabled", "inner_keyway_width":3, "inner_keyway_depth":0.7}),
         )
         .unwrap()
@@ -372,8 +406,8 @@ mod tests {
     #[test]
     fn invalid_geometry_and_purchasing_fields_are_rejected_before_host_edits() {
         for value in [
-            json!({"size":"From scratch"}),
-            json!({"size":"From scratch","custom_bore":9,"custom_diameter":25}),
+            json!({"start_from":"From scratch"}),
+            json!({"start_from":"From scratch","custom_bore":9,"custom_diameter":25}),
             json!({"size":"CSK12P","inner_keyway_depth":0}),
             json!({"size":"CSK12P","inner_keyway_width":12}),
             json!({"size":"CSK12P","inner_keyway_depth":20}),
@@ -395,6 +429,60 @@ mod tests {
         }
     }
 
+    /// Two unlike values of a field a form hides.
+    fn values(key: &str) -> Vec<Value> {
+        let texts = |a: &str, b: &str| vec![json!(a), json!(b)];
+        match key {
+            "size" => texts("CSK15", "CSK20PP"),
+            "closure" | "narrow_by_closure" => texts("Lip seals", "Single lip seal"),
+            _ if key.ends_with("keyway") => texts("Enabled", "None"),
+            _ if key.ends_with("angle") => vec![json!(10.0), json!(20.0)],
+            _ => vec![json!(1.5), json!(2.0)],
+        }
+    }
+
+    #[test]
+    fn the_dialog_shows_the_fields_of_one_way_to_start() {
+        let form = plugin_kit::form::Form::of(crate::MANIFEST, "make-csk");
+        let shown = |start: &str| {
+            let run = form.opened(&json!({"start_from": start}));
+            [
+                "size",
+                "match_bore",
+                "narrow_by_closure",
+                "custom_bore",
+                "closure",
+                "inner_keyway",
+            ]
+            .map(|key| form.shows(key, &run))
+        };
+        assert_eq!(shown(LISTED), [true, false, false, true, true, true]);
+        assert_eq!(shown(DIMENSIONS), [false, true, true, false, false, false]);
+        assert_eq!(shown(FROM_SCRATCH), [false, false, false, true, true, true]);
+
+        let made = |v: &Value| parse(v).map(|p| p.geometry);
+        let search = json!({"start_from": DIMENSIONS, "match_bore": 15, "match_width": 11});
+        let scratch = json!({"start_from": FROM_SCRATCH, "custom_bore": 15,
+            "custom_diameter": 35, "custom_width": 11});
+        let mut runs = form.runs(
+            search,
+            &[
+                "narrow_by_closure",
+                "narrow_by_inner_keyway",
+                "narrow_by_outer_keyway",
+            ],
+        );
+        runs.extend(form.runs(scratch.clone(), &["closure"]));
+        runs.extend(form.runs(json!({"start_from": LISTED}), &["closure"]));
+        assert_eq!(form.check(&runs, values, made).hidden.len(), 19);
+
+        // With no preset to use, the dialog says what a clutch from scratch starts with.
+        let opened = form.opened(&scratch);
+        assert_eq!(opened["closure"], "Dust covers");
+        assert_eq!(opened["inner_keyway"], "None");
+        assert_eq!(made(&opened).unwrap(), made(&scratch).unwrap());
+    }
+
     /// A keyway's sizes show while the clutch has that keyway, so choosing None is enough
     /// to remove one.
     #[test]
@@ -402,21 +490,23 @@ mod tests {
         let form = plugin_kit::form::Form::of(crate::MANIFEST, "make-csk");
         assert!(form.schema().get("required").is_none());
         let envelope = json!({"custom_bore": 15, "custom_diameter": 35, "custom_width": 11});
-        let mut runs = form.runs(json!({}), &["size", "inner_keyway", "outer_keyway"]);
+        // One preset of each kind; the loop below has them all.
+        let mut runs = vec![];
+        for size in ["CSK15", "CSK15P", "CSK15PP"] {
+            let preset = json!({"size": size});
+            runs.extend(form.runs(preset, &["inner_keyway", "outer_keyway"]));
+        }
         runs.extend(
             form.runs(envelope, &["inner_keyway", "outer_keyway"])
                 .into_iter()
                 .map(|mut run| {
-                    run["size"] = json!(FROM_SCRATCH);
+                    run["start_from"] = json!(FROM_SCRATCH);
                     run
                 }),
         );
-        let values = |key: &str| match key.ends_with("angle") {
-            true => vec![json!(10.0), json!(20.0)],
-            false => vec![json!(1.5), json!(2.0)],
-        };
         let seen = form.check(&runs, values, |v| parse(v).map(|p| p.geometry));
-        assert_eq!(seen.hidden.len(), 6, "{:?}", seen.hidden);
+        let sizes = |key: &&String| key.contains("_keyway_");
+        assert_eq!(seen.hidden.iter().filter(sizes).count(), 6, "{seen:?}");
         assert!(seen.withheld.is_empty());
         for preset in csk::ALL {
             let run = json!({"size": preset.designation()});

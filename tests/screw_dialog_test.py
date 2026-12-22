@@ -39,7 +39,7 @@ same("a set screw has no head to set", {"head": "Set screw", "length": 6}, {"hea
 same("a screw with no drive has no drive size", {"drive": "None"}, {"drive_size": "2.5"})
 same("a screw alone has no hole type", {}, {"hole_type": "Tapped"})
 
-# A field left out of a run is not one of the choices that hide another field.
+# A field left out of a run counts as its default, which hides neither of these.
 for name, params, key, value in [
         ("a run that names no head keeps its custom head", {"head_diameter": 7, "head_height": 4}, "head_diameter", 7),
         ("a run that names no drive keeps its drive size", {"drive_size": "2x1.5"}, "hex", None)]:

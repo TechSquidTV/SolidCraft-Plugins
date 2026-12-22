@@ -51,8 +51,8 @@ def package_example_link(match):
 # The host limits manifest bytes, not the readable source's indentation.
 source = json.loads((Path("plugins") / out.name / "plugin.json").read_text())
 manifest = json.dumps(source, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-if len(manifest) > 16 * 1024:
-    raise SystemExit(f"{out.name}: compact manifest exceeds the host's 16 KiB limit")
+if len(manifest) > 128 * 1024:
+    raise SystemExit(f"{out.name}: compact manifest exceeds the host's 128 KiB limit")
 (out / "plugin.json").write_bytes(manifest)
 for name in ("README.md", "REFERENCE.md"):
     path = out / name

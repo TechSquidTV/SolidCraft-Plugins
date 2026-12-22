@@ -87,7 +87,7 @@ tables from the same data, including the Bearings README and reference table.
 Run `cargo run -p catalog-tool -- --write` after changing them;
 `./build.sh` runs `--check` and refuses drift. Workflow controls remain hand-authored.
 Source manifests stay formatted for review; `build.sh` writes compact UTF-8 JSON
-to each package and enforces the host's 16 KiB limit on those bytes. All fields,
+to each package and enforces the host's 128 KiB limit on those bytes. All fields,
 choices and help text are preserved. The guest reads the same source content;
 `tests/cli_test.py` checks that the packaged JSON equals it and fits the limit.
 

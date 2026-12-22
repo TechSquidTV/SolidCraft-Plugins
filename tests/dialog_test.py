@@ -62,6 +62,20 @@ built("a run that names no supplier keeps its custom length", INSERTS, "make-ins
 refused("a size with no glue-in hole does not offer one", INSERTS, "make-insert",
         {"size": "M2 × 3", "hole_type": "Glue-in (stepped)"})
 
+same("a bearing found by size has no dimensions to match", BEARINGS, "make-bearing",
+     {"find_by": "Size"}, {"match_bore": 17})
+same("a bearing found by dimensions has no size", BEARINGS, "make-bearing",
+     {"find_by": "Dimensions", "match_width": 7}, {"size": "625"})
+same("a run that doesn't say how finds a bearing by size", BEARINGS, "make-bearing",
+     {"size": "625"}, {"match_width": 7})
+built("a 626 found by dimensions comes open", BEARINGS, "make-bearing",
+      {"find_by": "Dimensions", "match_bore": 6, "closure": "Open"})
+same("a search ignores the sizes of a clutch from scratch", BEARINGS, "make-csk",
+     {"start_from": "Dimensions", "match_bore": 15, "match_width": 11, "narrow_by_outer_keyway": "Enabled"},
+     {"size": "CSK8", "custom_bore": 9, "closure": "Lip seals", "inner_keyway_width": 3})
+same("a clutch from scratch has no preset", BEARINGS, "make-csk",
+     {"start_from": "From scratch", "custom_bore": 13, "custom_diameter": 34, "custom_width": 12},
+     {"size": "CSK15", "match_bore": 15, "inner_keyway_width": 3})
 built("a 626 comes open", BEARINGS, "make-bearing", {"size": "626", "closure": "Open"})
 refused("a 608 does not", BEARINGS, "make-bearing", {"size": "608", "closure": "Open"})
 same("a preset with no outer keyway has no sizes for one", BEARINGS, "make-csk",

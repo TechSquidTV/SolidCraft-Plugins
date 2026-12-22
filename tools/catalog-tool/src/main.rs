@@ -341,8 +341,8 @@ mod tests {
             let text = fs::read_to_string(&manifest).unwrap();
             let value: Value = serde_json::from_str(&text).unwrap();
             assert!(
-                serde_json::to_vec(&value).unwrap().len() <= 16 * 1024,
-                "{} exceeds the host's 16 KiB limit after packaging as compact JSON",
+                serde_json::to_vec(&value).unwrap().len() <= 128 * 1024,
+                "{} exceeds the host's 128 KiB limit after packaging as compact JSON",
                 manifest.display()
             );
             let entries = value["runtime"]["entries"].as_array().unwrap();

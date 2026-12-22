@@ -46,9 +46,9 @@ with Headless() as host:
     entries = {entry['name']: entry['input_schema'] for entry in info['manifest']['runtime']['entries']}
     fields = entries['make-csk']['properties']
     titles = {opt['const']:opt['title'] for opt in fields['size']['oneOf']}
-    check('one CSK clutch dialog lists all presets plus From scratch',
-          'make-custom-csk' not in entries and titles.get('From scratch') == 'From scratch — Dust covers by default'
-          and set(titles) == {'From scratch', *(case[0] for case in CASES)})
+    check('one CSK clutch dialog lists all presets, a search and From scratch',
+          set(entries) == {'make-bearing', 'make-csk'} and set(titles) == {case[0] for case in CASES}
+          and fields['start_from']['enum'] == ['Listed clutch', 'Dimensions', 'From scratch'])
     for field in ('closure', 'inner_keyway', 'outer_keyway'):
         definition = fields[field]
         check(f'{field} labels the inherited default',
@@ -204,8 +204,8 @@ with Headless() as host:
     approval = host.command('plugin.inspect', path=path)['approval']
     # All envelope dimensions changed, inner removed, outer added; then a
     # reference-free counterpart. Independently check cylindrical radii and slot vertices.
-    for size in ('CSK8P', 'From scratch'):
-        params = {'size':size, 'custom_bore':9, 'custom_diameter':25, 'custom_width':12,
+    for size, start in (('CSK8P', {'size':'CSK8P'}), ('From scratch', {'start_from':'From scratch'})):
+        params = {**start, 'custom_bore':9, 'custom_diameter':25, 'custom_width':12,
                   'inner_keyway':'None', 'outer_keyway':'Enabled',
                   'outer_keyway_width':2, 'outer_keyway_depth':0.7}
         result = host.command('plugin.run', path=path, approval=approval, entry='make-csk', params=params)
@@ -270,37 +270,35 @@ with Headless() as host:
             for target in [(x,y,z) for y in (-half,half) for z in (-5.5,5.5)]))
 
 def check_dimension_search(host, run):
-    search = 'make-csk-by-dimensions'
-    named = 'make-csk'
+    search = {'start_from':'Dimensions'}
     before = host.command('document.inspect', measure=False)
     for filters, reasons in [
         ({}, ['enter at least one']),
         ({'match_bore':15, 'match_width':11}, ['CSK15 (', 'CSK15P (', 'CSK15PP (']),
         ({'match_bore':10, 'narrow_by_closure':'Lip seals'}, ['no CSK preset']),
     ]:
-        error = run(search, filters, allow_error=True).get('error','')
+        error = run({**search, **filters}, allow_error=True).get('error','')
         check(f'CSK search {filters} explains refusal before editing',
               all(reason in error for reason in reasons) and host.command('document.inspect', measure=False) == before, error)
-    for entry, params in [
-        (search, {'match_bore':0}),
-        (search, {'match_bore':'15'}),
-        (search, {'match_bore':15, 'match_outer_keyway':'Enabled'}),
-        (search, {'match_bore':15, 'custom_width':12}),
-        (named, {'size':'CSK15P', 'match_bore':15}),
-        (named, {'size':'CSK15P', 'preset':'CSK15P'}),
-        (named, {'size':'By dimensions'}),
-        (named, {'size':'Custom'}),
-        (named, {'size':'From scratch'}),
+    for params in [
+        {**search, 'match_bore':0},
+        {**search, 'match_bore':'15'},
+        {**search, 'match_bore':15, 'match_outer_keyway':'Enabled'},
+        {'size':'CSK15P', 'preset':'CSK15P'},
+        {'size':'By dimensions'},
+        {'size':'Custom'},
+        {'size':'From scratch'},
+        {'start_from':'From scratch'},
     ]:
-        error = run(entry, params, allow_error=True).get('error','')
-        check(f'{entry} rejects {params} without editing',
+        error = run(params, allow_error=True).get('error','')
+        check(f'CSK clutch rejects {params} without editing',
               bool(error) and host.command('document.inspect', measure=False) == before, error)
 
     for designation, filters, basis in [
         ('CSK15PP', {'match_bore':15, 'match_width':11, 'narrow_by_outer_keyway':'Enabled'}, 'measured'),
         ('CSK20P', {'match_diameter':47, 'narrow_by_closure':'Dust covers', 'narrow_by_inner_keyway':'Enabled', 'narrow_by_outer_keyway':'None'}, 'estimated'),
     ]:
-        matched = run(search, filters)['component']
+        matched = run({**search, **filters})['component']
         name = 'CSK clutch '+designation
         check(designation+' is built by dimensions', matched['component'] == name)
         meta = host.command('component.metadata', component=name)['metadata']['org.techsquid.specification']
@@ -312,12 +310,12 @@ def check_dimension_search(host, run):
         saved = str(Path(TMP)/'matched-csk.json')
         host.command('file.save_as', path=saved)
         host.command('doc.open', path=saved)
-        direct = run(named, {'size':designation})['component']
+        direct = run({'size':designation})['component']
         check(name+' reuses by designation after reopening',
               direct['reused'] and direct['component'] == name
               and host.command('component.metadata', component=name)['metadata']['org.techsquid.specification'] == meta)
 
-    changed = run(named, {'size':'CSK15PP', 'custom_width':12})['component']
+    changed = run({'size':'CSK15PP', 'custom_width':12})['component']
     spec = host.command('component.metadata', component=changed['component'])['metadata']['org.techsquid.specification']
     check('CSK clutch records the original baseline and estimates the edited exterior',
           spec['reference']['baseline']['width'] == 11 and spec['geometry']['width'] == 12
@@ -325,7 +323,7 @@ def check_dimension_search(host, run):
           and spec['exterior']['basis'] == 'estimated')
 
     filters = {'match_bore':15, 'match_width':11, 'narrow_by_inner_keyway':'None'}
-    found = run(search, filters)['component']
+    found = run({**search, **filters})['component']
     check('an absent inner keyway matches CSK15', found['component'] == 'CSK clutch CSK15')
 
 
@@ -333,22 +331,23 @@ with Headless() as host:
     path = package('techsquid-bearings')
     approval = host.command('plugin.inspect', path=path)['approval']
 
-    def run_plugin(entry, params, allow_error=False):
+    def run_plugin(params, allow_error=False, entry='make-csk'):
         reply = host.command('plugin.run', path=path, approval=approval, entry=entry,
                              params=params, allow_error=allow_error)
         return reply.get('result', reply)
 
-    retired = run_plugin('make-custom-csk', {'preset':'CSK12P'}, allow_error=True)
-    check('the former Configure entry is rejected', 'unknown entry' in retired.get('error', ''), retired.get('error', ''))
+    for former in ('make-custom-csk', 'make-csk-by-dimensions'):
+        retired = run_plugin({}, allow_error=True, entry=former).get('error', '')
+        check(f'the former {former} entry is rejected', 'unknown entry' in retired, retired)
     check_dimension_search(host, run_plugin)
     has_plugin_tools = any(c['id'] == 'plugin.tools' for c in host.tool('list_commands', {'filter':'plugin.tools'}))
 
 # Hosts that publish installed plugins as tools also validate the generated input schema.
 if has_plugin_tools:
     with Headless(plugins_dir=Path(ROOT)/'dist') as host:
-        def run_tool(entry, params, allow_error=False):
+        def run_tool(params, allow_error=False):
             try:
-                reply = host.tool(f'techsquid-bearings.{entry}', params, allow_error=allow_error)
+                reply = host.tool('techsquid-bearings.make-csk', params, allow_error=allow_error)
             except RuntimeError as error:
                 # Schema failures can arrive as JSON-RPC Invalid params before the guest runs.
                 if allow_error and str(error).startswith("{'code': -32602,"):

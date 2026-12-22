@@ -36,7 +36,7 @@ Blank head sizes are filled from the standard of the head and drive: socket M1.6
 | `head_diameter` | standard | Shown as Custom head diameter, mm. On a hex head, the width across the flats |
 | `head_height` | standard | Shown as Custom head height, mm. One of the two is enough, except on a countersunk head |
 | `thread_length` | standard | Threaded length from the tip of the cylinder, mm. A point is not included. Empty threads the whole shank on a short screw and the standard length `b` on a long one. Anything up to the full length threads all of the cylinder: above a point, and between the chamfers of a set screw |
-| `thread_modeled` | true | Cut the thread profile. False leaves a cosmetic thread, which rebuilds faster |
+| `thread_modeled` | true | Cut the thread profile. False leaves a cosmetic thread, which rebuilds faster. The live preview always shows the cosmetic thread |
 
 An edge or face reference carries the selected world body name, topology index and world point, for example `{"type":"edge","body":"Rail","index":7,"point":[0,2.1,20]}`. A wall pick uses `"type":"face"`. Use the body, index and point from the same pick. Sketch picks name their sketch by feature id or name. Examples include `{"type":"external_sketch_point","sketch":2,"id":"p1"}`, `{"type":"external_sketch_curve","sketch":2,"id":"c1"}` and `{"type":"profile","sketch":2,"index":0}`.
 

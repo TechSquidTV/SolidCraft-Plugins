@@ -4,6 +4,7 @@
   ],
   "description": "Heat-set inserts from CNC Kitchen, or the ones JLCPCB's 3D printing service, JLC3DP, installs for you. Pick sketch points or circles: each gets the hole for an insert, and the insert.",
   "id": "techsquid-inserts",
+  "min_host_version": "0.51.0",
   "name": "Heat-set inserts",
   "runtime": {
     "commands": [
@@ -26,6 +27,7 @@
       "occurrence.reparent",
       "parameters.list",
       "parameters.users",
+      "plugin.preview",
       "sketch.create",
       "sketch.finish",
       "sketch.inspect",

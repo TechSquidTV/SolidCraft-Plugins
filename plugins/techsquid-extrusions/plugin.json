@@ -4,6 +4,7 @@
   ],
   "description": "MISUMI 5 series T-slot and OpenBuilds V-slot rails, with slot nuts. Place fixed-length components on points, or build independent rails along straight sketch lines.",
   "id": "techsquid-extrusions",
+  "min_host_version": "0.51.0",
   "name": "Extrusions",
   "runtime": {
     "commands": [
@@ -28,6 +29,7 @@
       "occurrence.reparent",
       "parameters.list",
       "parameters.users",
+      "plugin.preview",
       "sketch.arc.three_point",
       "sketch.circle.center",
       "sketch.constraint.coincident",

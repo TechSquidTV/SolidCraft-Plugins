@@ -4,6 +4,7 @@
   ],
   "description": "Place plain hex nuts or nylon-insert lock nuts, with optional captive pockets and bolt holes. Pick sketch points or circles, or place a loose nut at the origin.",
   "id": "techsquid-nuts",
+  "min_host_version": "0.51.0",
   "name": "Hex nuts",
   "runtime": {
     "commands": [
@@ -30,6 +31,7 @@
       "occurrence.reparent",
       "parameters.list",
       "parameters.users",
+      "plugin.preview",
       "select.set",
       "selection.get",
       "sketch.arc.three_point",

@@ -16,7 +16,7 @@ The bore and its parent occurrences must be in their saved positions for the rig
 
 A sketch point or circle places the top of the shank at the point or circle centre. Clicking inside a circular sketch profile also selects its centre. The head points along the sketch normal by default. With an empty selection, the screw sits on the origin with the head toward +Z and the shank toward −Z. The reply lists the placements in `points` and gives their number in `count`.
 
-The form opens on an M3 socket-head screw, 12 mm long, with its 2.5 mm hex socket. Drive is Standard, which follows the Head, so changing the Head alone gives a sensible screw. Size lists the common machine screw sizes, M1.6 to M20, with the coarse thread. For any other metric size, such as `M8x1` or `M3.5x0.6`, type it in Custom size, which replaces Size. Leave the custom head diameter and height empty to use the standard for that size and head. Fill one and the other stays the standard, except a countersunk head, which takes both or neither. A size with no standard head here needs both. On a hex head the diameter is the width across the flats.
+The form opens on an M3 socket-head screw, 12 mm long, with its 2.5 mm hex socket. Drive is Standard, which follows the Head, so changing the Head alone gives a sensible screw. Size lists the common machine screw sizes, M1.6 to M20, with the coarse thread. For any other metric size, such as `M8x1` or `M3.5x0.6`, type it in Custom size, under Custom sizes, which replaces Size. Leave the custom head diameter and height empty to use the standard for that size and head. Fill one and the other stays the standard, except a countersunk head, which takes both or neither. A size with no standard head here needs both. On a hex head the diameter is the width across the flats.
 
 Blank head sizes are filled from the standard of the head and drive: socket M1.6 to M64 (DIN 912 / ISO 4762); button M3 to M16 (ISO 7380-1); countersunk with a hex socket M3 to M20 (ISO 10642, a 90° cone to a sharp edge); countersunk with a slot or a Phillips recess M1.6 to M10 (ISO 2009 and ISO 7046-1, a 90° cone with a cylindrical land above it, M3 being 5.5 by 1.65 mm); hex M1.6 to M64 (ISO 4017); pan with a slot M1.6 to M10 (ISO 1580, M3 being 5.6 by 1.8 mm); pan with a Phillips recess M1.6 to M10 (ISO 7045, the same width and taller, M3 being 5.6 by 2.4 mm); cheese M1.6 to M10 (ISO 1207).
 
@@ -40,7 +40,19 @@ Blank head sizes are filled from the standard of the head and drive: socket M1.6
 
 An edge or face reference carries the selected world body name, topology index and world point, for example `{"type":"edge","body":"Rail","index":7,"point":[0,2.1,20]}`. A wall pick uses `"type":"face"`. Use the body, index and point from the same pick. Sketch picks name their sketch by feature id or name. Examples include `{"type":"external_sketch_point","sketch":2,"id":"p1"}`, `{"type":"external_sketch_curve","sketch":2,"id":"c1"}` and `{"type":"profile","sketch":2,"index":0}`.
 
-A set screw and a threaded rod have no head, so both head sizes stay empty.
+The form shows only the fields the chosen screw uses, with **Thread and tip** and **Custom sizes** as sections that fold. Custom sizes opens folded from SolidCraft 0.65 and unfolded before that.
+
+| Field | Hidden when |
+|---|---|
+| `drive` | Head is Threaded rod |
+| `drive_size` | Head is Threaded rod, Drive is None, or Create is Hole only |
+| `head_diameter`, `head_height` | Head is Set screw or Threaded rod |
+| `hole_type` | Create is Screw only |
+| `flip` | Create is Screw and hole, or Hole only |
+| `tip`, `thread_length` | Create is Hole only |
+| `thread_modeled` | Create is Hole only, unless Hole type is Tapped |
+
+SolidCraft drops a hidden field from a program's run too, without an error: `flip` with Screw and hole builds the screws unflipped. Hole type offers Clearance, head recessed only for a screw with a head, and a program that asks for it without one is refused with "is not an available choice". SolidCraft also checks a program's values against the form, so `size` takes only a listed size; put any other, such as `M3x0.5`, in `custom_size`.
 
 Create decides whether the part gets a hole. `Screw only`, the default, builds the screw and leaves the part alone. `Screw and hole` first drills the part under each picked point, and `Hole only` drills without a screw. A hole needs picked points on a part. With nothing picked, `Screw and hole` puts a loose screw on the origin and its reply's `note` says no hole was drilled, and `Hole only` asks you to pick the points; the hole is one ordinary `solid.hole` feature on those sketch points, so it follows the sketch and can be edited afterwards. Every hole is as deep as the screw reaches, so it goes through a part thinner than that.
 

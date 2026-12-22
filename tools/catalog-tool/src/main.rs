@@ -190,6 +190,7 @@ fn insert_sizes() -> Vec<Value> {
 fn field_order(plugin: &Value) -> &'static [&'static str] {
     match plugin.as_str() {
         Some("techsquid-inserts") => &techsquid_inserts::insert::FIELD_ORDER,
+        Some("techsquid-screws") => &techsquid_screws::screw::FIELD_ORDER,
         _ => &[],
     }
 }

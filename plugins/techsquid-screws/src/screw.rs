@@ -256,6 +256,26 @@ pub struct Params {
     pub resolved: Resolved,
 }
 
+/// The dialog's order: what every screw needs, then the thread, then the sizes that
+/// replace a standard one. `catalog-tool` writes the manifest's fields in it.
+pub const FIELD_ORDER: [&str; 15] = [
+    "size",
+    "length",
+    "head",
+    "drive",
+    "create",
+    "hole_type",
+    "placement",
+    "flip",
+    "thread_modeled",
+    "thread_length",
+    "tip",
+    "custom_size",
+    "drive_size",
+    "head_diameter",
+    "head_height",
+];
+
 pub fn parse(v: &Value) -> Result<Params, FieldError> {
     input::workflow_fields(v, include_str!("../plugin.json"), "make-screw")?;
     let size_field = designation::size_field(v);

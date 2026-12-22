@@ -1737,11 +1737,10 @@ mod tests {
             let p = screw::parse(&json!({"size": size})).unwrap();
             assert!(p.resolved.major.is_some(), "{size}");
         }
-        // The dialog lists optional fields by key, so a sketch comes before its point.
         assert!(props.get("point").is_none());
         assert!(props.get("placement").is_some());
         assert!(props.get("custom_size").is_some());
-        // One box sizes whichever drive is chosen, and it sorts next to Custom size.
+        // One box sizes whichever drive is chosen.
         assert!(props.get("drive_size").is_some());
         for old in ["torx", "slot", "phillips", "hex"] {
             assert!(props.get(old).is_none(), "{old}");
@@ -1756,6 +1755,60 @@ mod tests {
             let p = screw::parse(&json!({"drive": drive}));
             assert!(p.is_ok(), "{drive}: {p:?}");
         }
+    }
+
+    #[test]
+    fn the_dialog_hides_only_what_the_screw_cannot_use() {
+        let form = plugin_kit::form::Form::of(include_str!("../plugin.json"), "make-screw");
+        assert_eq!(form.schema()["x-solidcraft-field-order"], "declared");
+        // With conditions in the form the host holds a program to `required` too.
+        assert!(form.schema().get("required").is_none());
+        let runs = form.runs(
+            json!({"size": "M6", "length": 30}),
+            &["create", "head", "drive", "hole_type"],
+        );
+        let values = |key: &str| match key {
+            "hole_type" => vec![json!(screw::TAPPED), json!(screw::RECESSED)],
+            "drive" => vec![json!("Torx"), json!("Slotted")],
+            "tip" => vec![json!("Point"), json!("Cup")],
+            "drive_size" => vec![json!("T10"), json!("2.5x1.3")],
+            "flip" => vec![json!(true)],
+            "thread_modeled" => vec![json!(false)],
+            "head_diameter" | "head_height" => vec![json!(9.0), json!(7.0)],
+            "thread_length" => vec![json!(5.0), json!(7.0)],
+            other => panic!("{other} is hidden but has no values here"),
+        };
+        // A hole alone keeps its unused drive, tip and thread settings, so only the hole
+        // counts, and the thread it is tapped with.
+        let made = |v: &Value| {
+            screw::parse(v).map(|p| {
+                if p.create.part() {
+                    return format!("{p:?}");
+                }
+                let kind = &p.hole.as_ref().unwrap().kind;
+                let tapped = matches!(kind, screw::HoleKind::Tapped { .. });
+                format!("{:?} {:?}", p.hole, tapped.then_some(p.modeled))
+            })
+        };
+        let seen = form.check(&runs, values, made);
+        assert_eq!(
+            Vec::from_iter(seen.hidden),
+            [
+                "drive",
+                "drive_size",
+                "flip",
+                "head_diameter",
+                "head_height",
+                "hole_type",
+                "thread_length",
+                "thread_modeled",
+                "tip"
+            ]
+        );
+        assert_eq!(
+            Vec::from_iter(seen.withheld),
+            ["hole_type: \"Clearance, head recessed\""]
+        );
     }
 
     #[test]

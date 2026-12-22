@@ -31,6 +31,8 @@ To place loose hardware, pick a sketch point or circle for **Placement**. You ca
 
 The default is an M3 × 12 socket-head screw. Choose **Screw and hole** to drill the part at your picked points, or **Hole only** to create just the holes. Countersunk screws, set screws and threaded rod use overall length; other headed screws are measured under the head.
 
+The form shows only the fields your screw uses. For a fine pitch, a special head or a drive of another size, open **Custom sizes** at the bottom.
+
 **Screw and hole** attaches each screw to its hole with a rigid joint. Moving the source point moves the screw, and changing a counterbore's depth moves its head with the floor. The attachment is saved in the design and works without the plugin installed.
 
 **Breaking change:** new screw-and-hole placements are attached. Regenerate previously created placements to add these joints; upgrading the plugin does not attach existing screws. A missing or ambiguous seat is refused.

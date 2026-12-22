@@ -1072,6 +1072,53 @@ def parts_keep_their_own_threads(name, first, second):
 NUT, INSERT, SCREW = (("techsquid-nuts", "make-nut"), ("techsquid-inserts", "make-insert"),
                       ("techsquid-screws", "make-screw"))
 TNUT = ("techsquid-extrusions", "make-t-nut")
+RAIL = ("techsquid-extrusions", "make-extrusion")
+
+
+def names_of(name, first, runs, wanted):
+    """The bodies of several plugin runs in one design, after the steps in `first`."""
+    steps = list(first)
+    for step in runs:
+        if isinstance(step, tuple):
+            plugin, entry, params = step
+            step = {"command": "plugin.run", "params": {
+                "path": os.path.join(ROOT, "dist", plugin), "approval": approval(plugin),
+                "entry": entry, "params": params}}
+        steps.append(step)
+    code, text, results = run(steps + [{"command": "inspect.measure", "params": {"summary": True}}])
+    if killed(code):
+        skip(name, "host killed while loading plugin")
+        return
+    if code != 0 or not results:
+        check(name, False, "| " + last_line(text))
+        return
+    found = [b["name"] for b in body(results[-1])["bodies"]]
+    check(name, all(want in found for want in wanted), f"| bodies {found}")
+
+
+names_of("rail: 40 screw holes get a name SolidCraft takes", [],
+         [(*RAIL, {"length": 6000, "screw_holes": True,
+                   "hole_positions": " ".join(str(50 + 100 * i) for i in range(40))})],
+         ["T-slot 2020 x 6000 40 holes +Y"])
+names_of("rail: a plain rail after a tapped one is not numbered", [],
+         [(*RAIL, {"length": 300, "end_taps": "Start", "thread_modeled": False}), (*RAIL, {"length": 300})],
+         ["T-slot 2020 x 300 taps start", "T-slot 2020 x 300"])
+
+
+def path_sketch(name, y):
+    return [{"command": "sketch.create", "params": {"name": name, "plane": "XY"}},
+            {"command": "sketch.line", "params": {"points": [[0, y], [300, y]]}},
+            {"command": "sketch.finish", "params": {}}]
+
+
+def path_rail(sketch):
+    return (*RAIL, {"mode": "Sketch driven", "placement": picks(sketch, "l1", curve=True)})
+
+
+names_of("rail: a second sketch-driven rail after the first was renamed", path_sketch("A", 0),
+         [path_rail("A"), {"command": "body.rename", "params": {"body": "T-slot 2020 path l1", "name": "Left post"}},
+          *path_sketch("B", 100), path_rail("B")],
+         ["Left post", "T-slot 2020 path l1 (2)"])
 parts_keep_their_own_threads("threads: M5 plain and nylon-insert nuts retain their own geometry",
                              run_of(*NUT, {"size": "M5"}), run_of(*NUT, {"size": "M5", "style": "Nylon-insert lock nut"}))
 parts_keep_their_own_threads("threads: an M5 nut and a thicker M5 nut",

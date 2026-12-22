@@ -224,9 +224,12 @@ fn add_custom(size: &mut Value) {
     size["oneOf"].as_array_mut().unwrap().push(custom);
 }
 
-/// The order of a plugin's dialog fields, for a form that shows them as declared.
-fn field_order(plugin: &Value) -> &'static [&'static str] {
+/// The order of a dialog's fields, for a form that shows them as declared.
+fn field_order(plugin: &Value, entry: &str) -> &'static [&'static str] {
     match plugin.as_str() {
+        Some("techsquid-extrusions") if entry == "make-t-nut" => {
+            &techsquid_extrusions::tnut::FIELD_ORDER
+        }
         Some("techsquid-bearings") => &bearings_manifest::FIELD_ORDER,
         Some("techsquid-extrusions") => &techsquid_extrusions::rail::FIELD_ORDER,
         Some("techsquid-nuts") => &techsquid_nuts::nut::FIELD_ORDER,
@@ -324,7 +327,7 @@ fn update_manifest(
     commands.extend(plugin_kit::component::commands().map(str::to_string));
     manifest["runtime"]["commands"] = json!(commands);
     // The text, not the value: the order of the fields is part of the dialog.
-    let updated = ordered::pretty(&manifest, &|_| field_order(&manifest["id"]))?;
+    let updated = ordered::pretty(&manifest, &|entry| field_order(&manifest["id"], entry))?;
     if updated != original {
         if !write {
             return Err(

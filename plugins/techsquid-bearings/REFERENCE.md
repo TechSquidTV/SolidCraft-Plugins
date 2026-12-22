@@ -78,7 +78,9 @@ A CSK part saves its actual geometry separately from the original reference base
 and source URL. A changed preset retains its designation only as its starting point
 and is marked custom; it does not claim that the modified shape is a catalog part.
 Custom mode saves a null designation and null reference. The generator assigns no
-manufacturer, supplier or BOM part number.
+manufacturer, supplier or BOM part number. The description of a changed or custom part
+gives its sizes, such as `Custom CSK12P, 12 x 32 x 10 mm, dust covers, inner keyway 3 x
+1.8 mm`, so two of them read apart in the BOM.
 
 Repeated placements with the same starting designation and resolved dimensions
 reuse one definition. Explicit overrides equal to defaults also reuse that preset.

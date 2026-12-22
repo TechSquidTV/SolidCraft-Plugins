@@ -38,10 +38,24 @@ pub fn reserve_part(taken: &mut Vec<String>, base: &str, bodies: &[&str]) -> Str
                 .is_some_and(|prefix| prefix.eq_ignore_ascii_case(&candidate))
                 && name.as_bytes().get(candidate.len()) == Some(&separator)
         };
+        // Another part's name can start with this one's, `T-slot 2020 x 300 taps start`,
+        // and its bodies are its own. Its features start with its whole name.
+        let of_longer = |body: &str| {
+            taken.iter().any(|name| {
+                let part = name.split(':').next().unwrap_or_default();
+                part.len() > candidate.len()
+                    && part.len() < name.len()
+                    && body
+                        .strip_prefix(part)
+                        .is_some_and(|rest| rest.is_empty() || rest.starts_with(' '))
+            })
+        };
         // A layout sketch or assembly can start with the product's name too.
         // Only bodies own space-separated suffixes such as "Seal front".
         let occupied = taken.iter().any(|name| derived(name, b':'))
-            || bodies.iter().any(|name| derived(name, b' '));
+            || bodies
+                .iter()
+                .any(|name| derived(name, b' ') && !of_longer(name));
         if !occupied {
             return candidate;
         }
@@ -107,6 +121,29 @@ mod tests {
         assert_eq!(
             reserve_part(&mut taken, "Solid V Wheel", &bodies),
             "Solid V Wheel"
+        );
+    }
+
+    #[test]
+    fn a_longer_named_part_leaves_the_shorter_name_free() {
+        let tapped = "T-slot 2020 x 300 taps start";
+        let mut taken = vec![tapped.to_string(), format!("{tapped}: Section")];
+        assert_eq!(
+            reserve_part(&mut taken, "T-slot 2020 x 300", &[tapped]),
+            "T-slot 2020 x 300"
+        );
+        // Its own second one is still numbered.
+        assert_eq!(
+            reserve_part(&mut taken, "T-slot 2020 x 300", &[tapped]),
+            "T-slot 2020 x 300 (2)"
+        );
+        // The same for a part of several bodies.
+        let custom = "CSK clutch CSK12P custom";
+        let ring = format!("{custom} Inner ring");
+        let mut taken = vec![ring.clone(), format!("{custom}: Inner ring: Section")];
+        assert_eq!(
+            reserve_part(&mut taken, "CSK clutch CSK12P", &[&ring]),
+            "CSK clutch CSK12P"
         );
     }
 

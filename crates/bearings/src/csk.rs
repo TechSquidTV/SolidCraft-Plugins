@@ -259,6 +259,41 @@ impl Geometry {
             .is_none_or(|preset| *self != preset.geometry())
     }
 
+    /// The parts list's line. A changed preset or a custom part gives its sizes, because
+    /// two of them can share a designation, or have none.
+    pub fn description(&self) -> String {
+        if let (Some(preset), false) = (self.designation, self.customized()) {
+            return preset.designation().into();
+        }
+        let mm = plugin_kit::name::length;
+        let mut text = format!(
+            "{}, {} x {} x {} mm, {}",
+            self.designation
+                .map_or("Custom CSK clutch".into(), |preset| {
+                    format!("Custom {}", preset.designation())
+                }),
+            mm(self.bore),
+            mm(self.diameter),
+            mm(self.width),
+            self.closure.label().to_lowercase()
+        );
+        for (ring, key, usual) in [
+            ("inner", self.inner_keyway, 0.0),
+            ("outer", self.outer_keyway, 180.0),
+        ] {
+            let Some(key) = key else { continue };
+            text.push_str(&format!(
+                ", {ring} keyway {} x {} mm",
+                mm(key.width),
+                mm(key.depth)
+            ));
+            if key.angle_degrees != usual {
+                text.push_str(&format!(" at {} deg", mm(key.angle_degrees)));
+            }
+        }
+        text
+    }
+
     pub fn dimensions(&self) -> Envelope {
         Envelope {
             bore: self.bore,
@@ -500,7 +535,7 @@ pub fn ensure<R: Runner>(
         }
     );
     library.ensure(&plugin_kit::component::Definition {
-        plugin: creator, base: &name, description: designation,
+        plugin: creator, base: &name, description: &geometry.description(),
         bom_type: "normal",
         site: plugin_kit::component::Site::Origin,
     }, "", &representation(geometry), |library, name, frame| {
@@ -543,6 +578,27 @@ mod tests {
         let mut g = Csk::Csk12.geometry();
         g.bore = g.diameter;
         assert!(g.validate().is_err());
+    }
+
+    #[test]
+    fn a_changed_or_custom_clutch_is_described_by_its_sizes() {
+        for preset in ALL {
+            assert_eq!(preset.geometry().description(), preset.designation());
+        }
+        let mut g = Csk::Csk12P.geometry();
+        g.inner_keyway.as_mut().unwrap().width = 3.0;
+        assert_eq!(
+            g.description(),
+            "Custom CSK12P, 12 x 32 x 10 mm, dust covers, inner keyway 3 x 1.8 mm"
+        );
+        let mut g = Csk::Csk12Pp.geometry();
+        g.designation = None;
+        g.bore = 13.5;
+        g.outer_keyway.as_mut().unwrap().angle_degrees = 90.0;
+        assert_eq!(
+            g.description(),
+            "Custom CSK clutch, 13.5 x 32 x 10 mm, dust covers, inner keyway 4 x 1.2 mm, outer keyway 2 x 0.6 mm at 90 deg"
+        );
     }
 
     #[test]

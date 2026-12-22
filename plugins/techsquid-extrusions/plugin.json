@@ -250,6 +250,37 @@
         "effect": "edit",
         "input_schema": {
           "properties": {
+            "type": {
+              "default": "Pre-assembly",
+              "description": "Pre-assembly is the MISUMI HNTT5 nut, 10 mm long, which slides in from the end of the rail. Post-assembly is the HNTP5 nut, 17 mm long, which goes in through the slot and has a spring ball under it. Size picks the M3, M4 or M5 version.",
+              "enum": [
+                "Pre-assembly",
+                "Post-assembly"
+              ],
+              "title": "Type",
+              "type": "string"
+            },
+            "size": {
+              "default": "M5",
+              "description": "M3, M4 or M5. The outer shape stays the same within each nut type; Size changes the tapped hole and MISUMI part number.",
+              "enum": [
+                "M3",
+                "M4",
+                "M5"
+              ],
+              "title": "Size",
+              "type": "string"
+            },
+            "slot": {
+              "default": "T-slot",
+              "description": "The rail the nut sits in. The nut hangs under the lips, 2 mm below the face of a T-slot and 1.8 mm below the face of a V-slot.",
+              "enum": [
+                "T-slot",
+                "V-slot"
+              ],
+              "title": "Slot",
+              "type": "string"
+            },
             "along": {
               "default": "Sketch X",
               "description": "The sketch axis the rail runs along, so the nut lies along the slot.",
@@ -274,51 +305,15 @@
                 "version": 1
               }
             },
-            "size": {
-              "default": "M5",
-              "description": "M3, M4 or M5. The outer shape stays the same within each nut type; Size changes the tapped hole and MISUMI part number.",
-              "enum": [
-                "M3",
-                "M4",
-                "M5"
-              ],
-              "title": "Size",
-              "type": "string"
-            },
-            "slot": {
-              "default": "T-slot",
-              "description": "The rail the nut sits in. The nut hangs under the lips, 2 mm below the face of a T-slot and 1.8 mm below the face of a V-slot.",
-              "enum": [
-                "T-slot",
-                "V-slot"
-              ],
-              "title": "Slot",
-              "type": "string"
-            },
             "thread_modeled": {
               "default": true,
               "description": "On cuts the thread into the hole. Off drills the tap hole and lists the thread.",
               "title": "Modeled thread",
               "type": "boolean"
-            },
-            "type": {
-              "default": "Pre-assembly",
-              "description": "Pre-assembly is the MISUMI HNTT5 nut, 10 mm long, which slides in from the end of the rail. Post-assembly is the HNTP5 nut, 17 mm long, which goes in through the slot and has a spring ball under it. Size picks the M3, M4 or M5 version.",
-              "enum": [
-                "Pre-assembly",
-                "Post-assembly"
-              ],
-              "title": "Type",
-              "type": "string"
             }
           },
-          "required": [
-            "type",
-            "size",
-            "slot",
-            "along"
-          ],
           "type": "object",
+          "x-solidcraft-field-order": "declared",
           "x-solidcraft-icon": "icons/make-t-nut.svg"
         },
         "name": "make-t-nut",

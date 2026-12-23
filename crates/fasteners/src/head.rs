@@ -113,7 +113,10 @@ const BUTTON: &[(f64, f64, f64)] = &[
 ];
 
 /// ISO 10642:2004 Table 1: the theoretical `dk` max and `k` max. That diameter is the sharp edge of
-/// the 90° cone, `d + 2k`, so the head sits flush in a 90° countersink.
+/// the 90° cone, `d + 2k`, so the head sits flush in a 90° countersink. M14 is the
+/// non-preferred size; its row was read from
+/// <https://westfieldfasteners.co.uk/Standards/ScrewBolt-SHCsk-M.html>, whose other rows
+/// agree with these.
 const COUNTERSUNK: &[(f64, f64, f64)] = &[
     (3.0, 6.72, 1.86),
     (4.0, 8.96, 2.48),
@@ -122,6 +125,7 @@ const COUNTERSUNK: &[(f64, f64, f64)] = &[
     (8.0, 17.92, 4.96),
     (10.0, 22.40, 6.20),
     (12.0, 26.88, 7.44),
+    (14.0, 30.80, 8.40),
     (16.0, 33.60, 8.80),
     (20.0, 40.32, 10.16),
 ];
@@ -553,6 +557,7 @@ mod tests {
             (8.0, 17.92, 4.96),
             (10.0, 22.40, 6.20),
             (12.0, 26.88, 7.44),
+            (14.0, 30.80, 8.40),
             (16.0, 33.60, 8.80),
             (20.0, 40.32, 10.16),
         ];
@@ -851,6 +856,7 @@ mod tests {
             assert_eq!(thread_length(HeadKind::Button, d), Some(b), "M{d}");
             assert_eq!(thread_length(HeadKind::Countersunk, d), Some(b), "M{d}");
         }
+        assert_eq!(thread_length(HeadKind::Countersunk, 14.0), Some(40.0));
         assert_eq!(thread_length(HeadKind::Countersunk, 20.0), Some(52.0));
         let small_and_large = [
             HeadKind::PanCross,
@@ -940,6 +946,7 @@ mod tests {
             (8.0, 1.25, 45.0, 50.0),
             (10.0, 1.5, 50.0, 55.0),
             (12.0, 1.75, 60.0, 65.0),
+            (14.0, 2.0, 65.0, 70.0),
             (16.0, 2.0, 70.0, 80.0),
             (20.0, 2.5, 90.0, 100.0),
         ];

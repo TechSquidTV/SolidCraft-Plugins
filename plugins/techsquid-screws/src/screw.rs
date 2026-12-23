@@ -2415,7 +2415,7 @@ mod tests {
                 }
             }
         }
-        assert_eq!(cut, 20 + 8 + 9 + 13);
+        assert_eq!(cut, 20 + 8 + 10 + 13);
     }
 
     #[test]
@@ -2551,6 +2551,19 @@ mod tests {
                 "{v}"
             );
         }
+        // M14 is a non-preferred size, and is sized like the rest.
+        let m14 =
+            json!({"size": "Custom", "typed_size": "M14", "head": "Countersunk", "length": 70});
+        let m14 = parse(&m14).unwrap();
+        assert_eq!(
+            m14.resolved.head,
+            ResolvedHead::Countersunk {
+                diameter: 30.8,
+                height: 8.4
+            }
+        );
+        assert_eq!(m14.hex.unwrap().across_flats, 10.0);
+        assert_eq!(m14.thread_length, Some(40.0));
         // Phillips is ISO 7046-1 and Slotted is ISO 2009: the same lower, narrower head.
         let flat = ResolvedHead::Countersunk {
             diameter: 5.5,

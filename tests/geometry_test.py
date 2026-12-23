@@ -455,6 +455,9 @@ loose_screw("screw: set screw with no drive, flat point only",
 # ISO 10642 measures the length overall: a 1.86 mm cone head on 10.14 mm of shank.
 loose_screw("screw: ISO 10642 countersunk, 90 degree cone", {"head": "Countersunk", "drive": "None"},
             cyl(3, 12 - 1.86) + frustum(3, 6.72, 1.86))
+loose_screw("screw: ISO 10642 countersunk M14, 10 mm hex socket",
+            {"size": "Custom", "typed_size": "M14", "head": "Countersunk", "length": 70},
+            cyl(14, 70 - 8.4) + frustum(14, 30.8, 8.4) - hexagon(10, 4.5))
 # ISO 1580 pan: a 5.6 x 1.8 cylinder with its top edge rounded to 0.9.
 ROUNDED = 2 * PI * (2.8 - 0.2234 * 0.9) * 0.9 ** 2 * (1 - PI / 4)
 loose_screw("screw: ISO 1580 pan head, rounded edge", {"head": "Pan head", "drive": "None"},

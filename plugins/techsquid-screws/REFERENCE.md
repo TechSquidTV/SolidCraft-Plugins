@@ -99,7 +99,7 @@ Pick the head and the drive in the dialog and the screw follows the standard in 
 |---|---|---|---|---|---|---|
 | Socket head cap screw | Socket head, Standard or Hex socket | ISO 4762 / DIN 912 | M1.6 to M64 | head, key size and depth, thread length | ARAMFIX data sheet "DIN 912"; [fasteners.eu](https://www.fasteners.eu/standards/DIN/912/) | yes |
 | Button head screw | Button head, Standard or Hex socket | ISO 7380-1:2011 | M3 to M16 | head and its dome, key size and depth, thread length | the standard, Table 1 | yes |
-| Countersunk socket screw | Countersunk, Standard or Hex socket | ISO 10642:2004 | M3 to M20 | head (90° cone), key size and depth, thread length | the standard, Table 1 | yes |
+| Countersunk socket screw | Countersunk, Standard or Hex socket | ISO 10642:2004 | M3 to M20 | head (90° cone), key size and depth, thread length | the standard, Table 1; [Westfield Fasteners](https://westfieldfasteners.co.uk/Standards/ScrewBolt-SHCsk-M.html) for the M14 head | yes |
 | Countersunk Phillips screw | Countersunk, Phillips | ISO 7046-1:2011 | M1.6 to M10 | head with its land, recess number, depth and width, thread length | the standard, Table 1 | yes |
 | Countersunk slotted screw | Countersunk, Slotted | ISO 2009:2011 | M1.6 to M10 | head with its land, slot, thread length | the standard, Table 1 | yes |
 | Pan head Phillips screw | Pan head, Standard or Phillips | ISO 7045:2011 | M1.6 to M10 | head and its dome, recess number, depth and width, thread length | the standard, Table 1 (the 1994 edition has the same values) | yes |

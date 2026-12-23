@@ -6,7 +6,7 @@ Add OpenBuilds V-slot wheels to [SolidCraft](https://github.com/tangency-labs/so
 
 ## Install
 
-Download `techsquid-v-wheels-0.4.0.zip` from the repository's releases. In SolidCraft, choose **Plugins > Install plugin…** and select the zip. This plugin needs [SolidCraft 0.51 or newer](../../docs/parts-library.md#host-requirements). The Bearings and Extrusions plugins are optional; this package contains the shared bearing builder.
+Download `techsquid-v-wheels-0.5.0.zip` from the repository's releases. In SolidCraft, choose **Plugins > Install plugin…** and select the zip. This plugin needs [SolidCraft 0.51 or newer](../../docs/parts-library.md#host-requirements). The Bearings and Extrusions plugins are optional; this package contains the shared bearing builder.
 
 ## Use
 

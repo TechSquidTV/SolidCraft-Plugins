@@ -235,9 +235,9 @@ profiles; the [OpenBuilds ledger](../../docs/sources/openbuilds.md) includes the
 
 ### Older field names
 
-After 0.4.0, one entry makes every bearing. These keys are refused, with no alias:
+Since 0.5.0, one entry makes every bearing. These keys are refused, with no alias:
 
-| 0.4.0 | Now |
+| 0.4.0 | 0.5.0 |
 |---|---|
 | `make-csk` | `make-bearing` with `"type":"One-way clutch"` |
 | `make-bearing` with `size` | `bore` and `diameter`. `{"size":"6203"}` becomes `{"bore":"17","diameter":"40"}`. |

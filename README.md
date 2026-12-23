@@ -8,7 +8,7 @@ Build the hardware and frames your designs need without modeling every part from
 
 The plugins need [SolidCraft 0.52 or newer](docs/parts-library.md#host-requirements). Bearings and V-wheels also run on 0.51.
 Saved example designs open without the plugins.
-[0.4.0 release notes](release-notes/v0.4.0.md)
+[0.5.0 release notes](release-notes/v0.5.0.md)
 
 ## Plugin List
 

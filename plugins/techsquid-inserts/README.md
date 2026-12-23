@@ -1,6 +1,6 @@
 # Heat-set inserts
 
-This plugin needs [SolidCraft 0.51 or newer](../../docs/parts-library.md#host-requirements).
+This plugin needs [SolidCraft 0.52 or newer](../../docs/parts-library.md#host-requirements).
 
 Add reusable threaded connections to your printed parts. This [SolidCraft](https://github.com/tangency-labs/solidcraft) plugin places heat-set inserts and prepares their holes in one step: CNC Kitchen's, which you install, or the ones JLCPCB's 3D printing service installs for you.
 

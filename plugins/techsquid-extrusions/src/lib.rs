@@ -7,6 +7,7 @@
 //! path-derived machining planes: see [`path`].
 //! `make-t-nut` puts a slot nut under the lips of a rail: see [`tnut`].
 
+pub mod hints;
 pub mod path;
 pub mod provider;
 pub mod rail;
@@ -459,6 +460,11 @@ plugin_kit::guest! {
             describe: |p: &crate::tnut::Params| format!("making a {}", crate::tnut::body_base(p)),
         },
     ],
+}
+
+plugin_kit::dialog_hook! {
+    "make-extrusion" => crate::hints::rail_patches,
+    "make-t-nut" => crate::hints::nut_patches,
 }
 
 #[cfg(test)]

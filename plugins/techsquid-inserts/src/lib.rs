@@ -9,6 +9,7 @@
 //! outside from `jlc`.
 
 pub mod catalog;
+pub mod hints;
 pub mod insert;
 pub mod jlc;
 pub mod knurl;
@@ -1652,3 +1653,5 @@ plugin_kit::guest! {
         describe: crate::describe,
     }],
 }
+
+plugin_kit::dialog_hook! { "make-insert" => crate::hints::patches }

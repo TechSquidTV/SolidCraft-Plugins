@@ -12,7 +12,7 @@
 //! and the plastic hole that row is meant for. `diameter` is D1, `hole` is the plastic
 //! hole D2, and `wall` is the minimum wall beside that hole. A blind hole is at least
 //! the insert length plus 1 mm. `#2-56` is drilled as a plain bore because the
-//! tap catalogue of SolidCraft 0.51, the oldest these plugins run on, starts at `#4-40`.
+//! tap catalogue of SolidCraft 0.52, the oldest this plugin runs on, starts at `#4-40`.
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Row {
@@ -29,7 +29,7 @@ pub struct Row {
     pub wall: f64,
     /// Basic major diameter of the thread, for the outside-diameter check.
     pub major: f64,
-    /// A bore with no thread name, for `#2-56`: SolidCraft 0.51 has no tap for it.
+    /// A bore with no thread name, for `#2-56`: SolidCraft 0.52 has no tap for it.
     pub plain_bore: Option<f64>,
 }
 

@@ -1,6 +1,6 @@
 # Hexagon nuts
 
-This plugin needs [SolidCraft 0.51 or newer](../../docs/parts-library.md#host-requirements).
+This plugin needs [SolidCraft 0.52 or newer](../../docs/parts-library.md#host-requirements).
 
 Add plain ISO 4032 hex nuts and DIN 985 nylon-insert lock nuts to your [SolidCraft](https://github.com/tangency-labs/solidcraft) assemblies, complete with optional pockets and bolt holes. Place several at once and keep them organized as reusable components.
 

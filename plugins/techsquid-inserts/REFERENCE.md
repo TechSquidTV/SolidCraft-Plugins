@@ -50,6 +50,10 @@ The reply gives the plastic hole diameter D2 (`plastic_hole`), the minimum wall 
 
 The three `hole_` fields and the three `custom_` fields belong to CNC Kitchen. The form hides them for JLC3DP, and the reply's `note` says they were ignored. It also hides the `hole_` fields when Create is Insert only, and `thread_modeled` when it is Hole only. Glue-in (stepped) is offered for the sizes that have one, and Modeled thread starts off for `#2-56`. SolidCraft drops a hidden field from a program's run too, without an error, and checks the other values against the form. The Custom sizes section opens folded from SolidCraft 0.65.
 
+While you choose, a line under Size gives the insert's width and length, one under Create gives the wall to leave around a heat-set hole, and one under Hole adjustment gives the hole. For JLC3DP, whose hole fields are hidden, the hole is under Create. When the choices can't be built, the line is under the field to change, or under Size when it is a custom one.
+
+![The Insert dialog with its sizes under the fields, for CNC Kitchen and for JLC3DP](../../docs/images/insert-hints.png)
+
 The package uses the shared [verified component library](../../docs/parts-library.md). Geometry and workflow commands include `model.faces`, `selection.get` and `select.set` (to see which way a hole went; the selection is put back), `sketch.inspect`, `sketch.create`, `sketch.line`, `sketch.finish`, `solid.revolve` (the smooth core and the middle chamfer), `solid.sweep` (the knurls, and the slot of two JLC3DP types), `browser.visibility` (to hide the knurl sketches), `solid.move` (an insert whose thread is cut is made on the origin and moved aside before its bore is tapped), `solid.hole`, and `component.list`, `component.create`, `component.metadata`, `component.metadata.set`, `component.activate`, `occurrence.copy`, `occurrence.move` and `occurrence.reparent` to place it.
 
 `short` and `Voron` mark a second row of the same thread. D1 is the insert diameter, D2 is the plastic hole, and W is the minimum wall beside that hole.

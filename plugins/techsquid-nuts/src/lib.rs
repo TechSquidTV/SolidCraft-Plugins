@@ -5,6 +5,7 @@
 //! same six-sided profile as a hex head. A lock nut adds a rolled lip and a captive nylon
 //! insert above its threaded metal hex.
 
+pub mod hints;
 pub mod nut;
 pub mod provider;
 mod seat;
@@ -1393,3 +1394,5 @@ plugin_kit::guest! {
         describe: |p: &crate::nut::Params| format!("making a {} nut", p.designation),
     }],
 }
+
+plugin_kit::dialog_hook! { "make-nut" => crate::hints::patches }

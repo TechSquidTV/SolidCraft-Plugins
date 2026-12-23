@@ -1,57 +1,34 @@
 //! What the dialog says under its fields: the sizes the standards give this screw.
 use crate::screw::{self, HoleKind, Params, ResolvedHead};
 use fasteners::{clearance, metric::number};
-use plugin_kit::host::{labelled, manifest_labels};
-use plugin_kit::FieldError;
-use serde_json::{json, Value};
+use plugin_kit::hint::{self, Hint};
+use serde_json::Value;
 
 /// The dialog hook: a hint for each field that has one.
 pub fn patches(values: &Value) -> Value {
-    let patch = |(field, hint)| (field, json!({ "hint": hint }));
-    Value::Object(hints(values).into_iter().map(patch).collect())
+    hint::patches(hints(values))
 }
 
 /// The hints for the dialog's `values`, by field. A screw that can't be built has one, on
 /// the field to change, or on the choice above it when that field is folded away.
-pub fn hints(values: &Value) -> Vec<(String, String)> {
-    let mut values = values.clone();
-    if let Some(fields) = values.as_object_mut() {
-        // Picks change no size, and half-made ones would hide the rest.
-        fields.remove("placement");
-    }
-    match screw::parse(&values) {
-        Ok(p) => [
+pub fn hints(values: &Value) -> Vec<Hint> {
+    match screw::parse(&hint::unpicked(values)) {
+        Ok(p) => hint::said([
             ("head", head(&p)),
             ("drive", drive(&p)),
             ("hole_type", hole(&p)),
             ("thread_length", thread(&p)),
-        ]
-        .into_iter()
-        .filter_map(|(field, hint)| Some((field.to_string(), hint?)))
-        .collect(),
-        Err(err) => vec![unfolded(err)],
+        ]),
+        Err(err) => {
+            // The sections these are in start folded.
+            let shown = match err.field.as_str() {
+                "drive_size" => Some("drive"),
+                "head_diameter" | "head_height" => Some("head"),
+                _ => None,
+            };
+            vec![hint::refusal(err, shown, include_str!("../plugin.json"))]
+        }
     }
-}
-
-/// SolidCraft doesn't draw the hint of a field in a folded section, where these sizes
-/// start. The hint names that field from the one that calls for it.
-fn unfolded(err: FieldError) -> (String, String) {
-    let shown = match err.field.as_str() {
-        "drive_size" => "drive",
-        "head_diameter" | "head_height" => "head",
-        _ => return (err.field, sentence(&err.reason)),
-    };
-    let labels = manifest_labels(include_str!("../plugin.json"));
-    let hint = labelled(&labels, &err.field, &err.reason);
-    (shown.to_string(), hint)
-}
-
-/// An error's reason follows its field's name; a hint stands alone.
-fn sentence(reason: &str) -> String {
-    let mut letters = reason.chars();
-    letters.next().map_or_else(String::new, |first| {
-        first.to_uppercase().chain(letters).collect()
-    })
 }
 
 fn head(p: &Params) -> Option<String> {
@@ -132,6 +109,7 @@ fn thread(p: &Params) -> Option<String> {
 mod tests {
     use super::*;
     use crate::screw::{RECESSED, TAPPED};
+    use serde_json::json;
 
     /// The hint under `field` for these values.
     fn hint(values: Value, field: &str) -> Option<String> {
@@ -249,33 +227,13 @@ mod tests {
         assert!(hint(json!({"placement": [{"type": "body"}]}), "head").is_some());
     }
 
-    /// SolidCraft ignores a whole reply that names a field the form doesn't have or has a
-    /// hint over 1024 bytes, and doesn't draw one on a hidden or folded field.
     #[test]
     fn every_hint_is_on_a_field_the_form_draws() {
         let form = plugin_kit::form::Form::of(include_str!("../plugin.json"), "make-screw");
-        let mut folded = false;
-        let mut drawn = vec![];
-        for key in screw::FIELD_ORDER {
-            let field = &form.schema()["properties"][key];
-            if field.get("x-solidcraft-section").is_some() {
-                folded = field["x-solidcraft-section-open"] == false;
-            }
-            if !folded {
-                drawn.push(key);
-            }
-        }
-        assert!(drawn.contains(&"drive") && !drawn.contains(&"drive_size"));
         for size in ["M2", "M6"] {
             let base = json!({"size": size});
-            for run in form.runs(base, &["create", "head", "drive", "hole_type"]) {
-                let run = form.opened(&run);
-                for (field, hint) in hints(&run) {
-                    assert!(form.shows(&field, &run), "{field} is hidden: {run}");
-                    assert!(drawn.contains(&field.as_str()), "{field} is folded: {run}");
-                    assert!(!hint.is_empty() && hint.len() <= 1024, "{hint}");
-                }
-            }
+            let runs = form.runs(base, &["create", "head", "drive", "hole_type"]);
+            form.check_hints(&screw::FIELD_ORDER, &runs, hints);
         }
     }
 }

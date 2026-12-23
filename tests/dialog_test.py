@@ -5,7 +5,7 @@
 
 The unit tests hold every form's conditions to its parser; this proves the host reads them
 the same way. Screws has its own, screw_dialog_test.py. Needs ./build.sh output and
-SolidCraft 0.51 or newer.
+SolidCraft 0.52 or newer.
 """
 from harness import check, finish, inspect, killed, last_line, package, run, skip
 
@@ -63,6 +63,8 @@ reply, why = make(RAILS, "make-extrusion", {"length": 100, "holes": "30"})
 check("the former holes field is refused", reply is None and "not an input" in why, why)
 same("a rail with plain ends has no thread", RAILS, "make-extrusion",
      {"length": 100}, {"thread_modeled": False})
+built("a rail with too many bores to cut lists its threads", RAILS, "make-extrusion",
+      {"size": "2080", "end_taps": "Both", "length": 60}, lambda r: r["thread_modeled"] is False)
 refused("a V-slot comes in no 4040", RAILS, "make-extrusion", {"slot": "V-slot", "size": "4040", "length": 60})
 built("a T-slot does", RAILS, "make-extrusion", {"size": "4040", "length": 60})
 

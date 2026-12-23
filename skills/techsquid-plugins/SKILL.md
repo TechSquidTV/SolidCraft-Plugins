@@ -20,7 +20,7 @@ Every plugin also depends on `plugin-kit` and `parts`. Inside a plugin, `src/lib
 
 ## Which crate
 
-- **`plugin-kit`**: anything any plugin could use. Host runner and `guest!` (`host.rs`), field parsing and `FieldError` (`input.rs`), placement on sketch points (`place.rs`), components, reuse and sites (`component.rs`, `component/`), names (`name.rs`), revolved sections (`revolve.rs`), timeline folders (`timeline.rs`).
+- **`plugin-kit`**: anything any plugin could use. Host runner and `guest!` (`host.rs`), field parsing and `FieldError` (`input.rs`), the lines under dialog fields (`hint.rs`), placement on sketch points (`place.rs`), components, reuse and sites (`component.rs`, `component/`), names (`name.rs`), revolved sections (`revolve.rs`), timeline folders (`timeline.rs`).
 - **`parts`**: host-independent product and representation identity. No host calls.
 - **A domain crate** (`fasteners`, `extrusions`, `bearings`, `wheels`): standards, sourced dimensions and the geometry of one family. A plugin that needs another family's part depends on that crate, as `wheels` depends on `bearings`; plugins never call each other at runtime.
 - **The plugin**: dialog fields, selection, cuts into the receiving part, joints, and catalog data only it uses.

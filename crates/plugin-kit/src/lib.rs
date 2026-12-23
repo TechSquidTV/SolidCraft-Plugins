@@ -8,6 +8,7 @@ pub mod component;
 pub mod content;
 pub mod create;
 pub mod form;
+pub mod hint;
 pub mod host;
 pub mod input;
 pub mod name;

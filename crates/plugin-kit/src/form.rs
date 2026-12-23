@@ -5,6 +5,7 @@
 //! and refuses a choice that is not offered. So a field is hidden only where the plugin
 //! has no use for it, and a choice is withheld only where it could not build.
 
+use crate::hint::Hint;
 use serde_json::{Map, Value};
 use std::collections::BTreeSet;
 use std::fmt::Debug;
@@ -12,6 +13,8 @@ use std::fmt::Debug;
 const VISIBLE: &str = "x-solidcraft-visible-when";
 const OFFERED: &str = "x-solidcraft-when";
 const DEFAULTS: &str = "x-solidcraft-defaults";
+const SECTION: &str = "x-solidcraft-section";
+const SECTION_OPEN: &str = "x-solidcraft-section-open";
 
 pub struct Form {
     schema: Value,
@@ -143,6 +146,32 @@ impl Form {
             .into()
     }
 
+    /// Panics when one of `hints` for a run is one SolidCraft wouldn't draw: on a hidden
+    /// field, or in a section of `order`, the form's own, that starts folded. SolidCraft
+    /// ignores a whole reply that names a field the form doesn't have, or that has a hint
+    /// over 1024 bytes.
+    pub fn check_hints(&self, order: &[&str], runs: &[Value], hints: impl Fn(&Value) -> Vec<Hint>) {
+        let mut folded = BTreeSet::new();
+        let mut fold = false;
+        for key in order {
+            let field = &self.fields()[*key];
+            if field.get(SECTION).is_some() {
+                fold = field[SECTION_OPEN] == false;
+            }
+            if fold {
+                folded.insert(*key);
+            }
+        }
+        for run in runs {
+            let run = self.opened(run);
+            for (field, hint) in hints(&run) {
+                assert!(self.shows(&field, &run), "{field} is hidden: {run}");
+                assert!(!folded.contains(field.as_str()), "{field} is folded: {run}");
+                assert!(!hint.is_empty() && hint.len() <= 1024, "{hint}");
+            }
+        }
+    }
+
     /// Panics when a field hidden from one of `runs` would change what the run makes, or a
     /// choice withheld from it would build. `made` is the run's result, with nothing in it
     /// that the run doesn't use. `values` has two unlike values of a field, or its only one.
@@ -227,6 +256,31 @@ mod tests {
         assert_eq!(form.opened(&json!({"kind": "cut"})), cut);
         assert_eq!(form.opened(&json!({"kind": "cut", "depth": 1}))["depth"], 1);
         assert_eq!(form.runs(json!({}), &["kind", "size"]).len(), 9);
+    }
+
+    #[test]
+    fn a_hint_is_only_on_a_field_the_form_draws() {
+        let manifest = json!({"runtime": {"entries": [{"name": "make", "input_schema": {
+        "properties": {
+            "kind": {"default": "plain"},
+            "depth": {"default": 1, VISIBLE: {"field": "kind", "eq": "cut"}},
+            "width": {SECTION: "Custom", SECTION_OPEN: false},
+            "height": {},
+            "tip": {SECTION: "Tip"},
+        }}}]}});
+        let form = Form::of(&manifest.to_string(), "make");
+        let order = ["kind", "depth", "width", "height", "tip"];
+        let drawn = |field: &str, run: Value| {
+            let hints = |_: &Value| vec![(field.to_string(), "3 mm".to_string())];
+            let check = || form.check_hints(&order, &[run], hints);
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(check)).is_ok()
+        };
+        assert!(drawn("kind", json!({})));
+        assert!(!drawn("depth", json!({})));
+        assert!(drawn("depth", json!({"kind": "cut"})));
+        assert!(!drawn("width", json!({})));
+        assert!(!drawn("height", json!({})));
+        assert!(drawn("tip", json!({})));
     }
 
     #[test]

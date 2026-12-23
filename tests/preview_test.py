@@ -5,7 +5,7 @@
 
 The dialog runs an entry again each time a field settles, and cutting a thread takes most
 of a run. `plugin.run` with `preview: true` is the run the dialog makes. Needs ./build.sh
-output and SolidCraft 0.51 or newer.
+output and SolidCraft 0.52 or newer.
 """
 from harness import ROOT, check, finish, inspect, killed, last_line, package, run, skip
 
@@ -66,7 +66,7 @@ for plugin_id, entry, params in CASES:
           "cut {:.2f}, listed {:.2f}, preview {:.2f} mm3".format(*volumes))
 
 # A setting Run refuses is refused in the preview too, though the listed thread would fit.
-too_many = {"size": "2080", "end_taps": "Both"}
+too_many = {"size": "2080", "end_taps": "Both", "thread_modeled": True}
 reasons = [build("techsquid-extrusions", "make-extrusion", too_many, p)[1] for p in (False, True)]
 check("a preview refuses what Run refuses", "turn it off" in reasons[0] and reasons[0] == reasons[1], str(reasons))
 finish()

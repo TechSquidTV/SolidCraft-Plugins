@@ -235,7 +235,7 @@ refused("insert: a hole with nothing selected says what to select", *INSERT,
 alone("insert: the default with nothing selected is a loose insert", *INSERT, {},
       ["Insert M3 x 5.7"])
 # A run that names only the size, as scripts do: every thread is cut but #2-56's, which
-# SolidCraft 0.51 has no tap for. The volumes are of the insert less its bore.
+# SolidCraft 0.52 has no tap for. The volumes are of the insert less its bore.
 alone("insert: a program names only #2-56", *INSERT,
       {"size": "#2-56 × 3.2", "create": "Insert only"}, ["Insert #2-56 UNC x 3.2"])
 for size, name in (("#4-40 × 5.7", "Insert #4-40 UNC x 5.7"), ("1/4-20 × 12.7", "Insert 1/4-20 UNC x 12.7"),
@@ -760,7 +760,7 @@ def nuts_keep_their_own_threads(name):
 
 nuts_keep_their_own_threads("t-nut: a second kind of nut leaves the first nut and the rail as built")
 refused("t-nut: an unknown Type is refused", "techsquid-extrusions", "make-t-nut",
-        {"type": "Hammer"}, "Pre-assembly or Post-assembly")
+        {"type": "Hammer"}, "must be one of")
 
 
 
@@ -899,7 +899,7 @@ cut_taps("rail: a thread is cut into both ends of a 2020",
 cut_taps("rail: a thread is cut into both bores of a V-slot 2040's start",
          {"slot": "V-slot", "size": "2040", "length": 100, "end_taps": "Start"}, 2)
 refused("rail: both ends of a 2080 are too many bores to cut a thread into", "techsquid-extrusions",
-        "make-extrusion", {"size": "2080", "end_taps": "Both"}, "turn it off")
+        "make-extrusion", {"size": "2080", "end_taps": "Both", "thread_modeled": True}, "turn it off")
 
 
 @case

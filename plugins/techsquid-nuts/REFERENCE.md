@@ -44,6 +44,10 @@ On the plain nut, the chamfer on each end is 30° from the face, the steep side 
 
 The form hides `typed_size` unless Size is Custom, `pocket_adjust` when Create is Nut only, and `thread_modeled` when it is Pocket only. SolidCraft drops a hidden field from a program's run too, without an error, so `typed_size` without `"size": "Custom"` builds the listed or default size. It also checks the other values against the form: `size` takes only a size its style offers, and any other, such as `M8x1`, goes in `typed_size`. The Custom sizes section opens folded from SolidCraft 0.65.
 
+While you choose, a line under Size gives the nut's own sizes, such as "5.5 mm across flats, 2.4 mm tall (ISO 4032)", and one under Pocket adjustment gives the pocket and its bolt hole. When the choices can't be built, the line is under the field to change, or under the size when it is a Custom width or thickness.
+
+![The Nut dialog with its sizes under the fields, and a size that needs a custom width](../../docs/images/nut-hints.png)
+
 The package calls `select.set` and `selection.get` (seat inspection temporarily selects bodies to resolve their assembly paths, then restores the selection), `inspect.measure` (for the body names, so a new body gets a free one), `sketch.inspect`, `sketch.create`, `sketch.edit`, `sketch.project`, `sketch.constraint.fix`, `sketch.constraint.equal`, `construct.plane.two_edges`, `browser.visibility`, `sketch.polygon.circumscribed`, `sketch.dimension`, `sketch.constraint.horizontal_vertical`, `sketch.line`, `sketch.finish`, `solid.extrude`, `solid.revolve`, `solid.hole`, `solid.move` (the nut is cut on the origin and moved aside before it is tapped), `solid.cone`, and `component.list`, `component.create`, `component.metadata`, `component.metadata.set`, `component.activate`, `occurrence.copy`, `occurrence.move` and `occurrence.reparent` to place it, plus `model.faces` and `joint.create` to attach a pocketed nut. The hexagon is the same profile a hex-head screw uses. Lock nuts also use `sketch.arc.three_point` for the rolled metal lip and `appearance.assign` for the nylon ring.
 
 ## Sizes
